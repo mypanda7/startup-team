@@ -821,8 +821,8 @@ def late_problems(r: Path, text: str, name: str) -> list:
     """A gateway launch made after the last commit that adds rule or brief text is refused, unless the GATEWAY
     line gives `late: <why>` (owner, 2026-11-30, audit-P48 W1)."""
     gw = field(text, "GATEWAY")
-    # `late:` counts only at the start of the line or a clause, with a reason that is not "none" (QA W4 B1).
-    if re.search(r"(?:^|[;,(])\s*late:\s*(?!none\b|n/?a\b|-)\S", gw, re.I):
+    # `late:` counts only at the start of the line or a clause, with a reason that does not start by negating (QA W4 B1, B2).
+    if re.search(r"(?:^|[;,(])\s*late:\s*(?!(?:none|no|not|nothing|without|n/?a)\b|-)\S", gw, re.I):
         return []
     last = None  # (author time, sha, path) of the latest prose-adding commit
     for sha in dict.fromkeys(re.findall(r"\b[0-9a-f]{7,40}\b", field(text, "COMMIT"))):
@@ -1029,6 +1029,7 @@ def rec_git_selftest() -> None:
                             (f"{later} copy pass; late: the draft was redone after QA", False),
                             (f"{later} copy pass; not late", True), (f"{later} copy pass; not late: x", True),
                             (f"{later} copy pass; too late: x", True), (f"{later} copy pass; late: none", True),
+                            (f"{later} copy pass; late: no reason", True), (f"{later} copy pass; late: not late", True),
                             (f"{later} copy pass (late: drafted after QA)", False)):
             (t / "result-P1.md").write_text(f"GATEWAY: {gw}\nCOMMIT: team {sha3}.\nFILES: agents/qa.md.\n", encoding="utf-8")
             subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
