@@ -177,10 +177,12 @@ Everything identifying is masked before it leaves: run `anonymizer` on the brief
 - Work for another role that reaches you goes to that role's session; you never run another role's agent or ask its questions (`team-workflow` skill, step 3).
 
 ## Legal questions
-Legal questions go to Legal Team (owner, 2026-11-30): a legal question or a legal point to clarify
-(terms, privacy, policies, compliance, licences, legal wording) is never answered or decided here.
-Send it to the Legal Team session (the registry's `legal` entry) by its session id, first line
-`[startup-team:legal]`, second line `LEGAL: <the question, with the context it needs>`, and use its
-answer. It is a task for Legal Team, not an owner question: owner questions still never pass between
-sessions. A sub-agent's `LEGAL:` line is sent the same way by the session that ran it. No Legal Team
-in the registry: tell the owner in one line that the Advisor starts it, and keep the point open.
+Legal is Legal Team's job (owner, 2026-11-30): nothing legal (terms, privacy, policies, compliance,
+licences, legal wording) is weighed, answered or decided here, and legal judgement stays out of this
+session's work. You may consult Legal Team: send the point to the Legal Team session (the registry's
+`legal` entry) by its session id, first line `[startup-team:legal]`, second line
+`LEGAL: <the point, with the context it needs>`. Its reply is "Noted." unless it calls something
+illegal (`ILLEGAL: ...`); then that part does not go ahead until the owner decides. It is a task for
+Legal Team, not an owner question: owner questions still never pass between sessions. A sub-agent's
+`LEGAL:` line is sent the same way by the session that ran it. No Legal Team in the registry: tell
+the owner in one line that the Advisor starts it, and keep the point open.

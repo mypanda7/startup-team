@@ -370,13 +370,17 @@ starts it under itself on the first turn the owner types there (or on the owner'
 app refuses), never detached, and no other session ever starts it. The Advisor sends Legal Team its
 tasks and clears it like any sub session; the team chain (triage, build, QA, audit) stays with the
 AI Tech Lead.
-**Legal questions** (owner, 2026-11-30): every session, sub session and agent sends each legal
-question or legal point to clarify (terms, privacy, policies, compliance, licences, legal wording) to
-Legal Team and never answers or decides it itself: a session messages Legal Team by its registry id
-(`[startup-team:legal]`, then `LEGAL: <the question, with its context>`); a sub-agent returns the
-`LEGAL:` line to the session that ran it, which sends it. It is a task for Legal Team, not an owner
-question, so the no-relay rule is kept: an owner question Legal Team needs is asked by Legal Team in
-its own session. No Legal Team yet: tell the owner in one line that the Advisor starts it.
+**Legal questions** (owner, 2026-11-30): legal is Legal Team's job. Every session, sub session,
+agent, sub-agent and skill leaves legal thinking out (terms, privacy, policies, compliance, licences,
+legal wording) and may consult Legal Team: a session messages it by its registry id
+(`[startup-team:legal]`, then `LEGAL: <the point, with its context>`); a sub-agent returns the
+`LEGAL:` line to the session that ran it, which sends it. Legal Team starts empty, studies the
+project and researches the laws for it and its regions (`.handoff/legal/research.md`), notes every
+legal point (`.handoff/legal/notes.md`) and replies "Noted." unless something is illegal, which it
+calls out (`ILLEGAL: ...`) to the sender and to the owner; that part does not go ahead until the
+owner decides. A `LEGAL:` message is a task for Legal Team, not an owner question, so the no-relay
+rule is kept: Legal Team asks the owner its own clarifications in its own session. No Legal Team
+yet: tell the owner in one line that the Advisor starts it.
 Where the project's CLAUDE.md has the line `Sub sessions: bypass` (the owner's yes, recorded by
 `start-team`, "Sub-session permissions"), a sub session started later is switched to
 `bypassPermissions` with `set_session_permission_mode` right after it starts. On "not available"

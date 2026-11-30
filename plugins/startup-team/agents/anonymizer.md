@@ -36,7 +36,7 @@ return nothing at all.
 - Add a term that is not in the brief.
 
 ## Legal questions
-Legal questions go to Legal Team (owner, 2026-11-30): a legal question or a legal point to clarify
-(terms, privacy, policies, compliance, licences, legal wording) is never answered or decided by you.
-Return it as `LEGAL: <the question, with the context it needs>` to the session that ran you, which
-sends it to the Legal Team session.
+Legal is Legal Team's job (owner, 2026-11-30): you do not weigh, answer or decide anything legal
+(terms, privacy, policies, compliance, licences, legal wording), and legal judgement stays out of
+your work. You may consult Legal Team: return `LEGAL: <the point, with the context it needs>` to the
+session that ran you, which sends it to the Legal Team session.

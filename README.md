@@ -181,7 +181,7 @@ AI Tech Lead (you work here)   triages, plans, audits
     └── Security         analysis only
 
 Advisor                        advice; leads its one sub session
-    └── Legal Team       legal and policy texts, compliance questions
+    └── Legal Team       researches the laws, notes every legal point, calls out what is illegal
 
 AI Team Optimization           improves the team itself (only with TEAM REPO CLONE)
 ```
@@ -201,7 +201,7 @@ open question", in one line. A project whose CLAUDE.md says
 | AI Tech Lead (main session) | Triages, plans backend pieces by the `architect` method and audits each turn by the `auditor` method; starts and leads the sub sessions. Never builds, edits source, commits or pushes. | Each request (a decision block), each plan and each audit. |
 | AI Team Optimization (main session for team work) | Only where the project's CLAUDE.md names `TEAM REPO CLONE:`; started beside the AI Tech Lead, never under it. Triages, plans and audits its own changes to the team (setup, sessions, agents, hooks, skills, token use, gateway, code graph), messages the sub sessions directly with no relay through the Tech Lead, and sends the Tech Lead a `HEADS-UP:` line before it uses the Developer or QA. Never does product work. | Every change to the team: built in the clone, tested, audited, pushed, installed. |
 | Advisor (top-level session) | Started at setup beside the AI Tech Lead, never under it. Takes the owner's advisory tasks and leads exactly one sub session, Legal Team, which it starts under itself; no other session starts Legal Team. Never builds, commits or pushes. | Advice; legal work through Legal Team. |
-| Legal Team (the Advisor's sub session) | Reviews and drafts legal and policy texts and answers compliance questions with sources; drafts and advice, not legal sign-off. Asks its own questions with its `wrap_up` box. | Legal and policy work. |
+| Legal Team (the Advisor's sub session) | Starts empty, studies the project and researches the laws for it and its regions; notes every legal point and replies "Noted." unless something is illegal, which it calls out. Every other session and agent may consult it and leaves legal thinking to it. Drafts legal texts when asked; drafts, not legal sign-off. Asks its own questions with its `wrap_up` box. | All legal work. |
 | Business Analyst | Analyses requirements, acceptance points and business rules; asks the owner its own questions one at a time and sends each answer back verbatim. Never answers or decides, never asks for another session. | Requirements analysis. |
 | Designer | Proposes, briefs and reviews UI by the `designer` agent's method. Never builds. | Every design step. |
 | Developer | Builds one piece at a time from a brief by the `executor` agent's method, with one local commit each. Never pushes or deploys. | Every build piece. |
