@@ -63,6 +63,7 @@ Skill names are as the companion plugin names them. `(ask)` means only when the 
 | `designer` | antislop-ui, antislop-copywriting, antislop-human, antislop-layoutmobile | antislop |
 | `designer` | design-taste-frontend (in full on public pages, advice only on app screens) | taste-skill |
 | `designer` | the design-reference search, design critique, accessibility review, developer handoff | ui-ux-pro-max, design, frontend-design |
+| `designer` | the logo search and brief of the `design` skill (its local `scripts/logo/search.py`: logo styles, colours and industries, and `--design-brief`), run read-only as advice and counted in the design-reference query limit; never its AI logo generation (`scripts/logo/generate.py`) or any outside image service | ui-ux-pro-max |
 | `designer` | impeccable (advice only: reads its SKILL.md and reference files; never runs its scripts or commands, its setup, its hooks or its agents) | impeccable |
 | `executor` | test-driven-development, incremental-implementation, debugging-and-error-recovery, code-simplification, frontend-ui-engineering, documentation-and-adrs | agent-skills |
 | `executor` | antislop-code (comments inside the piece being built only) | antislop |
