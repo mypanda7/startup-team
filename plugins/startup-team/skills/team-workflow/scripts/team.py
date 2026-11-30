@@ -852,6 +852,22 @@ def quote_norm(s: str) -> str:
     return " ".join(s.replace("“", '"').replace("”", '"').replace("’", "'").split()).lower()
 
 
+def memory_quote_problems(memory_jsonl: str, mids: list, quotes: list, n: str, norm) -> list:
+    """Owner, 2026-11-30 (audit-P49 W1): a setup-change result's memory entries quote every owner line."""
+    setup_texts = []
+    for line in memory_jsonl.splitlines():
+        try:
+            obj = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if isinstance(obj, dict) and obj.get("id") in mids and obj.get("kind") == "setup-change":
+            setup_texts.append(norm(obj.get("text", "")))
+    if not setup_texts:
+        return []
+    return [f"owner answer not quoted in a setup-change memory entry ({n}): {q[:50]}"
+            for q in quotes if not any(norm(q) in t for t in setup_texts)]
+
+
 def record_problems(r: Path, names: list) -> list:
     """Checks on staged result files (owner, 2026-11-27): FILES vs the commit, MEMORY ids committed,
     a FIX re-tested by QA, quoted owner answers on record."""
@@ -885,6 +901,8 @@ def record_problems(r: Path, names: list) -> list:
         for q in re.findall(r"[\"“]([^\"”]{8,})[\"”]", owner):
             if quote_norm(q) not in answers:
                 out.append(f"owner answer not in answers.md ({n}): {q[:50]}")
+        out += memory_quote_problems(memory, re.findall(r"\bM\d{3,}\b", field(text, "MEMORY")),
+                                     re.findall(r"[\"“]([^\"”]{8,})[\"”]", owner), n, quote_norm)
     return out
 
 
@@ -996,6 +1014,15 @@ def rec_git_selftest() -> None:
         assert not any("Keep the panel" in x for x in probs), probs
         assert any("try count 2 but 1 ledger ids" in x for x in probs), probs
         assert sum("GATEWAY failed line" in x for x in probs) == 1, probs
+        mem = r / ".handoff" / "memory" / "agent-memory.jsonl"
+        mem.write_text('{"id": "M0001", "kind": "setup-change", "text": "owner: \\"Keep the panel on the left.\\""}\n',
+                       encoding="utf-8")
+        subprocess.run(git + ["add", "-f", ".handoff"], check=True)
+        probs = commit_problems(r)  # audit-P49 W1: each owner line is quoted in a setup-change entry
+        assert any("not quoted in a setup-change memory entry" in x and "Use red." in x for x in probs), probs
+        assert not any("not quoted" in x and "Keep the panel" in x for x in probs), probs
+        mem.write_text('{"id": "M0001", "text": "x"}\n', encoding="utf-8")
+        subprocess.run(git + ["add", "-f", ".handoff"], check=True)
         (t / "qa-P1.md").write_text(f"QA: FAIL B1\n## RE-TEST {sha}\nRE-TEST {sha}: FAIL\n", encoding="utf-8")
         subprocess.run(git + ["add", "-f", ".handoff"], check=True)
         assert any("RE-TEST" in x for x in commit_problems(r)), "a FAIL re-test is not done (audit W T3)"
