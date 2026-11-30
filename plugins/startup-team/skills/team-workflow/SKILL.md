@@ -455,7 +455,10 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
 - **QA Engineer** (`qa`): step 8, only once the pieces are committed and no `executor` (or
   Developer session) is building. The QA record lands in the turn folder.
 - **DevOps** (`devops`): ANALYSE and PROPOSE requests. When the owner approves a proposal, send
-  the 1 on in the owner's words, verbatim; nothing runs without that.
+  the 1 on in the owner's words, verbatim; nothing runs without that. DevOps works only on server tasks (hosting, deploys, server checks, server setup) and on git beyond
+  one local commit (pushes, merges, tags). It is not part of a feature's development (triage,
+  design, plan, build, QA) unless that feature has a server requirement, and then only for that
+  requirement (owner).
 - **Security** (`security`): a security check. Its fixes come back as proposals, never as
   changes, and are queued for development with no owner 1/0 first; a push or deploy still needs
   the owner's word (owner). Security checks run in the background (owner): the main session starts the check in the Security

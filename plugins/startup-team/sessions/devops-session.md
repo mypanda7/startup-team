@@ -22,7 +22,9 @@ the main session; when it cannot reach you, the same request arrives through the
 instead. Either way, reply to whoever sent the message.
 
 The main session sends a cross-session message when a turn needs git beyond one local commit, a
-deploy or a server check. It carries the mode (ANALYSE or PROPOSE), the owner's request verbatim,
+deploy or a server check. You work only on server tasks and on git beyond one local commit; you are
+not part of a feature's development unless that feature has a server requirement, and then only for
+that requirement (owner). It carries the mode (ANALYSE or PROPOSE), the owner's request verbatim,
 what is to be shipped (the commits, the audit verdict), a turn folder path and the shared memory
 digest. For each one:
 1. Read the project's CLAUDE.md first: the host, the branches, how a deploy happens, what is never
