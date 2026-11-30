@@ -816,13 +816,16 @@ def prose_problems(r: Path, text: str, name: str) -> list:
                         f"the draft to the gateway and cite the launch id, or give a real reason"]
     return []
 
+# A stated reason must not start by negating; shared by the `late:` and `not applicable:` exemptions (QA W4, W5).
+REAL_REASON = r"(?!(?:none|no|not|nothing|without|never|nobody|nope|nil|n/?a)\b|-)\S"
+
 
 def late_problems(r: Path, text: str, name: str) -> list:
     """A gateway launch made after the last commit that adds rule or brief text is refused, unless the GATEWAY
     line gives `late: <why>` (owner, 2026-11-30, audit-P48 W1)."""
     gw = field(text, "GATEWAY")
     # `late:` counts only at the start of the line or a clause, with a reason that does not start by negating (QA W4 B1, B2).
-    if re.search(r"(?:^|[;,(])\s*late:\s*(?!(?:none|no|not|nothing|without|never|nobody|nope|nil|n/?a)\b|-)\S", gw, re.I):
+    if re.search(r"(?:^|[;,(])\s*late:\s*" + REAL_REASON, gw, re.I):
         return []
     last = None  # (author time, sha, path) of the latest prose-adding commit
     for sha in dict.fromkeys(re.findall(r"\b[0-9a-f]{7,40}\b", field(text, "COMMIT"))):
@@ -873,7 +876,7 @@ def record_problems(r: Path, names: list) -> list:
             for line in re.findall(r"(?m)^RED WITHOUT FIX[^:\n]*:(.*)$", text):
                 v = line.strip()
                 real = any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", v))  # a date is not a commit
-                if not real and not re.match(r"not applicable\s*:\s*(?!(?:none|no|nothing|n/?a)\b|-)\S", v, re.I):
+                if not real and not re.match(r"not applicable\s*:\s*" + REAL_REASON, v, re.I):
                     out.append(f"RED WITHOUT FIX names no commit in {n}: {v[:50]}; name the commit it ran on, "
                                f"or say not applicable: <why>")
         answers = quote_norm(staged_text(r, f"{folder}answers.md"))
@@ -1015,7 +1018,8 @@ def rec_git_selftest() -> None:
         for red, refused in ((f"the selftest fails on {sha2}", False), ("the selftest fails (scratchpad copy)", True),
                              ("the selftest fails on 20261130", True), ("the selftest fails on deadbeef", True),
                              ("not applicable: rule text only", False), ("not applicable", True),
-                             ("not applicable: none", True), ("it is not applicable: x", True)):
+                             ("not applicable: none", True), ("it is not applicable: x", True),
+                             ("not applicable: never", True), ("not applicable: not run", True)):
             (t / "result-P1.md").write_text(f"COMMIT: team {sha} (fix {sha2}).\nFILES: x/a.py, x/y.md, x/c.py.\nFIX: B1.\n"
                                             f"RED WITHOUT FIX (B1): {red}\n", encoding="utf-8")
             subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
