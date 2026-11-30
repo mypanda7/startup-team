@@ -177,6 +177,7 @@ T (must fix before the owner is told it is done):
 W (worth doing; each is a proposal the owner answers 1/0):
 - W1 <what> — <why> — FILE: <agent, hook, script or note it changes> — SEEN BEFORE: <which audits>
 FIRST OCCURRENCE (not proposed): <one line each, or none>
+SECURITY QUEUE: <one line each: the point, file:line; or none>
 PENDING: <deploy consequences and other owner 1/0 not yet on record, or none>
 UNVERIFIED CLAIMS: <claims you could not check, and why>
 ```
@@ -190,8 +191,8 @@ starts. Be terse; never restate the summary you were given. State only what you 
 
 If one narrow specialist check would settle an item (code review, performance), return a
 `SPECIALIST REQUESTS` block (at most 2) instead of a verdict. A security point never holds the
-verdict (owner): give the verdict without it and list the point as a `SECURITY QUEUE:` line, which the
-main session queues as a background security check. A specialist's answer is evidence for you, never a verdict.
+verdict (owner): give the verdict without it and list the point under `SECURITY QUEUE:`, which the
+main session adds to the task board as a queued development task; no check starts from it. A specialist's answer is evidence for you, never a verdict.
 
 ```
 SPECIALIST REQUESTS

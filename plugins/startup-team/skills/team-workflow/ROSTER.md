@@ -70,7 +70,7 @@ Skill names are as the companion plugin names them. `(ask)` means only when the 
 | `executor` | test-driven-development, incremental-implementation, debugging-and-error-recovery, code-simplification, frontend-ui-engineering, documentation-and-adrs | agent-skills |
 | `executor` | antislop-code (comments inside the piece being built only) | antislop |
 | `qa` | browser-testing-with-devtools, test-driven-development | agent-skills |
-| `auditor` | code-review-and-quality, test-driven-development, security-and-hardening (only when the instruction itself is about security), browser-testing-with-devtools, doubt-driven-development | agent-skills |
+| `auditor` | code-review-and-quality, test-driven-development, browser-testing-with-devtools, doubt-driven-development | agent-skills |
 | `auditor` | antislop (one pass on the turn's changed screens, inside its cap) | antislop |
 | `auditor` | design-taste-frontend (public-page pieces only) | taste-skill |
 | `security` | the ten OWASP Top 10 skills, as a checklist beside its own method; never installs a tool, creates an account or API key, pulls a container image, or runs a setup or install script; a step that needs one goes under NOT COVERED | owasp-top10 |
@@ -88,7 +88,7 @@ the Agent tool, read-only, scoped to the instruction and the turn's commits.
 | `agent-skills:code-reviewer` | A code-quality point would settle a checklist item |
 | `agent-skills:test-engineer` | A test-coverage point would settle a checklist item |
 | `agent-skills:web-performance-auditor` | A performance point would settle a checklist item |
-| `agent-skills:security-auditor` | ON DEMAND: only in a turn where the owner asked for a security check |
+| `agent-skills:security-auditor` | ON DEMAND: only in a turn where the owner asked for a security check, run in the background; never as a request another role waits on (owner) |
 
 Which companions are switched on for a task is the `activator`'s job (`team.py loadout`; SKILL.md,
 "Loadout"): it reads this roster to name what a task needs, and switches on only a companion that
