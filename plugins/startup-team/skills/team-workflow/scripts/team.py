@@ -869,6 +869,13 @@ def record_problems(r: Path, names: list) -> list:
         qa = staged_text(r, f"{folder}qa-{piece}.md")
         if re.search(r"(?m)^FIX\b", text) and sha and not re.search(rf"RE-TEST\s+{sha.group(0)[:7]}[0-9a-f]*:\s*PASS\b", qa):
             out.append(f"FIX in {n} but qa-{piece}.md has no RE-TEST {sha.group(0)[:7]}: PASS")
+        if re.search(r"(?m)^FIX\b", text):  # owner, 2026-11-30 (audit-W4 W1): each RED line names its commit
+            for line in re.findall(r"(?m)^RED WITHOUT FIX[^:\n]*:(.*)$", text):
+                v = line.strip()
+                real = any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", v))  # a date is not a commit
+                if not real and not re.match(r"not applicable\s*:\s*(?!(?:none|no|nothing|n/?a)\b|-)\S", v, re.I):
+                    out.append(f"RED WITHOUT FIX names no commit in {n}: {v[:50]}; name the commit it ran on, "
+                               f"or say not applicable: <why>")
         answers = quote_norm(staged_text(r, f"{folder}answers.md"))
         owner = field(text, "OWNER ANSWERS") or field(text, "OWNER")
         for q in re.findall(r"[\"“]([^\"”]{8,})[\"”]", owner):
@@ -1004,6 +1011,19 @@ def rec_git_selftest() -> None:
         (t / "qa-P1.md").unlink()  # QA W B3: a FIX with no QA record at all is refused too
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert any(f"has no RE-TEST {sha[:7]}" in x for x in commit_problems(r))
+        # Owner, 2026-11-30 (audit-W4 W1): with a FIX line, each RED WITHOUT FIX line names its commit.
+        for red, refused in ((f"the selftest fails on {sha2}", False), ("the selftest fails (scratchpad copy)", True),
+                             ("the selftest fails on 20261130", True), ("the selftest fails on deadbeef", True),
+                             ("not applicable: rule text only", False), ("not applicable", True),
+                             ("not applicable: none", True), ("it is not applicable: x", True)):
+            (t / "result-P1.md").write_text(f"COMMIT: team {sha} (fix {sha2}).\nFILES: x/a.py, x/y.md, x/c.py.\nFIX: B1.\n"
+                                            f"RED WITHOUT FIX (B1): {red}\n", encoding="utf-8")
+            subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+            hit = [x for x in commit_problems(r) if "RED WITHOUT FIX names no commit" in x]
+            assert bool(hit) == refused, (red, hit)
+        (t / "result-P1.md").write_text(f"COMMIT: team {sha}.\nFILES: x/a.py, x/y.md.\nRED WITHOUT FIX: (scratchpad copy)\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        assert not any("RED WITHOUT FIX names no commit" in x for x in commit_problems(r)), "no FIX line: not checked"
         # Owner, 2026-11-30 (audit-W1 W1): `not delegable` is refused when a commit adds rule or brief prose.
         (r / "agents").mkdir()
         (r / "agents" / "qa.md").write_text("rule\n", encoding="utf-8")

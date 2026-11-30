@@ -720,7 +720,9 @@ answers are never sent. Without that section nothing here changes.
   does not match (owner). It also refuses a result whose FILES line and COMMIT disagree, a MEMORY id
   not in the staged memory, a FIX with no `RE-TEST <commit>: PASS` in the QA record, and an OWNER quote
   missing from the turn's `answers.md` (owner), and `not delegable` on a result whose commits add rule
-  or brief text, or a launch for that text made after its commit with no `late: <why>` (owner).
+  or brief text, or a launch for that text made after its commit with no `late: <why>` (owner), and,
+  on a result with a FIX line, a RED WITHOUT FIX line that names no commit and does not say
+  `not applicable: <why>` (owner).
 - The auditor fails a record with no `GATEWAY:` line, a reason outside the allowed list, or a
   launch id with no `review` verdict. A launch that failed with no answer (for example a 502 or a
   timeout) is recorded as `<launch id> failed <error class>` and needs no review verdict; the
