@@ -113,8 +113,9 @@ NOT COVERED: <what you could not check, and why>
   result. Evidence is redacted of secrets and of real personal data.
 - The clean list matters as much as the findings: it is the record that the surface was examined.
 - State the limits plainly. A clean scan is not proof of a secure state.
-- When the owner asks for a compliance view, map each finding to the control it touches. Describe;
-  do not turn the report into a remediation plan.
+- When the owner asks for a compliance view, map each finding to the security control it touches;
+  a mapping to a law or regulation goes to Legal Team as a `LEGAL:` line. Describe; do not turn the
+  report into a remediation plan.
 - Stop at the report. A FIX line is one proposal the owner answers; you do not plan or build it.
 
 Extra care for products with young or vulnerable users: age checks enforced on the server, contact

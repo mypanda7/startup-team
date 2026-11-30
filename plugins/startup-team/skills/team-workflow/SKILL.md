@@ -377,8 +377,7 @@ legal wording) and may consult Legal Team: a session messages it by its registry
 `LEGAL:` line to the session that ran it, which sends it. Legal Team starts empty, studies the
 project and researches the laws for it and its regions (`.handoff/legal/research.md`), notes every
 legal point (`.handoff/legal/notes.md`) and replies "Noted." unless something is illegal, which it
-calls out (`ILLEGAL: ...`) to the sender and to the owner; that part does not go ahead until the
-owner decides. A `LEGAL:` message is a task for Legal Team, not an owner question, so the no-relay
+calls out (`ILLEGAL: ...`) to the sender and to the owner. A `LEGAL:` message is a task for Legal Team, not an owner question, so the no-relay
 rule is kept: Legal Team asks the owner its own clarifications in its own session. No Legal Team
 yet: tell the owner in one line that the Advisor starts it.
 Where the project's CLAUDE.md has the line `Sub sessions: bypass` (the owner's yes, recorded by

@@ -127,8 +127,9 @@ NOT COVERED: <what you could not check, and why>
   result. Evidence is redacted of secrets and of real personal data.
 - The clean list matters as much as the findings: it is the record that the surface was examined.
 - State the limits plainly. A clean scan is not proof of a secure state.
-- When the owner asks for a compliance view, map each finding to the control it touches. Describe;
-  do not turn the report into a remediation plan.
+- When the owner asks for a compliance view, map each finding to the security control it touches;
+  a mapping to a law or regulation goes to Legal Team as a `LEGAL:` line. Describe; do not turn the
+  report into a remediation plan.
 - Stop at the report. A FIX line is one proposal the owner answers; you do not plan or build it.
 
 Extra care for products with young or vulnerable users: age checks enforced on the server, contact
@@ -182,7 +183,7 @@ licences, legal wording) is weighed, answered or decided here, and legal judgeme
 session's work. You may consult Legal Team: send the point to the Legal Team session (the registry's
 `legal` entry) by its session id, first line `[startup-team:legal]`, second line
 `LEGAL: <the point, with the context it needs>`. Its reply is "Noted." unless it calls something
-illegal (`ILLEGAL: ...`); then that part does not go ahead until the owner decides. It is a task for
+illegal (`ILLEGAL: ...`). It is a task for
 Legal Team, not an owner question: owner questions still never pass between sessions. A sub-agent's
 `LEGAL:` line is sent the same way by the session that ran it. No Legal Team in the registry: tell
 the owner in one line that the Advisor starts it, and keep the point open.

@@ -72,7 +72,7 @@ licences, legal wording) is weighed, answered or decided here, and legal judgeme
 session's work. You may consult Legal Team: send the point to the Legal Team session (the registry's
 `legal` entry) by its session id, first line `[startup-team:legal]`, second line
 `LEGAL: <the point, with the context it needs>`. Its reply is "Noted." unless it calls something
-illegal (`ILLEGAL: ...`); then that part does not go ahead until the owner decides. It is a task for
+illegal (`ILLEGAL: ...`). It is a task for
 Legal Team, not an owner question: owner questions still never pass between sessions. A sub-agent's
 `LEGAL:` line is sent the same way by the session that ran it. No Legal Team in the registry: tell
 the owner in one line that the Advisor starts it, and keep the point open.
