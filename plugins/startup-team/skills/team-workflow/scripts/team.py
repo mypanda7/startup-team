@@ -817,6 +817,30 @@ def prose_problems(r: Path, text: str, name: str) -> list:
                         f"the draft to the gateway and cite the launch id, or give a real reason"]
     return []
 
+# Rule and roster files whose added text the GATEWAY line must name (owner, 2026-11-30, audit-P50 W1).
+RULE_FILE = re.compile(r"(^|/)((agents|sessions|commands|templates)/[^/]+|SKILL|CLAUDE|ROSTER)\.md$")
+
+
+def unnamed_problems(r: Path, text: str, name: str) -> list:
+    """The GATEWAY line names each rule or roster file the result's commits add text to (owner, audit-P50 W1)."""
+    gw = field(text, "GATEWAY")
+    if VALUE_REASON.search(gw):
+        return []
+    low, out, seen = gw.lower(), [], set()
+    for sha in dict.fromkeys(re.findall(r"\b[0-9a-f]{7,40}\b", field(text, "COMMIT"))):
+        repo = commit_repo(r, sha)
+        if repo is None:
+            continue
+        for line in run_git(repo, "show", "--numstat", "--format=", sha).splitlines():
+            added, _, path = (line.split("\t") + ["", ""])[:3]
+            if added.isdigit() and int(added) and RULE_FILE.search(path) and path not in seen:
+                seen.add(path)
+                if path.rsplit("/", 1)[-1].lower() not in low and path.lower() not in low:
+                    out.append(f"GATEWAY line in {name} does not name {path} ({sha} adds text to it): "
+                               f"name the file with its launch id or its reason")
+    return out
+
+
 # A stated reason must not start by negating; shared by the `late:` and `not applicable:` exemptions (QA W4, W5).
 REAL_REASON = r"(?!(?:none|no|not|nothing|without|never|nobody|nope|nil|n/?a)\b|-)\S"
 
@@ -882,6 +906,7 @@ def record_problems(r: Path, names: list) -> list:
         out += files_problems(r, text, n)
         out += prose_problems(r, text, n)
         out += late_problems(r, text, n)
+        out += unnamed_problems(r, text, n)
         for mid in re.findall(r"\bM\d{3,}\b", field(text, "MEMORY")):
             if f'"id": "{mid}"' not in memory:
                 out.append(f"MEMORY {mid} not in the committed memory file ({n}); stage .handoff/memory/agent-memory.jsonl")
@@ -1075,6 +1100,20 @@ def rec_git_selftest() -> None:
         (t / "result-P1.md").write_text(f"GATEWAY: none: not delegable (writing files)\nCOMMIT: team {sha2}.\nFILES: x/c.py.\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert not any("rule or brief text" in x for x in commit_problems(r)), "code only: not refused"
+        # Owner, 2026-11-30 (audit-P50 W1): the GATEWAY line names each rule or roster file the commits add text to.
+        for gw, refused in (("20000101-000000-ab12 copy pass (agents/qa.md)", False),
+                            ("20000101-000000-ab12 copy pass (the qa.md rule)", False),
+                            ("20000101-000000-ab12 copy pass (the rule)", True),
+                            ("none: not delegable (secrets)", False)):
+            (t / "result-P1.md").write_text(f"GATEWAY: {gw}\nCOMMIT: team {sha3}.\nFILES: agents/qa.md.\n", encoding="utf-8")
+            subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+            hit = [x for x in commit_problems(r) if "does not name agents/qa.md" in x]
+            assert bool(hit) == refused, (gw, hit)
+        (t / "result-P1.md").write_text(f"GATEWAY: 20000101-000000-ab12 code pass\nCOMMIT: team {sha2}.\nFILES: x/c.py.\n",
+                                        encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        assert not any("does not name" in x for x in commit_problems(r)), "code only: no file to name"
+        assert RULE_FILE.search("skills/x/ROSTER.md") and not RULE_FILE.search("README.md")
         # Owner, 2026-11-30 (audit-P48 W1): a launch after the rule-text commit is refused unless `late: <why>`.
         later = (datetime.datetime.now() + datetime.timedelta(hours=1)).strftime("%Y%m%d-%H%M%S") + "-ab12"
         for gw, refused in ((f"20000101-000000-ab12 copy pass", False), (f"{later} copy pass", True),
