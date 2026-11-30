@@ -665,11 +665,22 @@ Setup: `/startup-team:start-team` (in the Tech Lead) asks once whether to set up
 models. On yes it looks for FreeLLMAPI, the default router, on 127.0.0.1:31415 then :3001, guides
 the owner to install it and save the key variable themselves, collects the private words, and
 writes the project's `# Gateway (outside models)` CLAUDE.md section on the owner's yes. Any other
-OpenAI-compatible endpoint works by editing that section; `gateway.py` itself names no router.
+OpenAI-compatible endpoint works by editing that section, such as OpenRouter's free models;
+`gateway.py` itself names no router.
 
 ### Delegation first (only in a project whose CLAUDE.md has a gateway section)
 - Maximum delegation (owner): every main session, sub session, agent and sub-agent sends every
   text-drafting part to the outside models first, and only what stays here is done here.
+- Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
+  possible and spend fewer Claude tokens.
+  - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing
+    each brief, checking each answer, putting the parts together, and every owner question.
+  - The free models do the labor: every draft, rewrite, list, summary and transform.
+  - Small pieces: a part too big for one good answer is split first (one function, one section,
+    one list per brief). A part whose answer fails for size or quality is split smaller and sent
+    once more before it is done here; a refused, rate-limited or unreachable gateway is not retried.
+  - Only with a free provider: this holds where the gateway reaches free models (FreeLLMAPI,
+    OpenRouter's free models or another free tool). With none, Claude does the work itself.
   - One call: `gateway.py ask --job <job> --text "<brief>"` (or `--brief <file>`). It reads the base
     URL and key variable name from the project's CLAUDE.md, picks the best-scoring model for the job
     (skipping one whose last call failed on the model), retries once on `auto`, writes the brief and
