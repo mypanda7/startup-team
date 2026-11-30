@@ -443,6 +443,8 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
 - **Developer** (`developer`): step 6, one HERE piece at a time, with the executor's brief. It
   makes one local commit and replies with the result file, the commit and the VERIFY results, or
   `STATUS: BLOCKED`. Send the next piece only after it says nothing is building.
+  It may run `executor` sub-agents, one at a time, only to fix defects and security issues QA or
+  Security reported; QA and Security keep reviewing in their own sessions (owner).
 - **QA Engineer** (`qa`): step 8, only once the pieces are committed and no `executor` (or
   Developer session) is building. The QA record lands in the turn folder.
 - **DevOps** (`devops`): ANALYSE and PROPOSE requests. When the owner approves a proposal, send
