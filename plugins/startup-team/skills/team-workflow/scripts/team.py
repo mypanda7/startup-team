@@ -795,6 +795,28 @@ def files_problems(r: Path, result: str, name: str) -> list:
     return out
 
 
+PROSE_FILE = re.compile(r"(^|/)((agents|sessions|commands|templates)/[^/]+|SKILL|CLAUDE)\.md$")
+# Only a reason that starts with the value counts: "(secrets)", "(a secret value)", "(personal data)" (audit W2 T1).
+VALUE_REASON = re.compile(r"not delegable\s*\(\s*(?:an?\s+|the\s+)?(?:secrets?|personal)\b(?!-)", re.I)
+
+
+def prose_problems(r: Path, text: str, name: str) -> list:
+    """`not delegable` is refused when the result's commits add rule or brief prose (owner, 2026-11-30)."""
+    gw = field(text, "GATEWAY")
+    if not re.match(r"none\b:?\s*not delegable", gw, re.I) or VALUE_REASON.search(gw):
+        return []
+    for sha in dict.fromkeys(re.findall(r"\b[0-9a-f]{7,40}\b", field(text, "COMMIT"))):
+        repo = commit_repo(r, sha)
+        if repo is None:
+            continue
+        for line in run_git(repo, "show", "--numstat", "--format=", sha).splitlines():
+            added, _, path = (line.split("\t") + ["", ""])[:3]
+            if added.isdigit() and int(added) and PROSE_FILE.search(path):
+                return [f"GATEWAY 'not delegable' in {name} but {sha} adds rule or brief text ({path}): send "
+                        f"the draft to the gateway and cite the launch id, or give a real reason"]
+    return []
+
+
 def quote_norm(s: str) -> str:
     return " ".join(s.replace("“", '"').replace("”", '"').replace("’", "'").split()).lower()
 
@@ -811,6 +833,7 @@ def record_problems(r: Path, names: list) -> list:
         folder, piece = m.groups()
         text = staged_text(r, n)
         out += files_problems(r, text, n)
+        out += prose_problems(r, text, n)
         for mid in re.findall(r"\bM\d{3,}\b", field(text, "MEMORY")):
             if f'"id": "{mid}"' not in memory:
                 out.append(f"MEMORY {mid} not in the committed memory file ({n}); stage .handoff/memory/agent-memory.jsonl")
@@ -953,6 +976,26 @@ def rec_git_selftest() -> None:
         (t / "qa-P1.md").unlink()  # QA W B3: a FIX with no QA record at all is refused too
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert any(f"has no RE-TEST {sha[:7]}" in x for x in commit_problems(r))
+        # Owner, 2026-11-30 (audit-W1 W1): `not delegable` is refused when a commit adds rule or brief prose.
+        (r / "agents").mkdir()
+        (r / "agents" / "qa.md").write_text("rule\n", encoding="utf-8")
+        subprocess.run(git + ["add", "agents/qa.md"], check=True)
+        subprocess.run(git + ["commit", "-qm", "rule", "-o", "agents/qa.md"], check=True)
+        sha3 = subprocess.run(git + ["rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip()
+        for gw, refused in (("none: not delegable (writing files)", True), ("none: not delegable (a secret value)", False),
+                            ("none: not delegable (secrets)", False), ("none: not delegable (personal data)", False),
+                            ("none: not delegable (writing files, no secret involved)", True),
+                            ("none: not delegable (writing files; no personal data)", True),
+                            ("none: not delegable (secret-detection rule text)", True),
+                            ("20261125-090740-e100 pass", False), ("none: gateway unreachable", False)):
+            (t / "result-P1.md").write_text(f"GATEWAY: {gw}\nCOMMIT: team {sha3}.\nFILES: agents/qa.md.\n", encoding="utf-8")
+            subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+            hit = [x for x in commit_problems(r) if "adds rule or brief text (agents/qa.md)" in x]
+            assert bool(hit) == refused, (gw, hit)
+        (t / "result-P1.md").write_text(f"GATEWAY: none: not delegable (writing files)\nCOMMIT: team {sha2}.\nFILES: x/c.py.\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        assert not any("rule or brief text" in x for x in commit_problems(r)), "code only: not refused"
+        assert PROSE_FILE.search("skills/x/SKILL.md") and PROSE_FILE.search("CLAUDE.md") and not PROSE_FILE.search("README.md")
         assert ledger_problems("GATEWAY: none: failed twice", set()) == ["no ledger id", "no try count"]
         assert ledger_problems("x 1 try 20261125-090740-e101", {"20261125-090740-e100"}) == ["ledger id not found: 20261125-090740-e101"]
 
