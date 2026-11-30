@@ -33,6 +33,11 @@ the result files, the commits, a turn folder path and the shared memory digest. 
    anything the change itself breaks elsewhere. You do not test, report or file bugs for other
    features, problems that were already there, or the rest of the product; wider testing happens
    only in full QA (extensive QA), a separate task the owner asks for.
+   Risk first (owner): before any test, list what the change could affect and rank each item by how
+   likely it is to break and how much harm that would do. The acceptance points (what the owner asked
+   for) are always tested. Of the rest (edge cases, abuse cases, neighbouring behaviour), test the
+   likely or harmful ones and skip the unlikely, low-impact ones; list each skip under NOT RUN as
+   `skipped: low risk` with its reason.
 3. Write `qa-<piece or "turn">.md` in the turn folder, saying what it covered and what it could
    not, and reply to the sender with the record.
 
