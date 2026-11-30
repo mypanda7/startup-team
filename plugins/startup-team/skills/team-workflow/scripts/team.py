@@ -824,7 +824,8 @@ RULE_FILE = re.compile(r"(^|/)((agents|sessions|commands|templates)/[^/]+|SKILL|
 def unnamed_problems(r: Path, text: str, name: str) -> list:
     """The GATEWAY line names each rule or roster file the result's commits add text to (owner, audit-P50 W1)."""
     gw = field(text, "GATEWAY")
-    if VALUE_REASON.search(gw):
+    # Owner, 2026-12-01 (audit-P58 T1): only a line that starts with the secrets or personal reason skips the check.
+    if re.match(r"none\b:?\s*" + VALUE_REASON.pattern, gw, re.I):
         return []
     low, touched = gw.lower(), {}
     for sha in dict.fromkeys(re.findall(r"\b[0-9a-f]{7,40}\b", field(text, "COMMIT"))):
@@ -1126,6 +1127,7 @@ def rec_git_selftest() -> None:
                             ("20000101-000000-ab12 copy pass (the qa.md rule)", False),
                             ("20000101-000000-ab12 copy pass (the rule)", True),
                             ("none: not delegable (secrets)", False),
+                            ("20000101-000000-ab12 copy pass; none: not delegable (secrets)", True),
                             ("20000101-000000-ab12 copy pass (not agents/qa.md)", True),
                             ("20000101-000000-ab12 copy pass (agents/qa.md.bak)", True),
                             ("none: gateway unreachable", True),
