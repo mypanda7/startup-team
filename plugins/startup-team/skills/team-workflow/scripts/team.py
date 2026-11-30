@@ -861,7 +861,7 @@ def memory_quote_problems(memory_jsonl: str, mids: list, quotes: list, n: str, n
         except json.JSONDecodeError:
             continue
         if isinstance(obj, dict) and obj.get("id") in mids and obj.get("kind") == "setup-change":
-            setup_texts.append(norm(obj.get("text", "")))
+            setup_texts.append(norm(str(obj.get("text") or "")))
     if not setup_texts:
         return []
     return [f"owner answer not quoted in a setup-change memory entry ({n}): {q[:50]}"
