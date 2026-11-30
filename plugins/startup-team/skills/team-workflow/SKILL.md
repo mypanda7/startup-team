@@ -78,8 +78,8 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    project's breakpoints, check the console, and save `browser-pass.md` in the turn folder.
 8. **QA.** `qa` (the QA Engineer sub session when the project has one), once the pieces of the turn are built (or per piece when the decision block says
    so), with the request, the answers, the design brief or plan and the results. It writes
-   `qa-<piece>.md`, and for every screen change `browser-pass.md` naming its screenshots (owner). QA makes sure nothing is missed: every acceptance point, edge case, and for auth / data / redirect /
-   upload pieces the abuse cases (security probes), plus the checks the brief names; its record says what it covered
+   `qa-<piece>.md`, and for every screen change `browser-pass.md` naming its screenshots (owner). QA tests every acceptance point and, ranked by risk, the likely or harmful edge cases, and for auth /
+   data / redirect / upload pieces the abuse cases (security probes), plus the checks the brief names; its record says what it covered
    and what it could not. BUGS go back to the tech lead as fix tasks; a fix is not reported done
    until the QA record has `RE-TEST <fix commit>: PASS` (owner, checked by `team.py git records-commit`); an UNCLEAR is asked of the owner by the QA session
    itself (or by the session that ran the `qa` agent).
@@ -671,16 +671,6 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
 ### Delegation first (only in a project whose CLAUDE.md has a gateway section)
 - Maximum delegation (owner): every main session, sub session, agent and sub-agent sends every
   text-drafting part to the outside models first, and only what stays here is done here.
-- Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
-  possible and spend fewer Claude tokens.
-  - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing
-    each brief, checking each answer, putting the parts together, and every owner question.
-  - The free models do the labor: every draft, rewrite, list, summary and transform.
-  - Small pieces: a part too big for one good answer is split first (one function, one section,
-    one list per brief). A part whose answer fails for size or quality is split smaller and sent
-    once more before it is done here; a refused, rate-limited or unreachable gateway is not retried.
-  - Only with a free provider: this holds where the gateway reaches free models (FreeLLMAPI,
-    OpenRouter's free models or another free tool). With none, Claude does the work itself.
   - One call: `gateway.py ask --job <job> --text "<brief>"` (or `--brief <file>`). It reads the base
     URL and key variable name from the project's CLAUDE.md, picks the best-scoring model for the job
     (skipping one whose last call failed on the model), retries once on `auto`, writes the brief and
@@ -699,6 +689,16 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     or a reason that starts with a secret or personal value, such as `not delegable (personal data)`).
     The draft goes out before the build: the check also refuses a cited launch whose time is later
     than the last commit that adds that text, unless the GATEWAY line says why as `late: <why>` (owner).
+- Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
+  possible and spend fewer Claude tokens.
+  - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing
+    each gateway brief (the prompt sent to a free model), checking each answer, putting the parts together, and every owner question.
+  - The free models do the labor: every draft, rewrite, list, summary and transform.
+  - Small pieces: a part too big for one good answer is split first (one function, one section,
+    one list per brief). A part whose answer fails for size or quality is split smaller and sent
+    once more before it is done here; a refused, rate-limited or unreachable gateway is not retried.
+  - Only with a free provider: this holds where the gateway reaches free models (FreeLLMAPI,
+    OpenRouter's free models or another free tool). With none, Claude does the work itself.
 When the project's CLAUDE.md names the gateway's base URL, key variable and commands, this rule
 applies to every main session, sub session, role session, agent, sub-agent, skill and command of
 the team: each of them may delegate, and each checks what comes back against the requirement (the

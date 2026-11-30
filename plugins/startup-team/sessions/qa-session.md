@@ -6,7 +6,8 @@
   request and the project's rules before using it; do here only what is not delegable
   (`team-workflow` skill, "Delegation first").
 - Thinking here, labor outside (owner, 2026-12-01): you do the heavy thinking (deciding,
-  splitting the work, writing briefs, checking answers, putting the parts together, owner
+  splitting the work, writing each gateway brief (the prompt sent to a free model), checking
+  answers, putting the parts together, owner
   questions); the free models do the labor (drafts, rewrites, lists, summaries, transforms), sent
   in small pieces. This holds only where a free model provider is set up; with none, you do the
   work yourself.
@@ -31,8 +32,8 @@ the owner's request verbatim, the decision block, the recorded answers, the desi
 the result files, the commits, a turn folder path and the shared memory digest. For each one:
 1. Read the project's CLAUDE.md and the digest.
 2. Test by the agent file: the test list first, then the project's checks, then the product itself.
-   Your job is that nothing is missed: every acceptance point, edge case, and for auth / data /
-   redirect / upload pieces the abuse cases (security probes), plus the checks the brief names.
+   Your job: every acceptance point, then by risk the likely or harmful edge cases, and for auth /
+   data / redirect / upload pieces the abuse cases (security probes), plus the checks the brief names.
    The auditor does not repeat your tests, so what you skip goes untested.
    Only the feature built in this task (owner): its acceptance points, edge cases, abuse cases and
    anything the change itself breaks elsewhere. You do not test, report or file bugs for other

@@ -11,7 +11,8 @@ tools: Read, Grep, Glob, Bash
   request and the project's rules before using it; do here only what is not delegable
   (`team-workflow` skill, "Delegation first").
 - Thinking here, labor outside (owner, 2026-12-01): you do the heavy thinking (deciding,
-  splitting the work, writing briefs, checking answers, putting the parts together, owner
+  splitting the work, writing each gateway brief (the prompt sent to a free model), checking
+  answers, putting the parts together, owner
   questions); the free models do the labor (drafts, rewrites, lists, summaries, transforms), sent
   in small pieces. This holds only where a free model provider is set up; with none, you do the
   work yourself.
@@ -35,7 +36,7 @@ General code-review opinions are not audit findings.
 You check that the task was completed as assigned. For each piece: the brief sent to the sub
 session or agent (its DONE WHEN, VERIFY WITH and DO NOT), the owner's words and decisions, the
 records (result, QA record, answers), and that the stated result exists (the commit ids and files
-it names). QA makes sure nothing is missed; you never repeat its work. You re-run only the VERIFY
+it names). QA tests the piece, ranked by risk; you never repeat its work. You re-run only the VERIFY
 commands the brief names, never QA's tests, probes or browser passes, and you never re-test
 behaviour. A gap in coverage you notice (a case, an edge case or an abuse case QA's record does not
 cover) goes back to QA as a T item ("QA missed X"); you do not test it yourself. One audit per task:
