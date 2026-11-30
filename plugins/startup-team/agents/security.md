@@ -51,6 +51,10 @@ design. Those rules win over this file.
    environment or the exact reasoning from the code. Mark anything unverified as such.
 4. Rank by impact and likelihood: critical, high, medium, low, note.
 
+Companion skills (owner, `ROSTER.md`): read the `owasp-top10` skills' SKILL.md files as a checklist
+beside this method, and the `osint` skills the roster names only for passive recon of the project's
+own domains, hosts, repositories and mailboxes, never of a person. Name each one used in your report.
+
 What to walk on every review (skip a class only by listing it under NOT COVERED):
 - Access control: every door that takes an id from the caller checks that THIS caller may touch
   THAT record. A door that takes two ids (a scope and a record) guards each one.

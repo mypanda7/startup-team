@@ -118,6 +118,53 @@
         "./skills/impeccable"
       ],
       "strict": false
+    },
+    {
+      "name": "owasp-top10",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/scholarly360/owasp-top10-web-skills.git"
+      },
+      "description": "Companion (optional, its author's own work, tracked from its original repository): one skill per OWASP Top 10 (2025) web risk, for the security role.",
+      "homepage": "https://github.com/scholarly360/owasp-top10-web-skills",
+      "category": "companion",
+      "license": "MIT",
+      "skills": [
+        "./skills/authentication-failures",
+        "./skills/broken-access-control",
+        "./skills/cryptographic-failures",
+        "./skills/injection",
+        "./skills/insecure-design",
+        "./skills/mishandling-exceptional-conditions",
+        "./skills/security-logging-alerting-failures",
+        "./skills/security-misconfiguration",
+        "./skills/software-data-integrity-failures",
+        "./skills/software-supply-chain-failures"
+      ],
+      "strict": false
+    },
+    {
+      "name": "osint",
+      "source": {
+        "source": "url",
+        "url": "https://github.com/UseOSINT/Skills.git"
+      },
+      "description": "Companion (optional, its author's own work, tracked from its original repository): passive recon of the project's own attack surface, for the security role. Only those skills are loaded, none that track people.",
+      "homepage": "https://github.com/UseOSINT/Skills",
+      "category": "companion",
+      "license": "MIT",
+      "skills": [
+        "./skills/recon-a-domain-passively",
+        "./skills/find-hidden-subdomains",
+        "./skills/find-exposed-servers",
+        "./skills/who-owns-this-domain",
+        "./skills/find-leaks-in-the-wild",
+        "./skills/what-leaked-about-you",
+        "./skills/secrets-in-git-history",
+        "./skills/secrets-in-file-metadata",
+        "./skills/read-deleted-pages"
+      ],
+      "strict": false
     }
   ]
 }

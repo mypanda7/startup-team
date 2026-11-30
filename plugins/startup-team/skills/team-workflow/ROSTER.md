@@ -43,6 +43,8 @@ before updating if you depend on its behaviour, and check this roster still name
 | `design` | github.com/anthropics/knowledge-work-plugins (`design`) | Design critique, accessibility review, developer handoff |
 | `humanizer` | github.com/blader/humanizer | Plain, human wording for owner-facing and customer-facing copy |
 | `impeccable` | github.com/pbakaus/impeccable (`plugin`) | A design vocabulary for critique, audit and polish, with anti-pattern checks (its skill only) |
+| `owasp-top10` | github.com/scholarly360/owasp-top10-web-skills | One skill per OWASP Top 10 (2025) web risk |
+| `osint` | github.com/UseOSINT/Skills | Passive recon of the project's own attack surface (only those skills are loaded, none that track people) |
 | `ponytail` | github.com/DietrichGebert/ponytail | A tie-breaker for how much code to write inside an approved piece |
 
 A companion already installed from its author's own marketplace works just as well: the roster goes
@@ -71,6 +73,8 @@ Skill names are as the companion plugin names them. `(ask)` means only when the 
 | `auditor` | code-review-and-quality, test-driven-development, security-and-hardening (only when the instruction itself is about security), browser-testing-with-devtools, doubt-driven-development | agent-skills |
 | `auditor` | antislop (one pass on the turn's changed screens, inside its cap) | antislop |
 | `auditor` | design-taste-frontend (public-page pieces only) | taste-skill |
+| `security` | the ten OWASP Top 10 skills, as a checklist beside its own method | owasp-top10 |
+| `security` | recon-a-domain-passively, find-hidden-subdomains, find-exposed-servers, who-owns-this-domain, find-leaks-in-the-wild, what-leaked-about-you, secrets-in-git-history, secrets-in-file-metadata, read-deleted-pages: only against the project's own domains, hosts, repositories and mailboxes, passive only, never a person | osint |
 | `devops` | shipping-and-launch, ci-cd-and-automation, git-workflow-and-versioning, observability-and-instrumentation, debugging-and-error-recovery | agent-skills |
 | main session | using-agent-skills (to pick the skill for a question; never assigned downward), humanizer (owner-facing and customer-facing copy) | agent-skills, humanizer |
 

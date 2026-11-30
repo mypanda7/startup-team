@@ -296,8 +296,9 @@ Companions are on by default (owner): setup installs each one and leaves it enab
 project, so its skills are listed in every session. Agents read a
 turned-off companion's files from the plugin cache when a task needs one. Turn one on with `claude plugin enable <name>@<marketplace> --scope local` (`disable`
 turns it off). `/startup-team:companions` installs or updates the ones you choose. The companions are `agent-skills`,
-`antislop`, `taste-skill`, `ui-ux-pro-max`, `frontend-design`, `design`, `humanizer`, `ponytail` and
-`impeccable` (its skill only, none of its hooks or agents).
+`antislop`, `taste-skill`, `ui-ux-pro-max`, `frontend-design`, `design`, `humanizer`, `ponytail`,
+`impeccable` (its skill only, none of its hooks or agents), `owasp-top10` and `osint` (its project attack-surface
+skills only).
 Ponytail is on in every session of the project by default (owner): setup also installs it at project
 scope and sets `PONYTAIL_DEFAULT_MODE` to `full` in the project's `.claude/settings.json`, so new
 sessions, worktree sessions and fresh clones start with it.

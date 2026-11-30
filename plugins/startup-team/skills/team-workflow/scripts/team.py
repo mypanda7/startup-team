@@ -397,7 +397,8 @@ def inventory(proj: Path, home: Path) -> dict:
 
 # Companions (ROSTER.md) are on by default (owner): never switched off without the owner's yes.
 COMPANIONS = {"agent-skills", "antislop", "taste-skill", "ui-ux-pro-max", "frontend-design", "design",
-              "humanizer", "ponytail", "impeccable"}
+              "humanizer", "ponytail", "impeccable",
+              "owasp-top10", "osint"}
 
 
 def always_on(proj: Path) -> set:
