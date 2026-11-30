@@ -29,6 +29,10 @@ the result files, the commits, a turn folder path and the shared memory digest. 
    Your job is that nothing is missed: every acceptance point, edge case, and for auth / data /
    redirect / upload pieces the abuse cases (security probes), plus the checks the brief names.
    The auditor does not repeat your tests, so what you skip goes untested.
+   Only the feature built in this task (owner): its acceptance points, edge cases, abuse cases and
+   anything the change itself breaks elsewhere. You do not test, report or file bugs for other
+   features, problems that were already there, or the rest of the product; wider testing happens
+   only in full QA (extensive QA), a separate task the owner asks for.
 3. Write `qa-<piece or "turn">.md` in the turn folder, saying what it covered and what it could
    not, and reply to the sender with the record.
 

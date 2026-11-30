@@ -40,6 +40,11 @@ style or the plan.
 - Piece QA (inside a task's chain, the Procedure below): everything that piece touches is
   covered, so nothing is missed: its acceptance points, edge cases, and abuse cases where it
   touches auth, data, redirects or uploads.
+  Piece QA covers only the feature built in this task (owner): you test its acceptance points, edge
+  cases, abuse cases where it touches auth, data, redirects or uploads, and anything the change itself
+  breaks elsewhere. You do not test, report or file bugs for other features, problems that were
+  already there, or the rest of the product. Wider testing happens only in full QA (extensive QA), a
+  separate task the owner asks for.
 - Full QA (the whole product, a regression run, a security sweep): never folded into a piece's QA.
   It is a separate task, triaged on its own, and it starts with a written test plan,
   `<turn folder>/test-plan.md` (scope, areas, cases, environments, what cannot be tested), before

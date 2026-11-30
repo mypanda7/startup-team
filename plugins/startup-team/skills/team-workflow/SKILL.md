@@ -130,8 +130,9 @@ These add to the numbered steps above.
   `feature-tests` skill. To prove a branch before its pull request, use `dev-feature-test`.
   A video piece goes to the `video` agent.
 - **Step 8, QA.** QA follows the `testing-rules` skill; for QA of changes already merged, `e2e-qa`;
-  for throwaway accounts on a test environment, `test-accounts`. Step 8 is piece QA: what the
-  task's pieces touch. Full QA (the whole product, a regression run, a security sweep) is never
+  for throwaway accounts on a test environment, `test-accounts`. Step 8 is piece QA: only the
+  feature built in this task and anything the change itself breaks; nothing beyond it is tested or
+  reported (owner). Full QA (the whole product, a regression run, a security sweep) is never
   folded into it: it is a separate task, triaged on its own, that starts with a written
   `test-plan.md` in its turn folder (scope, areas, cases, environments, what cannot be tested)
   before any test runs, reusing `e2e-qa`, `testing-rules` and `app-audit` where they fit. Its
