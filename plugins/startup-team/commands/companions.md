@@ -9,7 +9,7 @@ agents read them from there by path) and back on with `claude plugin enable ...`
 (`startup-team`), each linked to its author's original repository, and described in `ROSTER.md`
 beside the `team-workflow` skill. `$ARGUMENTS` may be `status`, `update`, or a list of plugin names
 (`agent-skills`, `antislop`, `taste-skill`, `ui-ux-pro-max`, `frontend-design`, `design`,
-`humanizer`, `ponytail`).
+`humanizer`, `ponytail`, `impeccable`).
 
 1. Run `claude plugin list` and say, for each companion, whether it is installed, from which
    marketplace, at which version and scope, and whether it is enabled. With `status`, stop here.

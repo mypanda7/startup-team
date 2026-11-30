@@ -42,6 +42,7 @@ before updating if you depend on its behaviour, and check this roster still name
 | `frontend-design` | github.com/anthropics/claude-plugins-official (`plugins/frontend-design`) | Frontend design guidance |
 | `design` | github.com/anthropics/knowledge-work-plugins (`design`) | Design critique, accessibility review, developer handoff |
 | `humanizer` | github.com/blader/humanizer | Plain, human wording for owner-facing and customer-facing copy |
+| `impeccable` | github.com/pbakaus/impeccable (`plugin`) | A design vocabulary for critique, audit and polish, with anti-pattern checks (its skill only) |
 | `ponytail` | github.com/DietrichGebert/ponytail | A tie-breaker for how much code to write inside an approved piece |
 
 A companion already installed from its author's own marketplace works just as well: the roster goes
@@ -62,6 +63,7 @@ Skill names are as the companion plugin names them. `(ask)` means only when the 
 | `designer` | antislop-ui, antislop-copywriting, antislop-human, antislop-layoutmobile | antislop |
 | `designer` | design-taste-frontend (in full on public pages, advice only on app screens) | taste-skill |
 | `designer` | the design-reference search, design critique, accessibility review, developer handoff | ui-ux-pro-max, design, frontend-design |
+| `designer` | impeccable (advice only: reads its SKILL.md and reference files; never runs its scripts or commands, its setup, its hooks or its agents) | impeccable |
 | `executor` | test-driven-development, incremental-implementation, debugging-and-error-recovery, code-simplification, frontend-ui-engineering, documentation-and-adrs | agent-skills |
 | `executor` | antislop-code (comments inside the piece being built only) | antislop |
 | `qa` | browser-testing-with-devtools, test-driven-development | agent-skills |

@@ -102,6 +102,22 @@
       "description": "Companion (optional, its author's own work, tracked from its original repository): a tie-breaker for how much code to write inside an approved piece.",
       "homepage": "https://github.com/DietrichGebert/ponytail",
       "category": "companion"
+    },
+    {
+      "name": "impeccable",
+      "source": {
+        "source": "git-subdir",
+        "url": "https://github.com/pbakaus/impeccable.git",
+        "path": "plugin"
+      },
+      "description": "Companion (optional, its author's own work, tracked from its original repository): a design vocabulary for critique, audit and polish, with anti-pattern checks. Only its skill is loaded, none of its hooks or agents.",
+      "homepage": "https://github.com/pbakaus/impeccable",
+      "category": "companion",
+      "license": "Apache-2.0",
+      "skills": [
+        "./skills/impeccable"
+      ],
+      "strict": false
     }
   ]
 }
