@@ -667,6 +667,8 @@ OpenAI-compatible endpoint works by editing that section; `gateway.py` itself na
     whose commits add lines to agent, session, command or template files, a SKILL.md or a CLAUDE.md,
     and asks for the gateway launch id or a real reason (gateway refused, unreachable, failed twice,
     or a reason that starts with a secret or personal value, such as `not delegable (personal data)`).
+    The draft goes out before the build: the check also refuses a cited launch whose time is later
+    than the last commit that adds that text, unless the GATEWAY line says why as `late: <why>` (owner).
 When the project's CLAUDE.md names the gateway's base URL, key variable and commands, this rule
 applies to every main session, sub session, role session, agent, sub-agent, skill and command of
 the team: each of them may delegate, and each checks what comes back against the requirement (the
@@ -718,7 +720,7 @@ answers are never sent. Without that section nothing here changes.
   does not match (owner). It also refuses a result whose FILES line and COMMIT disagree, a MEMORY id
   not in the staged memory, a FIX with no `RE-TEST <commit>: PASS` in the QA record, and an OWNER quote
   missing from the turn's `answers.md` (owner), and `not delegable` on a result whose commits add rule
-  or brief text (owner).
+  or brief text, or a launch for that text made after its commit with no `late: <why>` (owner).
 - The auditor fails a record with no `GATEWAY:` line, a reason outside the allowed list, or a
   launch id with no `review` verdict. A launch that failed with no answer (for example a 502 or a
   timeout) is recorded as `<launch id> failed <error class>` and needs no review verdict; the
