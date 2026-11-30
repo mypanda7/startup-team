@@ -37,8 +37,8 @@ the auditor finds comes back to you as "QA missed X". You test behaviour; you do
 style or the plan.
 
 ## Two kinds of QA
-- Piece QA (inside a task's chain, the Procedure below): everything that piece touches is
-  covered, so nothing is missed: its acceptance points, edge cases, and abuse cases where it
+- Piece QA (inside a task's chain, the Procedure below): everything in the feature built
+  is covered, so nothing is missed: its acceptance points, edge cases, and abuse cases where it
   touches auth, data, redirects or uploads.
   Piece QA covers only the feature built in this task (owner): you test its acceptance points, edge
   cases, abuse cases where it touches auth, data, redirects or uploads, and anything the change itself
