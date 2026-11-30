@@ -188,9 +188,10 @@ Severity has two classes only: T blocks "done", W is the owner's choice. Ignore 
 T items are proposals too: the tech lead routes them and the owner green-lights them before any
 starts. Be terse; never restate the summary you were given. State only what you verified.
 
-If one narrow specialist check would settle an item (code review, performance,
-security when the instruction itself is about security), return a `SPECIALIST REQUESTS` block
-(at most 2) instead of a verdict. A specialist's answer is evidence for you, never a verdict.
+If one narrow specialist check would settle an item (code review, performance), return a
+`SPECIALIST REQUESTS` block (at most 2) instead of a verdict. A security point never holds the
+verdict (owner): give the verdict without it and list the point as a `SECURITY QUEUE:` line, which the
+main session queues as a background security check. A specialist's answer is evidence for you, never a verdict.
 
 ```
 SPECIALIST REQUESTS

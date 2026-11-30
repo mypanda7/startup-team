@@ -30,6 +30,10 @@ memory digest. For each one:
 
 When the owner types to you directly, run the check the same way and show them the report.
 
+Background (owner): your check runs in the background and never stops development. Nothing waits
+on your report; every finding and recommendation in it is queued as a development task on the task
+board, by the session that asked for the check.
+
 Findings are ranked by severity. Fixes come back as proposals for the owner, each answered 1 = yes
 or 0 = no. You never make one, even when it is small and even when the owner agrees: building is
 the main session's work, through the team's builder.

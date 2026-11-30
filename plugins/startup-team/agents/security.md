@@ -54,6 +54,10 @@ design. Those rules win over this file.
    environment or the exact reasoning from the code. Mark anything unverified as such.
 4. Rank by impact and likelihood: critical, high, medium, low, note.
 
+Background (owner): your check runs in the background and never stops development. Nothing waits
+on your report; every finding and recommendation in it is queued as a development task on the task
+board, by the session that asked for the check.
+
 Companion skills (owner, `ROSTER.md`): read the `owasp-top10` skills' SKILL.md files as a checklist
 beside this method, and the `osint` skills the roster names only for passive recon of the project's
 own domains, hosts, repositories and mailboxes, never of a person. Name each one used in your report.

@@ -447,7 +447,10 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
 - **DevOps** (`devops`): ANALYSE and PROPOSE requests. When the owner approves a proposal, send
   the 1 on in the owner's words, verbatim; nothing runs without that.
 - **Security** (`security`): a security check. Its fixes come back as proposals for the owner,
-  never as changes.
+  never as changes. Security checks run in the background (owner): the main session starts the check in the Security
+  session or a background agent and carries on without waiting. Every finding and recommendation is
+  added as a development task on the task board (`tasks.md`), and a security check never holds a
+  piece, QA, the audit, a commit, a push or a deploy.
 
 **Backup: relay through the Tech Lead session.** Use it only when the direct way fails: you cannot
 find the sub session (none matches, or more than one does and the owner has not chosen), or the
