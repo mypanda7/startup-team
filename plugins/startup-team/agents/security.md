@@ -56,7 +56,7 @@ design. Those rules win over this file.
 
 Background (owner): your check runs in the background and never stops development. Nothing waits
 on your report; every finding and recommendation in it is queued as a development task on the task
-board, by the session that asked for the check.
+board, by the session that ran you, also when the owner asked for the check.
 
 Companion skills (owner, `ROSTER.md`): read the `owasp-top10` skills' SKILL.md files as a checklist
 beside this method, and the `osint` skills the roster names only for passive recon of the project's

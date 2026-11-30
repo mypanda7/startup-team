@@ -248,7 +248,8 @@ once, in its final wording. Ideas the owner did not ask for go under PROPOSALS.
   step is its own DEVOPS piece, named on the GIT field.
 - SECURITY: `security`, analysis only, when the owner asks for a security check. It runs in the
   background: no piece waits on it, and its findings and recommendations become queued development
-  tasks (owner).
+  tasks (owner). A `SECURITY QUEUE` message from the Security session: add each item to the task
+  board as a QUEUED row (`team-workflow` skill, "Task board"); it holds nothing.
 - DELEGATE: a whole piece sent to the outside models through the `dispatcher`, only when the
   project's CLAUDE.md has a gateway section; its brief is masked like any other (`anonymizer`,
   then `launch --terms`), and a piece whose point is a secret or personal value itself stays HERE.

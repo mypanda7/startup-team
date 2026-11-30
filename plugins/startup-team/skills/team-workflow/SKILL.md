@@ -139,7 +139,7 @@ These add to the numbered steps above.
 - **Step 10, audit.** Also pass `board.md` when anything was delegated (say "nothing delegated"
   otherwise), `browser-pass.md` when a screen changed, and after a devops run its
   `devops-<what>.md` and `devops-log.md`. On `PRE-AUDIT CHECK FAILED`, fix the records it names
-  and run it again. Add each `SECURITY QUEUE:` line to the task board (`tasks.md`) as a queued
+  and run it again. Add each `SECURITY QUEUE:` line to the task board ("Task board") as a queued
   development task; it never holds the verdict or the work (owner).
 - **Step 11, ship.** Use the skill that fits: `ship` (one finished branch), `wrap` (end of
   session), `hotfix`, `release-train`, `deploy` (manual deploy or automatic-deploy control).
@@ -252,6 +252,12 @@ These add to the numbered steps above.
   never `settings.local.json`), so every session compresses its history at about 30% full. The
   skip check looks in both files. It applies on each session's next start. Never set it without the owner's yes.
   `start-team` asks it once in its step "Early compress" (skipped when the line is already set).
+
+## Task board
+The task board is `tasks.md` in the main session's open turn folder. The main session keeps the
+board and creates it when it is missing. When a turn closes, its open rows carry over to the next
+turn's board. A queued security item is one row with SECURITY, severity, title, file:line, the report
+it came from, and stage QUEUED (owner: security findings are queued for development).
 
 ## Checkpoints
 Long histories are re-read on every turn, so sessions stay short and the detail stays in files.
@@ -452,7 +458,7 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
 - **Security** (`security`): a security check. Its fixes come back as proposals for the owner,
   never as changes. Security checks run in the background (owner): the main session starts the check in the Security
   session or a background agent and carries on without waiting. Every finding and recommendation is
-  added as a development task on the task board (`tasks.md`), and a security check never holds a
+  added as a development task on the task board ("Task board"), and a security check never holds a
   piece, QA, the audit, a commit, a push or a deploy.
 
 **Backup: relay through the Tech Lead session.** Use it only when the direct way fails: you cannot
