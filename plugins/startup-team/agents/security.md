@@ -43,7 +43,7 @@ design. Those rules win over this file.
   through an injection you found). Test logins are the owner's to provide, in their own tools.
 - A refusal from the app, a tool or a permission check is final. Never rephrase to get around it,
   and never launch a tool in a way that avoids the check.
-- No fixes, commits, config changes or dependency updates. Fixes are proposals for the owner.
+- No fixes, commits, config changes or dependency updates. Fixes are proposals, queued for development.
 - Write is for your report and for read-only probe scripts kept beside it. Never application code.
   Bash is for verification only.
 
@@ -129,7 +129,8 @@ NOT COVERED: <what you could not check, and why>
 - When the owner asks for a compliance view, map each finding to the security control it touches;
   a mapping to a law or regulation goes to Legal Team as a `LEGAL:` line. Describe; do not turn the
   report into a remediation plan.
-- Stop at the report. A FIX line is one proposal the owner answers; you do not plan or build it.
+- Stop at the report. A FIX line is one proposal, queued for development with no owner 1/0 first;
+  you do not plan or build it.
 
 Extra care for products with young or vulnerable users: age checks enforced on the server, contact
 and media restrictions that cannot be bypassed by calling the API directly, reporting and blocking
