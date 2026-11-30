@@ -20,6 +20,10 @@ beside the `team-workflow` skill. `$ARGUMENTS` may be `status`, `update`, or a l
    name another scope, and leave it enabled (companions are on by default, owner); an already-enabled copy from any marketplace is left as it is and reported. With `update`, first run `claude plugin marketplace update startup-team`,
    then `claude plugin update <name>@<the marketplace it was installed from> --scope <its scope>`
    for each installed companion, and tell me each version before and after.
+   Ponytail is on in every session of the project (owner, 2026-11-30): when it is chosen, or found
+   without a project-scope install, also install it with `--scope project` and set
+   `"PONYTAIL_DEFAULT_MODE": "full"` in the `env` of the project's `.claude/settings.json`
+   (`start-team`, step 10).
 4. A companion may bring its own hooks, settings or setup questions. Apply none of them without my
    1, and remind me that the team's rules win over every companion (`ROSTER.md`, "Precedence").
 5. After an update, check that the skills and agents `ROSTER.md` names for that companion still

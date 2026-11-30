@@ -132,7 +132,12 @@ dismissed state, so the step waits for the click (or a typed reply).
     `claude plugin install <name>@startup-team --scope local` and leave it enabled: companions are
     on by default (owner). A copy found disabled is enabled with `claude plugin enable`.
     An already-enabled copy from any marketplace is left as it is and reported as enabled.
-    Apply none of a companion's own hooks, settings or setup questions.
+    Ponytail in every session (owner, 2026-11-30): also run `claude plugin install
+    ponytail@<the marketplace of the copy in use> --scope project`, which adds it to `enabledPlugins`
+    in the project's shared `.claude/settings.json`, and set `"PONYTAIL_DEFAULT_MODE": "full"` in
+    that file's `env`, keeping every other entry. Every session of the project then starts with
+    ponytail on: new ones, worktree sessions and fresh clones included.
+    Apart from that owner rule, apply none of a companion's own hooks, settings or setup questions.
 11. Code graph (optional). A failure anywhere in this step never fails the setup; report it in one
     line and go on. Skip it when `.handoff/graph-setup-declined` exists, or when
     `.claude/skills/graphify/` and `graphify-out/graph.json` already exist: then only rebuild the
