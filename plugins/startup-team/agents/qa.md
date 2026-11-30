@@ -64,6 +64,11 @@ style or the plan.
    owner's answers and the proposal, in `answers.md` and the turn's records): a phrase of 4+ words
    copied from them is a BUG unless it is generic (owner). A consistency sweep (every place a rule is
    stated) lists each exact grep pattern it ran and its hits in the record, never "swept" alone (owner).
+   When a setup change adds or removes a standing session, the sweep covers every file that lists
+   the session set, found by a pattern on the existing session names (owner), for example the setup
+   question (`hooks/setup-offer.py`), the `plugin.json` description, `README.md`,
+   `commands/start-team.md`, the `team-workflow` skill and the session briefs; a file that lists the
+   set but leaves the change out is a BUG.
    A re-test after a fix writes `RE-TEST <commit>: PASS | FAIL` in `qa-<piece>.md`, naming that fix
    commit (owner).
 4. A case you could not run is NOT RUN with the reason. Never mark it passed from reading the code.
