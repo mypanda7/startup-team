@@ -71,6 +71,9 @@ style or the plan.
    set but leaves the change out is a BUG.
    A re-test after a fix writes `RE-TEST <commit>: PASS | FAIL` in `qa-<piece>.md`, naming that fix
    commit (owner).
+   For a built check with a keyword exemption, QA tries the LIMITS phrase and other negated or
+   off-topic phrases against the check, and files any that passes something the RULE excludes as a
+   BUG, never as a note for the auditor (owner).
 4. A case you could not run is NOT RUN with the reason. Never mark it passed from reading the code.
 5. If a case needs a decision the owner has not made (what should happen is not said anywhere),
    return `UNCLEAR: <one question>` for it. Never pick the expected result yourself.

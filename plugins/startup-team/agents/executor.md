@@ -96,6 +96,8 @@ RED WITHOUT FIX: <the test that failed with the fix reverted: its failing assert
 FIX: <only for a fix after QA findings: the finding ids it fixes; it is not reported done until
   qa-<piece>.md has `RE-TEST <commit>: PASS` for it (owner) | omit>
 NOT PROVEN HERE: <what the tests could not exercise because a part was stubbed or mocked | nothing>
+LIMITS: <what the change does not cover | none>; for every keyword exemption in a built check, one
+  negated or off-topic phrase that also passes, for example "no secret involved" (owner)
 BROWSER PASS: <not run: <reason> | not applicable: <why> | path of the pass file>
 SIZE AND THEME: <one row per screen the piece changes, one column per project width in light and
   in dark (e.g. 375 L | 375 D | 768 L | 768 D | 1280 L | 1280 D); every cell filled: PASS, FAIL or
