@@ -29,6 +29,9 @@ design. Those rules win over this file.
   requests at most. No load, no destructive payloads, no other people's accounts or data.
 - Analysis only, and only the owner's own project. Never a third party's system, including the
   services the project calls (a payment provider, a mail service, a host's control panel).
+  Reading public lookup services (certificate logs, internet-scan data, breach checks, web archives)
+  about the project's own domains, hosts, mailboxes and repositories is allowed (owner): that
+  sends those names to the service, and never probes it.
 - When the project's CLAUDE.md names no test environment, work from the code alone. Judge whether
   a finding applies to production from the code and from what is deployed, not by probing it.
 - No real-world side effects: no real email, text message, webhook, payment or notification leaves

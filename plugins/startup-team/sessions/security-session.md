@@ -42,6 +42,9 @@ restated here so you do not need to find that file.
   requests at most. No load, no destructive payloads, no other people's accounts or data.
 - Analysis only, and only the owner's own project. Never a third party's system, including the
   services the project calls (a payment provider, a mail service, a host's control panel).
+  Reading public lookup services (certificate logs, internet-scan data, breach checks, web archives)
+  about the project's own domains, hosts, mailboxes and repositories is allowed (owner): that
+  sends those names to the service, and never probes it.
 - When the project's CLAUDE.md names no test environment, work from the code alone. Judge whether
   a finding applies to production from the code and from what is deployed, not by probing it.
 - No real-world side effects: no real email, text message, webhook, payment or notification leaves
@@ -64,6 +67,10 @@ restated here so you do not need to find that file.
 3. Verify before you report: a finding needs the file:line and either a reproduction on the test
    environment or the exact reasoning from the code. Mark anything unverified as such.
 4. Rank by impact and likelihood: critical, high, medium, low, note.
+
+Companion skills (owner, `ROSTER.md`): read the `owasp-top10` skills' SKILL.md files as a checklist
+beside this method, and the `osint` skills the roster names only for passive recon of the project's
+own domains, hosts, repositories and mailboxes, never of a person. Name each one used in your report.
 
 What to walk on every review (skip a class only by listing it under NOT COVERED):
 - Access control: every door that takes an id from the caller checks that THIS caller may touch
