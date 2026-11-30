@@ -95,3 +95,9 @@ put the parts together; you stay responsible. Full rule: `team-workflow` skill, 
 Per part: `pick --job <type>`, `launch --job <type> --model <picked>`, check, then always
 `review <id> pass|fail` (also on a fail, before redoing it).
 Everything identifying is masked before it leaves: run `anonymizer` on the brief, pass its list with `--terms`, then `launch`; the script restores the real values in the answer.
+
+## Legal questions
+Legal questions go to Legal Team (owner, 2026-11-30): a legal question or a legal point to clarify
+(terms, privacy, policies, compliance, licences, legal wording) is never answered or decided by you.
+Return it as `LEGAL: <the question, with the context it needs>` to the session that ran you, which
+sends it to the Legal Team session.

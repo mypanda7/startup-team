@@ -80,3 +80,9 @@ Only when the project's CLAUDE.md has a gateway section: hand each text-producin
 work to the outside models (`gateway.py launch`), check every answer, fix or redo what fails, and
 put the parts together; you stay responsible. Full rule: `team-workflow` skill, "Delegation first". Your record carries the `GATEWAY:` line (launch ids with pass/fail, or `none:` with an allowed reason).
 Everything identifying is masked before it leaves: run `anonymizer` on the brief, pass its list with `--terms`, then `launch`; the script restores the real values in the answer.
+
+## Legal questions
+Legal questions go to Legal Team (owner, 2026-11-30): a legal question or a legal point to clarify
+(terms, privacy, policies, compliance, licences, legal wording) is never answered or decided by you.
+Return it as `LEGAL: <the question, with the context it needs>` to the session that ran you, which
+sends it to the Legal Team session.

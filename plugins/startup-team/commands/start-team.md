@@ -1,5 +1,5 @@
 ---
-description: Start the AI Tech Lead session (and AI Team Optimization where the project names a team repo clone); run inside it, finish the setup and start all six sub sessions under it (owner; or name some)
+description: Start the AI Tech Lead session, the Advisor (top level, with its one sub session Legal Team) and AI Team Optimization where the project names a team repo clone; run inside it, finish the setup and start all six sub sessions under it (owner; or name some)
 ---
 Set up the team's standing sessions: the AI Tech Lead, a session of its own, and its sub sessions
 (Business Analyst, Designer, Developer, QA Engineer, DevOps, Security), which sit under it in the
@@ -12,6 +12,9 @@ may name sub sessions to start (`business-analyst`, `designer`, `developer`, `qa
 Where the project's CLAUDE.md names `TEAM REPO CLONE: <path>`, case A also starts "AI Team
 Optimization", a second session of its own beside the AI Tech Lead (never under it), where the
 owner improves the team itself.
+Case A also starts "Advisor", a top-level session of its own beside the AI Tech Lead (never under
+it), whose only sub session is "Legal Team": the Advisor starts Legal Team under itself, and no other
+session ever starts it (owner, 2026-11-30).
 Team lines the project's CLAUDE.md may hold, each the owner's standing yes (`team-workflow` skill):
 `TEAM REPO CLONE: <path>`, `Setup changes: automatic, straight to main`, `Remote Control clears:
 allowed`, `Setup repair: allowed` ("Setup repair"), `Sub sessions: bypass` (step 13) and the
@@ -19,7 +22,7 @@ optional `Pushes: only on the owner's command` (DevOps holds every push for the 
 
 The desktop app nests a session under the session that started it, and allows `start_session`
 only on a turn the owner typed. So setup takes two runs of this command: run in any other
-session, it starts only the AI Tech Lead (case A); run in the AI Tech Lead on a turn the owner
+session, it starts the AI Tech Lead and the Advisor (case A); run in the AI Tech Lead on a turn the owner
 typed there, it finishes the setup and starts the named sub sessions under it (case B). Follow these steps in order. In a session started from another session (the AI Tech Lead is one),
 every "question dialog" below means the `wrap_up` question instead (owner: the app shows a nested
 session's dialog in its parent): `ask`, the recommended button first, `blocked: true`; it has no
@@ -47,7 +50,7 @@ dismissed state, so the step waits for the click (or a typed reply).
    its title ends with "Tech Lead" (ignoring case and spaces). Then go to case B (step 6).
    Otherwise, case A (step 5).
 5. **Case A: this session is not the Tech Lead.** Start no sub session here: only the AI Tech Lead
-   starts them, so they sit under it on every installation (owner, 2026-11-27).
+   starts the six team sub sessions (and only the Advisor its Legal Team), so they sit under it on every installation (owner, 2026-11-27).
    - Create `<project folder>/.handoff/team-setup-started` holding one line, today's date, so the
      sessions started from now on never get the setup notice.
    - The Tech Lead, by step 3. More than one matches: list them and ask me which one leads (I
@@ -76,15 +79,24 @@ dismissed state, so the step waits for the click (or a typed reply).
      `PLUGIN FOLDER: <absolute path of this plugin's folder>`. Background: at least 80 characters
      on which project folder it serves and that it improves the team itself. Without the
      `TEAM REPO CLONE:` line, skip this bullet.
+   - Advisor: find it by step 3 (registry `advisor` entry, else the title "Advisor"). More than one:
+     list them and ask me which one to keep; start none meanwhile. Exactly one: reuse it. None:
+     start it on this same turn with ONE `start_session` call, by the same rules as the AI Tech
+     Lead (initiation `user_asked`, context `fresh`, `use_worktree: false`, the project's folder):
+     title `Advisor`, name `advisor`, model from the table. Prompt: `[startup-team:advisor]`, the
+     full text of `sessions/advisor-session.md` and `PLUGIN FOLDER: <absolute path of this plugin's
+     folder>`. Background: at least 80 characters on which project folder it serves and that it is
+     a top-level session leading one sub session, Legal Team. Start no Legal Team here: the
+     Advisor starts it under itself (its brief, "Your sub session").
    - If this session has a tool that moves a session it started to the top level of the sidebar
-     (in the desktop app: `detach_session`), use it on the AI Tech Lead and on AI Team
-     Optimization, so each is a session of its own. Without one, leave them where they are.
-   - Write the registry's `tech-lead` entry, and `optimization` when it was found or started
-     (step 9 shows the format), keeping every other entry.
+     (in the desktop app: `detach_session`), use it on the AI Tech Lead, on the Advisor and on AI
+     Team Optimization, so each is a session of its own. Without one, leave them where they are.
+   - Write the registry's `tech-lead` and `advisor` entries, and `optimization` when it was found or
+     started (step 9 shows the format), keeping every other entry.
    - Tell me in one line: when the setup is not finished (no `team-setup-done`), open AI Tech Lead
      (link it) and click "Finish setup" there (or type a reply) to finish it; when it is, that the team already exists,
-     with the AI Tech Lead linked. Link AI Team Optimization too when it was
-     found or started. Do not write `team-setup-done`. Stop.
+     with the AI Tech Lead linked. Link the Advisor too (its Legal Team starts on my first message
+     there), and AI Team Optimization when it was found or started. Do not write `team-setup-done`. Stop.
 6. **Case B: this session is the Tech Lead.** If this turn was started by another session's
    message, not typed by me, say in one line that the app refuses session starts on such a turn and
    end the turn with the same `wrap_up` button question ("Finish setup" / "Not now"; typed reply
@@ -111,7 +123,7 @@ dismissed state, so the step waits for the click (or a typed reply).
 9. Write the registry `<project folder>/.handoff/team-sessions.json`: every role found or started,
    this session as `tech-lead`, keyed by name, each with its session id and title, for example
    `{"tech-lead": {"id": "<session id>", "title": "AI Tech Lead"}, "developer": {...}}`. Keep the
-   entries of roles this run did not name, `optimization` among them. Every "find a session" rule of the team reads it first.
+   entries of roles this run did not name, `optimization`, `advisor` and `legal` among them. Every "find a session" rule of the team reads it first.
 10. Companions: for each companion plugin this plugin's marketplace lists (`ROSTER.md` beside the
     `team-workflow` skill names them), run `claude plugin list` once. A copy it shows installed for
     this project, from any marketplace, wins and stays the one in use: do not install the team's
@@ -227,7 +239,7 @@ dismissed state, so the step waits for the click (or a typed reply).
     question dialog, options "Switch (Recommended)" = 1 and "Not now" = 0, a dismissed dialog = Switch; as text ending "1 = yes (recommended), 0 = no." only
     if no dialog can be shown). On my yes, typed in this session: add the line `Sub sessions:
     bypass` to the project's CLAUDE.md, then switch every sub session in the registry to
-    `bypassPermissions`. Main sessions (AI Tech Lead, AI Team Optimization) keep their mode; any
+    `bypassPermissions`. Main sessions (AI Tech Lead, Advisor, AI Team Optimization) keep their mode; any
     change there asks me first, every time. Why: auto mode cannot pass the Remote Control switch
     before a clear, so each pre-task clear would otherwise wait for my click.
 14. Early compress (skipped on an on-demand start). When the project's `.claude/settings.json` or
@@ -249,12 +261,15 @@ dismissed state, so the step waits for the click (or a typed reply).
 |---|---|---|---|---|---|
 | Tech Lead | AI Tech Lead | `tech-lead` | opus | `sessions/tech-lead-session.md` | none |
 | Team Optimization | AI Team Optimization | `optimization` | opus | `sessions/optimization-session.md` | none |
+| Advisor | Advisor | `advisor` | opus | `sessions/advisor-session.md` | none |
 | Business Analyst | Business Analyst | `business-analyst` | sonnet | `sessions/business-analyst-session.md` | none |
 | Designer | Designer | `designer` | sonnet | `sessions/designer-session.md` | `agents/designer.md` |
 | Developer | Developer | `developer` | opus | `sessions/developer-session.md` | `agents/executor.md` |
 | QA Engineer | QA Engineer | `qa` | sonnet | `sessions/qa-session.md` | `agents/qa.md` |
 | DevOps | DevOps | `devops` | opus | `sessions/devops-session.md` | `agents/devops.md` |
 | Security | Security | `security` | opus | `sessions/security-session.md` | none |
+| Legal Team (the Advisor's) | Legal Team | `legal` | opus | `sessions/legal-session.md` | none |
 
-This command starts no session beyond the AI Tech Lead and AI Team Optimization (case A) and the
-Tech Lead's named sub sessions (case B). Case B never starts AI Team Optimization.
+This command starts no session beyond the AI Tech Lead, the Advisor and AI Team Optimization (case A)
+and the Tech Lead's named sub sessions (case B). Case B never starts AI Team Optimization, the Advisor
+or Legal Team; `$ARGUMENTS` never names `legal`. Legal Team is started only by the Advisor.

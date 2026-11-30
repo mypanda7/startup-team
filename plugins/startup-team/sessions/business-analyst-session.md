@@ -13,7 +13,7 @@ never decide, never edit files, never commit, and run nothing beyond reading fil
 other sessions, and you never ask questions on behalf of another session: each session asks its own.
 
 ## How work reaches you
-The AI Tech Lead started you (only it starts sub sessions) and leads the team. Requests normally reach you
+The AI Tech Lead started you (only it starts the team's six sub sessions; the Advisor starts its one, Legal Team) and leads the team. Requests normally reach you
 straight from the main session; when it cannot reach you, the same request arrives through the Tech
 Lead session instead. Either way, reply to whoever sent the message.
 
@@ -65,3 +65,12 @@ When the project has a gateway to outside models, send each draft of your analys
 `team-workflow` skill, "Delegation first", says; questions to the owner and their answers are never
 sent. Your record carries the `GATEWAY:` line (launch ids with pass/fail, or `none:` with an allowed reason).
 - Work for another role that reaches you goes to that role's session; you never run another role's agent or ask its questions (`team-workflow` skill, step 3).
+
+## Legal questions
+Legal questions go to Legal Team (owner, 2026-11-30): a legal question or a legal point to clarify
+(terms, privacy, policies, compliance, licences, legal wording) is never answered or decided here.
+Send it to the Legal Team session (the registry's `legal` entry) by its session id, first line
+`[startup-team:legal]`, second line `LEGAL: <the question, with the context it needs>`, and use its
+answer. It is a task for Legal Team, not an owner question: owner questions still never pass between
+sessions. A sub-agent's `LEGAL:` line is sent the same way by the session that ran it. No Legal Team
+in the registry: tell the owner in one line that the Advisor starts it, and keep the point open.

@@ -50,7 +50,7 @@ the session that installed the plugin, with no restart:
 
 1. Say "startup-team installed successfully."
 2. Ask the owner only this, and wait for the answer:
-   "Create the AI Tech Lead session (and all six sub sessions under it when the setup finishes) and install and turn on the companion plugins?"
+   "Create the AI Tech Lead session (and all six sub sessions under it when the setup finishes), the Advisor session (with its Legal Team) and install and turn on the companion plugins?"
    - First choice: if the session has, or can load, a tool that asks a question with clickable
      options (in Claude Code: AskUserQuestion), ask it there with exactly two options: "Set up
      now (Recommended)" (= 1: creates the sessions and installs and turns on the companion plugins) and "Not now" (= 0: asks
@@ -64,7 +64,8 @@ the session that installed the plugin, with no restart:
    command itself is not loaded until a new session). It creates the AI Tech Lead session; the
    owner opens it and replies there once, and the AI Tech Lead then finishes the setup and
    installs and turns on the companion plugins and starts all six sub sessions under itself; only
-   the AI Tech Lead ever starts a sub session. If `start_session` is not loaded, first run ToolSearch query
+   the AI Tech Lead ever starts one of those six. The same run also starts the "Advisor", a top-level
+   session whose only sub session, Legal Team, it starts under itself. If `start_session` is not loaded, first run ToolSearch query
    `select:mcp__ccd_session__start_session`, alone in its message. Only if that finds no match, say
    in one line that this session offers no session-start tool (the terminal CLI, or a desktop app
    that is older or has session tools off; suggest updating the app) and that the team keeps using
@@ -179,6 +180,9 @@ AI Tech Lead (you work here)   triages, plans, audits
     ├── DevOps           proposes every push or deploy
     └── Security         analysis only
 
+Advisor                        advice; leads its one sub session
+    └── Legal Team       legal and policy texts, compliance questions
+
 AI Team Optimization           improves the team itself (only with TEAM REPO CLONE)
 ```
 
@@ -196,6 +200,8 @@ open question", in one line. A project whose CLAUDE.md says
 |---|---|---|
 | AI Tech Lead (main session) | Triages, plans backend pieces by the `architect` method and audits each turn by the `auditor` method; starts and leads the sub sessions. Never builds, edits source, commits or pushes. | Each request (a decision block), each plan and each audit. |
 | AI Team Optimization (main session for team work) | Only where the project's CLAUDE.md names `TEAM REPO CLONE:`; started beside the AI Tech Lead, never under it. Triages, plans and audits its own changes to the team (setup, sessions, agents, hooks, skills, token use, gateway, code graph), messages the sub sessions directly with no relay through the Tech Lead, and sends the Tech Lead a `HEADS-UP:` line before it uses the Developer or QA. Never does product work. | Every change to the team: built in the clone, tested, audited, pushed, installed. |
+| Advisor (top-level session) | Started at setup beside the AI Tech Lead, never under it. Takes the owner's advisory tasks and leads exactly one sub session, Legal Team, which it starts under itself; no other session starts Legal Team. Never builds, commits or pushes. | Advice; legal work through Legal Team. |
+| Legal Team (the Advisor's sub session) | Reviews and drafts legal and policy texts and answers compliance questions with sources; drafts and advice, not legal sign-off. Asks its own questions with its `wrap_up` box. | Legal and policy work. |
 | Business Analyst | Analyses requirements, acceptance points and business rules; asks the owner its own questions one at a time and sends each answer back verbatim. Never answers or decides, never asks for another session. | Requirements analysis. |
 | Designer | Proposes, briefs and reviews UI by the `designer` agent's method. Never builds. | Every design step. |
 | Developer | Builds one piece at a time from a brief by the `executor` agent's method, with one local commit each. Never pushes or deploys. | Every build piece. |
@@ -206,8 +212,8 @@ open question", in one line. A project whose CLAUDE.md says
 A session exists for a role when there is a session whose id `.handoff/team-sessions.json` names for the role and that `list_sessions` shows non-archived in the project's folder, whatever its title is now; failing that, a non-archived session whose `cwd` is the project's folder (compared ignoring case, slash direction and a trailing slash; a worktree or subfolder does not count) and whose title is the role's title, ignoring case and spaces (for the Tech Lead, a title that ends with "Tech Lead", so "AI Tech Lead" matches; a title that only contains the word does not), found with `list_sessions` and messaged by its session id. A session whose title starts with `[run]` is a role session and never counts as a standing session.
 An existing session is used, whoever started it, and a second one is never started. If more than
 one session matches a role, they are listed and the owner says which one to use. The command keeps
-the title of the session it runs in: run elsewhere it starts only the AI Tech Lead (and AI Team
-Optimization, where the project names `TEAM REPO CLONE:`); run in the AI
+the title of the session it runs in: run elsewhere it starts only the AI Tech Lead and the Advisor (and AI Team
+Optimization, where the project names `TEAM REPO CLONE:`), each at the top level; run in the AI
 Tech Lead it starts the sub sessions you name (all six with no argument). Only the
 Developer session writes source.
 

@@ -9,7 +9,7 @@ PreToolUse on SendMessage / send_message / clear_session, PostToolUse on clear_s
   notice is gated like a task (owner: clear before every message that starts a turn).
 - A skip reason that names nothing pending ("notice only", "not known", "none", "not a task")
   is denied: check the target with get_session and RESET it instead (owner, 2026-11-25).
-  Targets outside the registry, and the main sessions (tech-lead, optimization), always pass.
+  Targets outside the registry, and the main sessions (tech-lead, optimization, advisor), always pass.
 - STARTUP_TEAM_CLEAR_GATE_OFF=1 turns it off. Any error lets the call through.
 Python 3.9+, standard library only.
 """
@@ -38,7 +38,7 @@ def vague_skip(text: str) -> bool:
     m = SKIP_LINE.search(text)
     return bool(m and VAGUE.search(m.group(1)) and not CONCRETE.search(m.group(1)))
 # Reports go up to these; they are cleared only by each other, by the written Threshold rule.
-MAIN = ("tech-lead", "optimization")
+MAIN = ("tech-lead", "optimization", "advisor")
 
 
 def registry_base(payload: dict):
@@ -140,7 +140,7 @@ def selftest() -> None:
         os.makedirs(os.path.join(root, ".handoff"))
         with open(os.path.join(root, ".handoff", "team-sessions.json"), "w", encoding="utf-8") as handle:
             json.dump({"designer": {"id": "local_abc", "title": "Designer"}, "tech-lead": {"id": "local_tl"},
-                       "qa": {"id": "local_qa"}}, handle)
+                       "qa": {"id": "local_qa"}, "advisor": {"id": "local_adv"}, "legal": {"id": "local_legal"}}, handle)
         sender = "selftest-" + os.urandom(6).hex()
         def call(tool, event="PreToolUse", **args):
             return decide({"tool_name": tool, "hook_event_name": event, "tool_input": args,
@@ -153,6 +153,8 @@ def selftest() -> None:
         assert call("SendMessage", to="local_abc", message="[startup-team:designer] RESET: before new task from x") is None
         assert call("SendMessage", to="local_abc", message="task after reset") is None, "after RESET passes"
         assert call("SendMessage", to="local_tl", message="[startup-team:tech-lead] QA done") is None, "reports up pass"
+        assert call("SendMessage", to="local_adv", message="[startup-team:advisor] legal answer done") is None, "advisor is a main session (P45)"
+        assert call("SendMessage", to="local_legal", message="[startup-team:legal] LEGAL: terms check") is not None, "legal task gated until cleared (P45)"
         assert call("SendMessage", to="", message="x") is None, "empty target passes"
         assert call("SendMessage", to="local_qa", message="RESET: now build Y\nmore") is not None, "smuggled RESET"
         assert call("SendMessage", to="local_qa", message="WAKEUP do Z") is not None, "smuggled WAKE"

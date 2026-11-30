@@ -122,6 +122,8 @@ def selftest() -> None:
         assert decide({"tool_name": "SendMessage", "tool_input": {"message": miss}}), miss
     assert ask("Request from Designer: which line?", "A", "B"), "asked for another session"
     assert ask("The Designer asks: which line?", "A", "B"), "asked for another session"
+    legal = "[startup-team:legal]\nLEGAL: Does the terms page need an age clause? Context: sign-up asks the age."
+    assert decide({"tool_name": "SendMessage", "tool_input": {"to": "x", "message": legal}}) is None, "LEGAL task passes (P46)"
     print("answered-gate selftest ok")
 
 

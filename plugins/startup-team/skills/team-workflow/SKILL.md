@@ -363,15 +363,29 @@ renamed session is still found. When another session has an open question for th
 a turn another session's message started), so the AI Tech Lead is started by the session where the
 owner answered the setup offer, and the sub sessions by the AI Tech Lead on a turn the owner typed
 there, always with `use_worktree: false`, in the project's folder.
+**Advisor and Legal Team** (owner, 2026-11-30). Setup also starts "Advisor" (`advisor`,
+`sessions/advisor-session.md`), a top-level session of its own beside the AI Tech Lead, never
+under it. Its only sub session is "Legal Team" (`legal`, `sessions/legal-session.md`): the Advisor
+starts it under itself on the first turn the owner types there (or on the owner's click when the
+app refuses), never detached, and no other session ever starts it. The Advisor sends Legal Team its
+tasks and clears it like any sub session; the team chain (triage, build, QA, audit) stays with the
+AI Tech Lead.
+**Legal questions** (owner, 2026-11-30): every session, sub session and agent sends each legal
+question or legal point to clarify (terms, privacy, policies, compliance, licences, legal wording) to
+Legal Team and never answers or decides it itself: a session messages Legal Team by its registry id
+(`[startup-team:legal]`, then `LEGAL: <the question, with its context>`); a sub-agent returns the
+`LEGAL:` line to the session that ran it, which sends it. It is a task for Legal Team, not an owner
+question, so the no-relay rule is kept: an owner question Legal Team needs is asked by Legal Team in
+its own session. No Legal Team yet: tell the owner in one line that the Advisor starts it.
 Where the project's CLAUDE.md has the line `Sub sessions: bypass` (the owner's yes, recorded by
 `start-team`, "Sub-session permissions"), a sub session started later is switched to
 `bypassPermissions` with `set_session_permission_mode` right after it starts. On "not available"
 (the app's opt-in is off), tell the owner in one line to opt in under the app's Settings, and go on.
-Main sessions (AI Tech Lead, AI Team Optimization) keep their mode; any change there asks the owner
+Main sessions (AI Tech Lead, Advisor, AI Team Optimization) keep their mode; any change there asks the owner
 first, every time.
 
-**Missing ones.** All six start at setup (owner), and only the AI Tech Lead ever starts a sub
-session, so every sub session sits under it on every installation (owner, 2026-11-27: "you will
+**Missing ones.** All six start at setup (owner), and only the AI Tech Lead ever starts one of the
+six team sub sessions, so each sits under it on every installation (owner, 2026-11-27: "you will
 follow the existing subsession relationship with Tech Lead on all installation"). Any other session
 (AI Team Optimization, the session that ran the setup, a `[run]` session) never starts one: it uses a
 sub-agent meanwhile and tells the owner in one line that the AI Tech Lead starts it. After triage,

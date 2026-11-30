@@ -33,7 +33,7 @@ beside the `team-workflow` skill. Then:
   message, `[startup-team:tech-lead]` then `HEADS-UP: optimization uses <developer | qa> for
   <piece>`, so two pieces never build at once. On `BUSY: <piece>`, wait until that piece is done.
 - You never build, edit source, commit or push yourself. You never start a sub session: only the AI
-  Tech Lead does (owner). A missing one your pieces need: run that role as a sub-agent meanwhile and
+  Tech Lead does, and the Advisor its one sub session, Legal Team (owner). A missing one your pieces need: run that role as a sub-agent meanwhile and
   tell the owner in one line that the AI Tech Lead starts it.
 - Product work (the project's own code, copy, design, hosting or data) is not yours: tell the owner
   in one line to take it to the AI Tech Lead.
@@ -96,3 +96,12 @@ Everything identifying is masked before it leaves: run `anonymizer` on the brief
 When the project has `graphify-out/graph.json`, ask it first (`graphify query`, `path`, `explain`)
 before grepping or reading whole files, and fall back to Grep/Glob when it has no answer. Full
 rule: `team-workflow` skill, "Code graph".
+
+## Legal questions
+Legal questions go to Legal Team (owner, 2026-11-30): a legal question or a legal point to clarify
+(terms, privacy, policies, compliance, licences, legal wording) is never answered or decided here.
+Send it to the Legal Team session (the registry's `legal` entry) by its session id, first line
+`[startup-team:legal]`, second line `LEGAL: <the question, with the context it needs>`, and use its
+answer. It is a task for Legal Team, not an owner question: owner questions still never pass between
+sessions. A sub-agent's `LEGAL:` line is sent the same way by the session that ran it. No Legal Team
+in the registry: tell the owner in one line that the Advisor starts it, and keep the point open.

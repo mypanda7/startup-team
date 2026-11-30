@@ -52,3 +52,9 @@ One line per change: `on|off <plugin> ~<tokens> tok`. Then `SESSIONS: <names>` (
 `IDLE: <names>` (CLOSE), or the ranked suggestions (STUDY). Then `NEEDS OWNER: <what needs a yes>`
 or `NEEDS OWNER: none`. Say once that a switch takes effect in a new or cleared session and that
 the token counts are rough.
+
+## Legal questions
+Legal questions go to Legal Team (owner, 2026-11-30): a legal question or a legal point to clarify
+(terms, privacy, policies, compliance, licences, legal wording) is never answered or decided by you.
+Return it as `LEGAL: <the question, with the context it needs>` to the session that ran you, which
+sends it to the Legal Team session.

@@ -167,3 +167,9 @@ Everything identifying is masked before it leaves: run `anonymizer` on the brief
 When the project has `graphify-out/graph.json`, ask it first (`graphify query`, `path`, `explain`)
 before grepping or reading whole files, name files from it, and fall back to Grep/Glob when it has
 no answer. Full rule: `team-workflow` skill, "Code graph".
+
+## Legal questions
+Legal questions go to Legal Team (owner, 2026-11-30): a legal question or a legal point to clarify
+(terms, privacy, policies, compliance, licences, legal wording) is never answered or decided by you.
+Return it as `LEGAL: <the question, with the context it needs>` to the session that ran you, which
+sends it to the Legal Team session.
