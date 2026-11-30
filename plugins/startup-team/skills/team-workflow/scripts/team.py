@@ -826,19 +826,40 @@ def unnamed_problems(r: Path, text: str, name: str) -> list:
     gw = field(text, "GATEWAY")
     if VALUE_REASON.search(gw):
         return []
-    low, out, seen = gw.lower(), [], set()
+    low, touched = gw.lower(), {}
     for sha in dict.fromkeys(re.findall(r"\b[0-9a-f]{7,40}\b", field(text, "COMMIT"))):
         repo = commit_repo(r, sha)
         if repo is None:
             continue
         for line in run_git(repo, "show", "--numstat", "--format=", sha).splitlines():
             added, _, path = (line.split("\t") + ["", ""])[:3]
-            if added.isdigit() and int(added) and RULE_FILE.search(path) and path not in seen:
-                seen.add(path)
-                if path.rsplit("/", 1)[-1].lower() not in low and path.lower() not in low:
-                    out.append(f"GATEWAY line in {name} does not name {path} ({sha} adds text to it): "
-                               f"name the file with its launch id or its reason")
+            if added.isdigit() and int(added) and RULE_FILE.search(path):
+                touched.setdefault(path, sha)
+    paths = [p.lower() for p in touched]
+    out = []
+    for path, sha in touched.items():
+        p = path.lower()
+        parts = p.split("/")
+        # A shorter suffix names the file only when no other touched file shares it (QA P58 B2).
+        short = ["/".join(parts[i:]) for i in range(1, len(parts))]
+        if not (names_file(low, p, True) or any(
+                names_file(low, s, False) for s in short
+                if not any(o != p and (o == s or o.endswith("/" + s)) for o in paths))):
+            out.append(f"GATEWAY line in {name} does not name {path} ({sha} adds text to it): "
+                       f"name the file with its launch id or its reason")
     return out
+
+
+PATH_TAIL = re.compile(r"[\w./-]*$")
+NEGATED_NAME = re.compile(r"\b(?:not|no|without|except|never)\s+(?:the\s+|a\s+)?$")
+
+
+def names_file(low: str, ref: str, strict: bool) -> bool:
+    """`ref` stands in `low` as its own token, not right after a negation (QA P58 B1)."""
+    before = r"(?<![\w./-])" if strict else r"(?<![\w.-])"
+    # The negation may stand before a longer path that ends in `ref` ("not agents/qa.md" for "qa.md").
+    return any(not NEGATED_NAME.search(re.sub(PATH_TAIL, "", low[:m.start()]))
+               for m in re.finditer(before + re.escape(ref) + r"(?![\w-]|\.\w)", low))
 
 
 # A stated reason must not start by negating; shared by the `late:` and `not applicable:` exemptions (QA W4, W5).
@@ -1104,7 +1125,11 @@ def rec_git_selftest() -> None:
         for gw, refused in (("20000101-000000-ab12 copy pass (agents/qa.md)", False),
                             ("20000101-000000-ab12 copy pass (the qa.md rule)", False),
                             ("20000101-000000-ab12 copy pass (the rule)", True),
-                            ("none: not delegable (secrets)", False)):
+                            ("none: not delegable (secrets)", False),
+                            ("20000101-000000-ab12 copy pass (not agents/qa.md)", True),
+                            ("20000101-000000-ab12 copy pass (agents/qa.md.bak)", True),
+                            ("none: gateway unreachable", True),
+                            ("none: gateway unreachable (agents/qa.md.)", False)):
             (t / "result-P1.md").write_text(f"GATEWAY: {gw}\nCOMMIT: team {sha3}.\nFILES: agents/qa.md.\n", encoding="utf-8")
             subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
             hit = [x for x in commit_problems(r) if "does not name agents/qa.md" in x]
@@ -1114,6 +1139,9 @@ def rec_git_selftest() -> None:
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert not any("does not name" in x for x in commit_problems(r)), "code only: no file to name"
         assert RULE_FILE.search("skills/x/ROSTER.md") and not RULE_FILE.search("README.md")
+        assert names_file("a (x/agents/qa.md)", "agents/qa.md", False)
+        assert not names_file("a (x/agents/qa.md)", "agents/qa.md", True), "QA P58 B2: a longer path is another file"
+        assert not names_file("no skill.md change", "skill.md", False), "QA P58 B1: negated"
         # Owner, 2026-11-30 (audit-P48 W1): a launch after the rule-text commit is refused unless `late: <why>`.
         later = (datetime.datetime.now() + datetime.timedelta(hours=1)).strftime("%Y%m%d-%H%M%S") + "-ab12"
         for gw, refused in ((f"20000101-000000-ab12 copy pass", False), (f"{later} copy pass", True),
