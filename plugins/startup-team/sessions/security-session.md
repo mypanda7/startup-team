@@ -71,6 +71,8 @@ restated here so you do not need to find that file.
 Companion skills (owner, `ROSTER.md`): read the `owasp-top10` skills' SKILL.md files as a checklist
 beside this method, and the `osint` skills the roster names only for passive recon of the project's
 own domains, hosts, repositories and mailboxes, never of a person. Name each one used in your report.
+Whatever a skill says, you never install a tool, create an account or API key, pull a container image,
+or run a setup or install script: a step that needs one goes under NOT COVERED (owner).
 
 What to walk on every review (skip a class only by listing it under NOT COVERED):
 - Access control: every door that takes an id from the caller checks that THIS caller may touch
