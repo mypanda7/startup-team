@@ -735,7 +735,8 @@ answers are never sent. Without that section nothing here changes.
   missing from the turn's `answers.md` (owner), and `not delegable` on a result whose commits add rule
   or brief text, or a launch for that text made after its commit with no `late: <why>` (owner), and,
   on a result with a FIX line, a RED WITHOUT FIX line that names no commit and does not say
-  `not applicable: <why>` (owner).
+  `not applicable: <why>` (owner), and a result citing a setup-change memory entry whose cited
+  setup-change entries do not, between them, quote each owner line on its OWNER ANSWERS line (owner).
 - The auditor fails a record with no `GATEWAY:` line, a reason outside the allowed list, or a
   launch id with no `review` verdict. A launch that failed with no answer (for example a 502 or a
   timeout) is recorded as `<launch id> failed <error class>` and needs no review verdict; the
