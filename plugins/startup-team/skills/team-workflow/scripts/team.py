@@ -1022,7 +1022,7 @@ def slip_counts(h: Path) -> dict:
         if not n:
             continue
         m = re.search(r"\(([^()]*?)\s+session\)", field(text, "MODEL"), re.I)
-        src = m.group(1).strip() if m and m.group(1).strip().lower() != "this" else f.parent.name
+        src = m.group(1).strip() if m and m.group(1).strip().lower() not in ("", "this") else f.parent.name  # qa-P67 B1
         d = re.search(r"\b(\d{4})(\d\d)(\d\d)-\d{6}-[0-9a-f]{4}\b", g)
         day = "-".join(d.groups()) if d else "undated"
         out.setdefault(src, {})
@@ -1049,9 +1049,10 @@ def slips_selftest() -> None:
             "forgot; the doc written here, slip: forgot (it was late; not sent)\n", encoding="utf-8")
         (h / "t1" / "result-B.md").write_text("MODEL: x (this session)\nGATEWAY: none: slip: y\nRULE: slip: z\n", encoding="utf-8")
         (h / "t2" / "result-C.md").write_text("GATEWAY: 20261130-090000-0a0a copy pass\n", encoding="utf-8")
+        (h / "t2" / "result-D.md").write_text("MODEL: z ( session)\nGATEWAY: slip: x\n", encoding="utf-8")  # qa-P67 B1
         (h / "gateway" / "x.md").write_text("GATEWAY: slip: not a record\n", encoding="utf-8")
         got = slip_counts(h)
-        assert got == {"Developer": {"2026-12-01": 2}, "t1": {"undated": 1}}, got
+        assert got == {"Developer": {"2026-12-01": 2}, "t1": {"undated": 1}, "t2": {"undated": 1}}, got
 
 
 def rec_git_selftest() -> None:
