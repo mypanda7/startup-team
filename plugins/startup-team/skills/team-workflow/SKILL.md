@@ -545,6 +545,8 @@ Owner, 2026-12-01; applies to every main session, sub session, agent and sub-age
   the session that ran it.
 - A conflict a written order already settles is not a conflict: the project's CLAUDE.md wins over
   the plugin, and the owner's answers win over an agent file.
+- Git merge conflicts (owner): resolve one yourself when the changes and records make the correct
+  outcome clear; ask the owner only when you cannot resolve it or something needs clarifying first.
 - Until the owner answers, only the conflicting part waits; other work goes on.
 - If you already chose a side without asking, put that choice to the owner as a question instead of
   only noting it in the record (DEVIATIONS, LIMITS).
