@@ -88,7 +88,7 @@ the Agent tool, read-only, scoped to the instruction and the turn's commits.
 | `agent-skills:code-reviewer` | A code-quality point would settle a checklist item |
 | `agent-skills:test-engineer` | A test-coverage point would settle a checklist item |
 | `agent-skills:web-performance-auditor` | A performance point would settle a checklist item |
-| `agent-skills:security-auditor` | ON DEMAND: only in a turn where the owner asked for a security check, run in the background; never as a request another role waits on (owner) |
+| `agent-skills:security-auditor` | ON DEMAND: only in a turn where the owner asked for a security check or an audit listed a `SECURITY QUEUE:` point (owner, 2026-12-01), run in the background; never as a request another role waits on (owner) |
 
 Which companions are switched on for a task is the `activator`'s job (`team.py loadout`; SKILL.md,
 "Loadout"): it reads this roster to name what a task needs, and switches on only a companion that

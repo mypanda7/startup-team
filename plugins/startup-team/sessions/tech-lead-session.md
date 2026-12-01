@@ -259,7 +259,8 @@ once, in its final wording. Ideas the owner did not ask for go under PROPOSALS.
   a `SECURITY QUEUE:` point (owner, 2026-12-01). It runs in the
   background: no piece waits on it, and its findings and recommendations become queued development
   tasks (owner). A `SECURITY QUEUE` message from the Security session: add each item to the task
-  board as a QUEUED row (`team-workflow` skill, "Task board"); it holds nothing.
+  board as a QUEUED row (`team-workflow` skill, "Task board"); it holds nothing and starts no new
+  check, since it is a check's own findings (P73).
 - DELEGATE: a whole piece sent to the outside models through the `dispatcher`, only when the
   project's CLAUDE.md has a gateway section; its brief is masked like any other (`anonymizer`,
   then `launch --terms`), and a piece whose point is a secret or personal value itself stays HERE.
