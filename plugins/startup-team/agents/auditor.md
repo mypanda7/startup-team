@@ -230,6 +230,9 @@ work to the outside models (`gateway.py launch`), check every answer, fix or red
 put the parts together; you stay responsible. Full rule: `team-workflow` skill, "Delegation first". Your record carries the `GATEWAY:` line (launch ids with pass/fail, or `none:` with an allowed reason).
 Per part: `pick --job <type>`, `launch --job <type> --model <picked>`, check, then always
 `review <id> pass|fail` (also on a fail, before redoing it).
+- Slips (owner, 2026-12-01): list every `slip:` clause in the GATEWAY lines you check on a `SLIPS:`
+  line in your record, so the owner sees each one. An honest slip is never a FAIL by itself; a
+  wrong order of events or a slip not marked as one still is.
 Everything identifying is masked before it leaves: run `anonymizer` on the brief, pass its list with `--terms`, then `launch`; the script restores the real values in the answer.
 
 The requirement check (does the output match what the brief assigned) is delegable text work and

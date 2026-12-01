@@ -709,6 +709,9 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
   - A part done here (drafted, written, made or kept here) names its gateway launch id or an allowed
     reason (not delegable, refused, unreachable, rate limit, failed twice); the records check refuses
     it otherwise, and "a slip" is not a reason (owner, 2026-12-01).
+  - A part done here by mistake and already committed is recorded honestly as `slip: <what was done
+    here and why it was not sent>`; the records check accepts a `slip:` clause, and the audit lists
+    every slip for the owner (owner, 2026-12-01).
 - Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
   possible and spend fewer Claude tokens.
   - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing

@@ -985,7 +985,7 @@ def top_clauses(s: str) -> list:
     return parts + [cur]
 
 
-HERE_REASON = re.compile(r"\b\d{8}-\d{6}-[0-9a-f]{4}\b|not delegable|refused|unreachable|failed twice|rate.?limit", re.I)
+HERE_REASON = re.compile(r"\b\d{8}-\d{6}-[0-9a-f]{4}\b|not delegable|refused|unreachable|failed twice|rate.?limit|\bslip:", re.I)  # slip: owner, 2026-12-01 (P64)
 # What stays here (SKILL.md "Delegation first"); drafts around a run (test lists, write-ups) are delegable.
 STAYS_HERE = re.compile(r"\b(auth\w*|permission\w*|payment\w*|database\w*|migration\w*|secret\w*|personal|"
                         r"owner questions?|questions? (to|for) the owner|approvals?|push\w*|deploy\w*|re-?run only|"
@@ -1043,6 +1043,7 @@ def rec_git_selftest() -> None:
             "GATEWAY: 20261125-090740-e100 code pass; the SKILL.md line was drafted here, a slip\n"
             "GATEWAY: 20261125-090740-e100 code pass; the docs line written here (20261125-090741-e101 rate-limited)\n"
             "GATEWAY: the auth check kept here (not delegable: auth)\n"
+            "GATEWAY: 20261125-090740-e100 code pass; the test written here, slip: it restates the guard\n"
             "GATEWAY: none: failed twice (2 tries: 20261125-090740-e100, 20261125-090741-e101); the text was written here\n"
             "GATEWAY: 20261125-090740-e100 code fail (wrong shape; the plain version written here was used)\n",
             encoding="utf-8")
