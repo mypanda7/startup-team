@@ -1032,7 +1032,8 @@ def slip_counts(h: Path) -> dict:
 
 def record_day(h: Path, f: Path) -> str:
     """The day `f` was first committed in the repo holding `h`, else the day it was last modified."""
-    added = run_git(h.parent, "log", "--diff-filter=A", "--format=%as", "--", str(f.relative_to(h.parent)), check=False)
+    added = run_git(h.parent, "log", "--follow", "--diff-filter=A", "--format=%as", "--",  # --follow: qa-P67 B2
+                    str(f.relative_to(h.parent)), check=False)
     days = [l for l in added.splitlines() if l.strip()]
     return days[-1] if days else datetime.date.fromtimestamp(f.stat().st_mtime).isoformat()
 
@@ -1061,6 +1062,17 @@ def slips_selftest() -> None:
         got = slip_counts(h)
         today = datetime.date.today().isoformat()  # not a git repo: the file's modified day (audit-P67 T2)
         assert got == {"Developer": {"2026-12-01": 2}, "t1": {today: 1}, "t2": {today: 1}}, got
+        # qa-P67 B2: a renamed record keeps the day it was first committed.
+        import os as _os
+        git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t"]
+        old = {**_os.environ, "GIT_AUTHOR_DATE": "2026-11-20T10:00:00", "GIT_COMMITTER_DATE": "2026-11-20T10:00:00"}
+        subprocess.run(git + ["init", "-q"], check=True)
+        subprocess.run(git + ["add", "-A"], check=True)
+        subprocess.run(git + ["commit", "-qm", "a"], check=True, env=old)
+        subprocess.run(git + ["mv", "t1/result-B.md", "t1/result-B2.md"], check=True)
+        subprocess.run(git + ["commit", "-qm", "b"], check=True)
+        # record_day looks in the repo holding the records folder's parent: tmp, as for a folder tmp/x
+        assert record_day(h / "x", h / "t1" / "result-B2.md") == "2026-11-20", record_day(h / "x", h / "t1" / "result-B2.md")
 
 
 def rec_git_selftest() -> None:
