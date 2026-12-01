@@ -705,6 +705,10 @@ def commit_problems(r: Path) -> list:
                 out.append(f"GATEWAY 'not delegable' names nothing that stays here in {fname}: {m.group(1)[:60]}")
             elif m and m.group(1).lower().startswith("failed"):
                 out += [f"GATEWAY failed line in {fname}: {p}" for p in ledger_problems(line[1:], ledger_ids(r))]
+            # Owner, 2026-12-01 (P63, audit-P58 W1): each part done here names a launch id or an allowed reason.
+            if line[1:].lstrip().upper().startswith("GATEWAY:"):
+                out += [f"GATEWAY part done here without a launch id or an allowed reason in {fname}: {c.strip()[:60]}"
+                        for c in line[1:].split(";") if HERE_PART.search(c) and not HERE_REASON.search(c)]
     out += record_problems(r, [n for n in names if n])
     return sorted(set(out))
 
@@ -966,6 +970,8 @@ GIT_WORD = re.compile(r"\b(git|commit|sha|ls-remote|push|merge|rev-parse|HEAD|or
 # The allowed reasons for skipping the gateway (SKILL.md "Delegation first", Record line).
 GATEWAY_NONE = re.compile(r"\s*GATEWAY:\s*none\b:?\s*(.*)$", re.I)
 GATEWAY_REASONS = ("not delegable", "gateway refused", "gateway unreachable", "failed twice")
+HERE_PART = re.compile(r"\b(?:drafted|written|done|made|kept)\s+here\b", re.I)
+HERE_REASON = re.compile(r"\b\d{8}-\d{6}-[0-9a-f]{4}\b|not delegable|refused|unreachable|failed twice|rate.?limit", re.I)
 # What stays here (SKILL.md "Delegation first"); drafts around a run (test lists, write-ups) are delegable.
 STAYS_HERE = re.compile(r"\b(auth\w*|permission\w*|payment\w*|database\w*|migration\w*|secret\w*|personal|"
                         r"owner questions?|questions? (to|for) the owner|approvals?|push\w*|deploy\w*|re-?run only|"
@@ -1019,12 +1025,19 @@ def rec_git_selftest() -> None:
         (r / ".handoff" / "d.md").write_text("GATEWAY: none: small change, nothing to draft\n", encoding="utf-8")
         (r / ".handoff" / "e.md").write_text("GATEWAY: none\n", encoding="utf-8")
         (r / ".handoff" / "e2.md").write_text("GATEWAY: none: not delegable (writing a test list)\n", encoding="utf-8")
+        (r / ".handoff" / "e3.md").write_text(
+            "GATEWAY: 20261125-090740-e100 code pass; the SKILL.md line was drafted here, a slip\n"
+            "GATEWAY: 20261125-090740-e100 code pass; the docs line written here (20261125-090741-e101 rate-limited)\n"
+            "GATEWAY: the auth check kept here (not delegable: auth)\n", encoding="utf-8")
         subprocess.run(git + ["add", "-f", ".handoff"], check=True)
         probs = commit_problems(r)
         assert not any("c.md" in x for x in probs), probs
         assert any("e2.md" in x and "names nothing that stays here" in x for x in probs), probs
         assert "GATEWAY reason not allowed in .handoff/d.md: small change, nothing to draft" in probs, probs
         assert "GATEWAY reason not allowed in .handoff/e.md: (none)" in probs, probs
+        here = [x for x in probs if "e3.md" in x]
+        assert here == ["GATEWAY part done here without a launch id or an allowed reason in .handoff/e3.md: "
+                        "the SKILL.md line was drafted here, a slip"], ("P63", here)
         sha = "330e1a47f7908561464c89a7ca89f29670d2ba92"
         (r / ".handoff" / "f.md").write_text(f"- `git push`: ls-remote: {sha}\n", encoding="utf-8")
         (r / ".handoff" / "g.md").write_text(f"note {sha}\n", encoding="utf-8")
@@ -1036,7 +1049,7 @@ def rec_git_selftest() -> None:
         assert "secret shape in .handoff/h.md" in probs, "token = <value> still counts on a git line"
         # Owner, 2026-11-27: FILES vs commit, MEMORY committed, FIX re-tested, owner quotes on record, ledger ids.
         subprocess.run(git + ["reset", "-q"], check=True)
-        for f in ("b.md", "c.md", "d.md", "e.md", "e2.md", "f.md", "g.md", "h.md"):
+        for f in ("b.md", "c.md", "d.md", "e.md", "e2.md", "e3.md", "f.md", "g.md", "h.md"):
             (r / ".handoff" / f).unlink()
         (r / "x").mkdir()
         (r / "x" / "a.py").write_text("a\n", encoding="utf-8")

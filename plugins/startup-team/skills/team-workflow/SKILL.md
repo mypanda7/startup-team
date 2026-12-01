@@ -706,6 +706,9 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     or a reason that starts with a secret or personal value, such as `not delegable (personal data)`).
     The draft goes out before the build: the check also refuses a cited launch whose time is later
     than the last commit that adds that text, unless the GATEWAY line says why as `late: <why>` (owner).
+  - A part done here (drafted, written, made or kept here) names its gateway launch id or an allowed
+    reason (not delegable, refused, unreachable, rate limit, failed twice); the records check refuses
+    it otherwise, and "a slip" is not a reason (owner, 2026-12-01).
 - Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
   possible and spend fewer Claude tokens.
   - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing
