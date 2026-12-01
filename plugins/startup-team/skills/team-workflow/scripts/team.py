@@ -898,6 +898,12 @@ def quote_norm(s: str) -> str:
     return " ".join(s.replace("“", '"').replace("”", '"').replace("’", "'").split()).lower()
 
 
+def owner_quotes(owner: str) -> list:
+    """Quoted owner lines of 8+ characters (owner, 2026-12-01: keep 8+); quotes pair up first, so the gap
+    between a short quote and the next is never read as a quote."""
+    return [q for q in re.findall(r"[\"“](.*?)[\"”]", owner) if len(q) >= 8]
+
+
 def memory_quote_problems(memory_jsonl: str, mids: list, quotes: list, n: str, norm) -> list:
     """Owner, 2026-11-30 (audit-P49 W1): a setup-change result's memory entries quote every owner line."""
     setup_texts = []
@@ -945,11 +951,11 @@ def record_problems(r: Path, names: list) -> list:
                                f"or say not applicable: <why>")
         answers = quote_norm(staged_text(r, f"{folder}answers.md"))
         owner = field(text, "OWNER ANSWERS") or field(text, "OWNER")
-        for q in re.findall(r"[\"“]([^\"”]{8,})[\"”]", owner):
+        for q in owner_quotes(owner):
             if quote_norm(q) not in answers:
                 out.append(f"owner answer not in answers.md ({n}): {q[:50]}")
         out += memory_quote_problems(memory, re.findall(r"\bM\d{3,}\b", field(text, "MEMORY")),
-                                     re.findall(r"[\"“]([^\"”]{8,})[\"”]", owner), n, quote_norm)
+                                     owner_quotes(owner), n, quote_norm)
     return out
 
 
@@ -1122,6 +1128,7 @@ def rec_git_selftest() -> None:
         (t / "result-P1.md").write_text(f"GATEWAY: none: not delegable (writing files)\nCOMMIT: team {sha2}.\nFILES: x/c.py.\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert not any("rule or brief text" in x for x in commit_problems(r)), "code only: not refused"
+        assert owner_quotes('"1 = yes" to W1; "1 = keep the skip" to T1') == ["1 = keep the skip"], "a short quote first: the gap is not a quote"
         # Owner, 2026-11-30 (audit-P50 W1): the GATEWAY line names each rule or roster file the commits add text to.
         for gw, refused in (("20000101-000000-ab12 copy pass (agents/qa.md)", False),
                             ("20000101-000000-ab12 copy pass (the qa.md rule)", False),
