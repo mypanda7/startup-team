@@ -674,6 +674,7 @@ def rec_selftest(_a) -> None:
         _os.utime(f, (f.stat().st_atime, f.stat().st_mtime + 5))
         assert {r["path"]: r for r in records_index(h)}["20260102-0900-beta/result-P1.md"]["title"] == "PIECE: gear fix"
     rec_git_selftest()
+    slips_selftest()
     print("records selftest ok")
 
 
@@ -1006,6 +1007,51 @@ def rec_check_commit(_a) -> None:
         print("STOP: do not commit; tell the owner")
         sys.exit(5)
     print("staged records ok")
+
+
+def slip_counts(h: Path) -> dict:
+    """Owner, 2026-12-01 (P67, audit-P64 W1): `slip:` clauses on GATEWAY lines, as {source: {date: count}}.
+    Source: the "(<Name> session)" on the MODEL line, else the turn folder; date: the first launch id's day."""
+    out = {}
+    for f in sorted(h.glob("*/*.md")):
+        if f.parent.name in SKIP_DIRS | {"checkpoints"}:
+            continue
+        text = f.read_text(encoding="utf-8", errors="replace")
+        g = field(text, "GATEWAY")
+        n = sum(1 for c in top_clauses(g) if re.search(r"\bslip:", c, re.I))
+        if not n:
+            continue
+        m = re.search(r"\(([^()]*?)\s+session\)", field(text, "MODEL"), re.I)
+        src = m.group(1).strip() if m and m.group(1).strip().lower() != "this" else f.parent.name
+        d = re.search(r"\b(\d{4})(\d\d)(\d\d)-\d{6}-[0-9a-f]{4}\b", g)
+        day = "-".join(d.groups()) if d else "undated"
+        out.setdefault(src, {})
+        out[src][day] = out[src].get(day, 0) + n
+    return out
+
+
+def rec_slips(_a) -> None:
+    counts = slip_counts(handoff())
+    for src, days in sorted(counts.items(), key=lambda x: (-sum(x[1].values()), x[0])):
+        print(f"{src}: {sum(days.values())} ({', '.join(f'{d}: {n}' for d, n in sorted(days.items()))})")
+    if not counts:
+        print("no slip: clauses recorded")
+
+
+def slips_selftest() -> None:
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        h = Path(tmp)
+        for d in ("t1", "t2", "gateway"):
+            (h / d).mkdir()
+        (h / "t1" / "result-A.md").write_text(
+            "MODEL: x (Developer session)\nGATEWAY: 20261201-101010-abcd code pass; the test written here, slip: "
+            "forgot; the doc written here, slip: forgot (it was late; not sent)\n", encoding="utf-8")
+        (h / "t1" / "result-B.md").write_text("MODEL: x (this session)\nGATEWAY: none: slip: y\nRULE: slip: z\n", encoding="utf-8")
+        (h / "t2" / "result-C.md").write_text("GATEWAY: 20261130-090000-0a0a copy pass\n", encoding="utf-8")
+        (h / "gateway" / "x.md").write_text("GATEWAY: slip: not a record\n", encoding="utf-8")
+        got = slip_counts(h)
+        assert got == {"Developer": {"2026-12-01": 2}, "t1": {"undated": 1}}, got
 
 
 def rec_git_selftest() -> None:
@@ -1773,6 +1819,7 @@ def main() -> None:
     rf.add_argument("--last", type=int, help="only the N newest turn folders")
     rf.set_defaults(fn=rec_find)
     rc.add_parser("check-commit").set_defaults(fn=rec_check_commit)
+    rc.add_parser("slips", help="count of slip: clauses per session and day (owner, P67)").set_defaults(fn=rec_slips)
     rc.add_parser("selftest").set_defaults(fn=rec_selftest)
 
     g = sub.add_parser("git").add_subparsers(dest="cmd", required=True)

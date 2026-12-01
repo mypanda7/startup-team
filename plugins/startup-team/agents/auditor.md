@@ -176,7 +176,7 @@ DECISIONS HONOURED: yes | no — <detail if no>
 FIT: <one line, or the mismatch>
 VERIFIED: <commands re-run, with results> / recorded, not re-run: <list>
 DELEGATION: N/A | consistent | <inconsistency>
-SLIPS: none | <file:line> — "<the slip: clause>" (one per slip)
+SLIPS: none | <file:line> — "<the slip: clause>" (one per slip); TOTALS: <`team.py records slips` output>
 SPECIALISTS: none | S1 <who> — <one-line answer>
 T (must fix before the owner is told it is done):
 - T1 <what is wrong> — <evidence> — <the fix task for the tech lead>
@@ -199,6 +199,8 @@ starts. Be terse; never restate the summary you were given. State only what you 
 - Slips (owner, 2026-12-01): list every `slip:` clause in the GATEWAY lines you check on a `SLIPS:`
   line in your record, so the owner sees each one. An honest slip is never a FAIL by itself; a
   wrong order of events or a slip not marked as one still is.
+  When there is a slip, run `team.py records slips` and put its totals on the same line, so the owner
+  sees how often each session slips over time (owner, 2026-12-01).
 
 If one narrow specialist check would settle an item (code review, performance), return a
 `SPECIALIST REQUESTS` block (at most 2) instead of a verdict. A security point never holds the

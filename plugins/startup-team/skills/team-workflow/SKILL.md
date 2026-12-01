@@ -719,6 +719,9 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
   - A part done here by mistake and already committed is recorded honestly as `slip: <what was done
     here and why it was not sent>`; the records check accepts a `slip:` clause, and the audit lists
     every slip for the owner (owner, 2026-12-01).
+  - `team.py records slips` counts the `slip:` clauses per session and day, so the owner sees the
+    trend; a result's MODEL line names its writer as `(<Name> session)` for this count, else the
+    turn folder stands in (owner, 2026-12-01).
 - Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
   possible and spend fewer Claude tokens.
   - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing
