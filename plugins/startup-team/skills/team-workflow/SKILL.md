@@ -217,7 +217,7 @@ These add to the numbered steps above.
     a piece): first the check before any clear, above. Anything ongoing: skip the clear and say so
     in one line; the task is sent anyway (none follows a threshold `RESET:`), and no later
     self-clear follows. Nothing ongoing: write your checkpoint; if your Remote
-    Control is on, add `REMOTE CONTROL: on again` to it and turn Remote Control off (Remote Control
+    Control is on, add `REMOTE CONTROL: on again (cleared <YYYY-MM-DD HH:MM>)` to it and turn Remote Control off (Remote Control
     below); then clear `self` as the turn's last call, replying nothing.
   - Limit: a message the owner types into a main session cannot be preceded by a clear, so a main
     session is cleared only by the other main session: before it sends it a task, or past the
@@ -230,7 +230,7 @@ These add to the numbered steps above.
     cannot wake itself. Before a clear, read the target's state with `get_session`:
     `remoteControlState` `off`: clear as usual. `connecting` or `unavailable`, or
     `startedViaRemoteControl` true (its switch is locked): a refused clear. `on`:
-    - Clearing `self` (on `RESET:`): add the line `REMOTE CONTROL: on again` to your checkpoint,
+    - Clearing `self` (on `RESET:`): add the line `REMOTE CONTROL: on again (cleared <YYYY-MM-DD HH:MM>)` to your checkpoint,
       turn Remote Control off for `self` and clear as the turn's last call. The task the sender
       sends next wakes you.
     - On your first turn after a clear, whatever message started it (a task, `WAKE` or anything
@@ -245,6 +245,12 @@ These add to the numbered steps above.
       needs only the first-turn step above and no reply.
     - A Remote Control or clear call that is refused because a hook changed its input is repeated
       once with exactly the input the refusal quotes.
+    - Check first (owner, 2026-12-01): right before every clean-up (a clear, a `RESET:`, a clear at
+      close) read the session's `remoteControlState` and give back exactly that state: on before, on
+      again after; off before, it stays off: never turn it on, and write no on-again line. The
+      checkpoint line carries the time of the clear; act on it only on the first turn after that
+      clear, and delete it on that turn. A line with no time, or one found on any later turn, is
+      stale: delete it without turning Remote Control on.
   - A refused clear (pinned, queued work, owner declined, a locked or unavailable Remote Control
     switch, or Remote Control without the CLAUDE.md line): the target says so in its reply (or the
     sender sees it in the tool result), the task is sent anyway, and the main session tells the
