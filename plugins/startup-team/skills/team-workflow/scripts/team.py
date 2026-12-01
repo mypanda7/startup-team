@@ -677,6 +677,7 @@ def rec_selftest(_a) -> None:
     assert got == ["a/b.cjs", "c.mjs", "d/e.cts", "f.mts"], got
     rec_git_selftest()
     slips_selftest()
+    pieces_selftest()
     print("records selftest ok")
 
 
@@ -1485,6 +1486,38 @@ def redact_fixtures(path: Path) -> int:
     return count
 
 
+PIECE_ID = re.compile(r"(?<![-\w])P\d+\b")  # "audit-P67" names an audit, not a piece
+
+
+def piece_problems(r: Path, message: str) -> list:
+    """Owner, 2026-12-01 (P70): a records commit carries only its own piece's lines, or its title names every
+    piece whose answers.md or memory lines it carries."""
+    diff = run_git(r, "diff", "--cached", "-U0", "--", ":(glob).handoff/*/answers.md",
+                   ".handoff/memory/agent-memory.jsonl", check=False)
+    named = set(PIECE_ID.findall(message))
+    return [f"records commit carries {p} lines (answers.md or agent-memory.jsonl) but its title does not name {p}: "
+            f"stage only this piece's lines, or name every piece it carries"
+            for p in sorted(set(PIECE_ID.findall(added_lines(diff))) - named, key=lambda x: int(x[1:]))]
+
+
+def pieces_selftest() -> None:
+    import tempfile
+    with tempfile.TemporaryDirectory() as tmp:
+        r = Path(tmp)
+        git = ["git", "-C", tmp, "-c", "user.name=t", "-c", "user.email=t@t"]
+        subprocess.run(git + ["init", "-q"], check=True)
+        (r / ".handoff" / "t1").mkdir(parents=True)
+        (r / ".handoff" / "memory").mkdir()
+        (r / ".handoff" / "t1" / "answers.md").write_text("- (x, P7, audit-P5 W1): \"1 = yes\"\n", encoding="utf-8")
+        (r / ".handoff" / "memory" / "agent-memory.jsonl").write_text('{"text": "P8 (qa-P6 U1)"}\n', encoding="utf-8")
+        (r / ".handoff" / "t1" / "result-P7.md").write_text("P9 is only in a result\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A"], check=True)
+        got = piece_problems(r, "Team records: P7")
+        assert len(got) == 1 and "carries P8 lines" in got[0], got
+        assert piece_problems(r, "Team records: P7 and P8") == [], "every piece named"
+        assert piece_problems(r, "Team records: P70 P80") != [], "P7 is not P70"
+
+
 def git_records_commit(a) -> None:
     r = root()
     files = [f for f in a.files if f]
@@ -1500,7 +1533,7 @@ def git_records_commit(a) -> None:
                 if c:
                     print(f"redacted {c} secret shape(s) in {n}")
                     run_git(r, "add", "--", n)
-    probs = commit_problems(r)
+    probs = commit_problems(r) + piece_problems(r, a.message)
     if probs:
         for x in probs:
             print(x)

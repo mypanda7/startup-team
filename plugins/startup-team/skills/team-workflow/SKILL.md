@@ -160,7 +160,10 @@ These add to the numbered steps above.
   staged diff: then commit nothing, unstage (`git restore --staged -- .handoff`) and tell the owner.
   Scripts first (owner): `team.py git records-commit <files> -m "Team records: <task>"` does the
   stage, check and commit in one call; it puts `<redacted-fixture>` in place of a quoted test value in
-  a `.handoff/` record and prints the count, never the value. `team.py git push-team <sha> --repo
+  a `.handoff/` record and prints the count, never the value. A records commit carries only its own
+  piece's lines, or its title names every piece whose lines it carries (owner, 2026-12-01); the
+  script stops when a staged answers.md or memory line names a piece (`P<n>`) the title leaves out
+  (P70). `team.py git push-team <sha> --repo
   <team repo> --words <private-words file> [--project <dir>]` pushes the team repo only after the
   owner's push word (fast-forward, private words, ls-remote, plugin update). `team.py chain
   setup-change --text ... --evidence ...` does the memory entry, the exclude fix and every selftest.
