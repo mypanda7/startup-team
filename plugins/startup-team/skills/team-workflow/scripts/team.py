@@ -706,9 +706,10 @@ def commit_problems(r: Path) -> list:
             elif m and m.group(1).lower().startswith("failed"):
                 out += [f"GATEWAY failed line in {fname}: {p}" for p in ledger_problems(line[1:], ledger_ids(r))]
             # Owner, 2026-12-01 (P63, audit-P58 W1): each part done here names a launch id or an allowed reason.
-            if line[1:].lstrip().upper().startswith("GATEWAY:"):
+            # A `none:` line with an allowed reason covers every part on it (qa-P63 B1).
+            if line[1:].lstrip().upper().startswith("GATEWAY:") and not (m and m.group(1).lower().startswith(GATEWAY_REASONS)):
                 out += [f"GATEWAY part done here without a launch id or an allowed reason in {fname}: {c.strip()[:60]}"
-                        for c in line[1:].split(";") if HERE_PART.search(c) and not HERE_REASON.search(c)]
+                        for c in top_clauses(line[1:]) if HERE_PART.search(c) and not HERE_REASON.search(c)]
     out += record_problems(r, [n for n in names if n])
     return sorted(set(out))
 
@@ -971,6 +972,19 @@ GIT_WORD = re.compile(r"\b(git|commit|sha|ls-remote|push|merge|rev-parse|HEAD|or
 GATEWAY_NONE = re.compile(r"\s*GATEWAY:\s*none\b:?\s*(.*)$", re.I)
 GATEWAY_REASONS = ("not delegable", "gateway refused", "gateway unreachable", "failed twice")
 HERE_PART = re.compile(r"\b(?:drafted|written|done|made|kept)\s+here\b", re.I)
+def top_clauses(s: str) -> list:
+    """`s` split on the ";" outside parentheses (qa-P63 B1)."""
+    d, parts, cur = 0, [], ""
+    for c in s:
+        if c == ";" and d == 0:
+            parts.append(cur)
+            cur = ""
+            continue
+        d = d + 1 if c == "(" else max(0, d - 1) if c == ")" else d
+        cur += c
+    return parts + [cur]
+
+
 HERE_REASON = re.compile(r"\b\d{8}-\d{6}-[0-9a-f]{4}\b|not delegable|refused|unreachable|failed twice|rate.?limit", re.I)
 # What stays here (SKILL.md "Delegation first"); drafts around a run (test lists, write-ups) are delegable.
 STAYS_HERE = re.compile(r"\b(auth\w*|permission\w*|payment\w*|database\w*|migration\w*|secret\w*|personal|"
@@ -1028,7 +1042,10 @@ def rec_git_selftest() -> None:
         (r / ".handoff" / "e3.md").write_text(
             "GATEWAY: 20261125-090740-e100 code pass; the SKILL.md line was drafted here, a slip\n"
             "GATEWAY: 20261125-090740-e100 code pass; the docs line written here (20261125-090741-e101 rate-limited)\n"
-            "GATEWAY: the auth check kept here (not delegable: auth)\n", encoding="utf-8")
+            "GATEWAY: the auth check kept here (not delegable: auth)\n"
+            "GATEWAY: none: failed twice (2 tries: 20261125-090740-e100, 20261125-090741-e101); the text was written here\n"
+            "GATEWAY: 20261125-090740-e100 code fail (wrong shape; the plain version written here was used)\n",
+            encoding="utf-8")
         subprocess.run(git + ["add", "-f", ".handoff"], check=True)
         probs = commit_problems(r)
         assert not any("c.md" in x for x in probs), probs
@@ -1036,6 +1053,7 @@ def rec_git_selftest() -> None:
         assert "GATEWAY reason not allowed in .handoff/d.md: small change, nothing to draft" in probs, probs
         assert "GATEWAY reason not allowed in .handoff/e.md: (none)" in probs, probs
         here = [x for x in probs if "e3.md" in x]
+        assert top_clauses("a (b; c); d)") == ["a (b; c)", " d)"], "qa-P63 B1: split outside parentheses only"
         assert here == ["GATEWAY part done here without a launch id or an allowed reason in .handoff/e3.md: "
                         "the SKILL.md line was drafted here, a slip"], ("P63", here)
         sha = "330e1a47f7908561464c89a7ca89f29670d2ba92"
