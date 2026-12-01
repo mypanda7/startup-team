@@ -1484,6 +1484,9 @@ def git_commit_team(a) -> None:
     if extra:
         raise SystemExit("STOP: other staged files, commit nothing: " + ", ".join(extra[:5]))
     run_git(repo, "add", "--", *files)  # a bad path stops here, before any bump
+    # Owner, 2026-12-01 (P62): an edit that did not apply leaves nothing staged; never commit the bump alone.
+    if not run_git(repo, "diff", "--cached", "--name-only").strip():
+        raise SystemExit("STOP: the given files have no changes, so only the version would change; commit nothing")
     if a.bump:
         pj, ver = bump_patch(repo)
         files.append(pj)
@@ -1606,6 +1609,12 @@ def git_selftest() -> None:
         except SystemExit:
             pass
         assert (c / "plugins/p/.claude-plugin/plugin.json").read_text(encoding="utf-8") == before, "bad path: no bump"
+        try:
+            git_commit_team(ns(repo=str(c), files=["a.txt"], message="unchanged", bump=True, words=str(words), trailer=""))
+            raise AssertionError("version-only commit made")
+        except SystemExit as e:
+            assert "only the version" in str(e), "P62: an unchanged file is a STOP"
+        assert (c / "plugins/p/.claude-plugin/plugin.json").read_text(encoding="utf-8") == before, "P62: no bump"
         cwd = os.getcwd()
         os.chdir(c / "sub")
         try:
