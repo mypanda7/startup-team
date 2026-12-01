@@ -100,6 +100,7 @@ Write `<turn folder>/qa-<piece or "turn">.md` and return it:
 
 ```
 QA: PASS | FAIL
+MODEL: <your model> (<Name> session)
 CASES:
 - C1 <what was tried> — PASS | FAIL | NOT RUN — <evidence: command + result, or what was seen>
 BUGS (each goes back to the tech lead as a fix task):

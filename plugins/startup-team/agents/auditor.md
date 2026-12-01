@@ -169,6 +169,7 @@ Write `<turn folder>/audit.md` (the next `audit-<letter>.md` if one exists) and 
 
 ```
 VERDICT: PASS | FAIL
+MODEL: <your model> (<Name> session)
 HEAD: start <sha> / end <sha>
 CHECKLIST:
 - <requirement> — MET | NOT MET | UNVERIFIED — <evidence: file:line or command + result>

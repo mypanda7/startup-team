@@ -1024,10 +1024,17 @@ def slip_counts(h: Path) -> dict:
         m = re.search(r"\(([^()]*?)\s+session\)", field(text, "MODEL"), re.I)
         src = m.group(1).strip() if m and m.group(1).strip().lower() not in ("", "this") else f.parent.name  # qa-P67 B1
         d = re.search(r"\b(\d{4})(\d\d)(\d\d)-\d{6}-[0-9a-f]{4}\b", g)
-        day = "-".join(d.groups()) if d else "undated"
+        day = "-".join(d.groups()) if d else record_day(h, f)  # audit-P67 T2: no launch id, the record's own day
         out.setdefault(src, {})
         out[src][day] = out[src].get(day, 0) + n
     return out
+
+
+def record_day(h: Path, f: Path) -> str:
+    """The day `f` was first committed in the repo holding `h`, else the day it was last modified."""
+    added = run_git(h.parent, "log", "--diff-filter=A", "--format=%as", "--", str(f.relative_to(h.parent)), check=False)
+    days = [l for l in added.splitlines() if l.strip()]
+    return days[-1] if days else datetime.date.fromtimestamp(f.stat().st_mtime).isoformat()
 
 
 def rec_slips(_a) -> None:
@@ -1052,7 +1059,8 @@ def slips_selftest() -> None:
         (h / "t2" / "result-D.md").write_text("MODEL: z ( session)\nGATEWAY: slip: x\n", encoding="utf-8")  # qa-P67 B1
         (h / "gateway" / "x.md").write_text("GATEWAY: slip: not a record\n", encoding="utf-8")
         got = slip_counts(h)
-        assert got == {"Developer": {"2026-12-01": 2}, "t1": {"undated": 1}, "t2": {"undated": 1}}, got
+        today = datetime.date.today().isoformat()  # not a git repo: the file's modified day (audit-P67 T2)
+        assert got == {"Developer": {"2026-12-01": 2}, "t1": {today: 1}, "t2": {today: 1}}, got
 
 
 def rec_git_selftest() -> None:

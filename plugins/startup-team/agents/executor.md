@@ -93,7 +93,7 @@ brief names.
 
 ```
 PIECE: <id and name>
-MODEL: <the model that did the work>
+MODEL: <the model that did the work> (<Name> session)
 COMMIT: <hash> <subject>
 FILES: <path — what changed>
 VERIFY: <command> -> <pass | fail + the failing lines>
