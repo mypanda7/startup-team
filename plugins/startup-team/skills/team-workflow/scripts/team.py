@@ -673,6 +673,8 @@ def rec_selftest(_a) -> None:
         f.write_text("PIECE: gear fix\n", encoding="utf-8")
         _os.utime(f, (f.stat().st_atime, f.stat().st_mtime + 5))
         assert {r["path"]: r for r in records_index(h)}["20260102-0900-beta/result-P1.md"]["title"] == "PIECE: gear fix"
+    got = FILE_NAME_RE.findall("a/b.cjs, c.mjs, d/e.cts and f.mts")  # P68: module script extensions
+    assert got == ["a/b.cjs", "c.mjs", "d/e.cts", "f.mts"], got
     rec_git_selftest()
     slips_selftest()
     print("records selftest ok")
@@ -769,7 +771,7 @@ def commit_repo(r: Path, sha: str):
     return None
 
 
-FILE_NAME_RE = re.compile(r"[\w.*/-]*[\w*]\.(?:py|md|json|jsonl|sh|ps1|txt|ya?ml|toml|js|ts|tsx|css|html|sql|svg)\b")
+FILE_NAME_RE = re.compile(r"[\w.*/-]*[\w*]\.(?:py|md|json|jsonl|sh|ps1|txt|ya?ml|toml|js|cjs|mjs|ts|cts|mts|tsx|css|html|sql|svg)\b")  # cjs/mjs/cts/mts: P68
 
 
 def unparen(s: str) -> str:

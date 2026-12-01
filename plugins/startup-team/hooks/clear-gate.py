@@ -10,6 +10,8 @@ PreToolUse on SendMessage / send_message / clear_session, PostToolUse on clear_s
 - A skip reason that names nothing pending ("notice only", "not known", "none", "not a task")
   is denied: check the target with get_session and RESET it instead (owner, 2026-11-25).
   Targets outside the registry, and the main sessions (tech-lead, optimization, advisor), always pass.
+- One message runs the hook twice (SendMessage to a desktop session, then send_message): the same
+  text to the same session within 60 s passes as that one message.
 - STARTUP_TEAM_CLEAR_GATE_OFF=1 turns it off. Any error lets the call through.
 Python 3.9+, standard library only.
 """
@@ -19,6 +21,7 @@ import os
 import re
 import sys
 import tempfile
+import time
 
 SEND_TOOLS = ("SendMessage", "mcp__ccd_session_mgmt__send_message")
 CLEAR_TOOL = "mcp__ccd_session_mgmt__clear_session"
@@ -117,13 +120,19 @@ def decide(payload: dict):
         return None
     if WAKE.match(text):
         return None
+    # P68: SendMessage to a desktop session also runs send_message, so the hook sees one message twice;
+    # the same text within 60 s is that one message, not a new task.
+    digest = hashlib.sha1(text.strip().encode("utf-8", "replace")).hexdigest()[:16]
+    used = str(state.get(sid, "")).split(":")
+    if len(used) == 3 and used[0] == "used" and used[1] == digest and time.time() - float(used[2] or 0) < 60:
+        return None
     if state.get(sid) != "ready" and vague_skip(text):
         return (f"Clear gate: `CLEAR: skipped` must name what is pending in {name} (a piece out, a FAIL "
                 f"awaiting a re-test, an open question). A notice, or not knowing, is no reason: check it "
                 f"with get_session; idle -> send `[startup-team:{name}] RESET: before new task from "
                 f"<your name>`, wait for its turn to end, then resend.")
     if state.get(sid) == "ready" or SKIPPED.search(text):
-        state[sid] = "used"
+        state[sid] = f"used:{digest}:{int(time.time())}"
         save(path, state)
         return None
     return (f"Clear gate: {name} was not cleared since your last task message to it. If nothing is "
@@ -152,6 +161,13 @@ def selftest() -> None:
         assert call("SendMessage", to="local_abc", message="[startup-team:designer] WAKE") is None, "WAKE passes"
         assert call("SendMessage", to="local_abc", message="[startup-team:designer] RESET: before new task from x") is None
         assert call("SendMessage", to="local_abc", message="task after reset") is None, "after RESET passes"
+        assert call("mcp__ccd_session_mgmt__send_message", session_id="local_abc",
+                    message="[startup-team:designer] task after reset") is None, "same message, second hook run (P68)"
+        assert call("SendMessage", to="local_abc", message="another task") is not None, "a new text is still gated (P68)"
+        st = load(state_path(root, sender))
+        st["local_abc"] = st["local_abc"].rsplit(":", 1)[0] + ":" + str(int(time.time()) - 61)
+        save(state_path(root, sender), st)
+        assert call("SendMessage", to="local_abc", message="task after reset") is not None, "same text after 60 s is gated (P68)"
         assert call("SendMessage", to="local_tl", message="[startup-team:tech-lead] QA done") is None, "reports up pass"
         assert call("SendMessage", to="local_adv", message="[startup-team:advisor] legal answer done") is None, "advisor is a main session (P45)"
         assert call("SendMessage", to="local_legal", message="[startup-team:legal] LEGAL: terms check") is not None, "legal task gated until cleared (P45)"
