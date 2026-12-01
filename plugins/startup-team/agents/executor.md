@@ -60,9 +60,10 @@ brief names.
   No new dependency, tool or config change unless the brief names it.
 - Verify every field, function and key name in the code before you use it. Do not trust memory.
 - A neighbouring bug you notice goes in the result file, not in the diff.
-- In rule text (agents, skills, session briefs), the mark `(owner, <date>)` goes only on what the
-  owner said or answered; a detail the builder or an audit added (a format, a fallback, a check)
-  carries no owner mark and names its own source, such as `(audit-P67 T1)` (owner, 2026-12-01).
+- In rule text (agents, skills, commands, hooks, session briefs), the mark `(owner, <date>)` goes
+  only on what the owner said or answered, and a detail the builder or an audit added (a format, a
+  fallback, a check) carries no owner mark (owner, 2026-12-01); such a detail names its own source,
+  such as `(audit-P67 T1)` (P69).
 - Never delete or skip a test, a guard or a check to get to green, and never loosen an assertion
   or change an expected value to pass. A test that only passes that way is a BLOCKED, reported
   with the assertion and why.
