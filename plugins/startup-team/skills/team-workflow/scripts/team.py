@@ -877,12 +877,10 @@ def late_problems(r: Path, text: str, name: str) -> list:
     line gives `late: <why>` (owner, 2026-11-30, audit-P48 W1)."""
     gw = field(text, "GATEWAY")
     last = None  # (author time, sha, path) of the latest prose-adding commit
-    times = {}  # sha -> author time, for every commit on the COMMIT line
     for sha in dict.fromkeys(re.findall(r"\b[0-9a-f]{7,40}\b", field(text, "COMMIT"))):
         repo = commit_repo(r, sha)
         if repo is None:
             continue
-        times[sha] = int(run_git(repo, "show", "-s", "--format=%at", sha).strip() or 0)
         paths = [p for a, _, p in ((line.split("\t") + ["", ""])[:3]
                  for line in run_git(repo, "show", "--numstat", "--format=", sha).splitlines())
                  if a.isdigit() and int(a) and PROSE_FILE.search(p)]
@@ -891,15 +889,15 @@ def late_problems(r: Path, text: str, name: str) -> list:
             last = (when, sha, paths[0])
     if last is None:
         return []
-    # Owner, 2026-12-01 (P66, audit-P63 W1): `late:` covers only its own clause. A launch is also in time when its
-    # clause names a COMMIT-line commit made after it (the launch drafted that later commit, such as a QA fix).
+    # Owner, 2026-12-01 (P66, audit-P63 W1): `late:` covers only its own clause; naming a later commit is no
+    # exemption (owner, audit-P66 T1: "0 = remove it").
     for c in top_clauses(gw):
         # `late:` counts only at the start of a clause or after "," or "(", with a reason that does not negate (QA W4).
         if re.search(r"(?:^|[;,(])\s*late:\s*" + REAL_REASON, c, re.I):
             continue
         for lid in re.findall(r"\b(\d{8}-\d{6})-[0-9a-f]{4}\b", c):
             at = datetime.datetime.strptime(lid, "%Y%m%d-%H%M%S").timestamp()  # ids are local time
-            if at > last[0] and not any(t >= at for sha, t in times.items() if re.search(rf"\b{sha}", c)):
+            if at > last[0]:
                 return [f"GATEWAY launch {lid} in {name} is later than {last[1]}, which adds rule or brief text "
                         f"({last[2]}): send the draft before the build, or give the reason as `late: <why>` "
                         f"in the same clause"]
@@ -1205,13 +1203,14 @@ def rec_git_selftest() -> None:
             subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
             hit = [x for x in commit_problems(r) if "is later than" in x]
             assert bool(hit) == refused, (gw, hit)
-        # P66: a later launch whose clause names a COMMIT-line commit made after it is in time.
+        # P66 audit T1 (owner, "0 = remove it"): naming a later commit does not excuse a late launch.
         (r / "x" / "d.py").write_text("d\n", encoding="utf-8")
         subprocess.run(git + ["add", "x/d.py"], check=True)
         future = (datetime.datetime.now() + datetime.timedelta(hours=2)).strftime("%Y-%m-%dT%H:%M:%S")
         subprocess.run(git + ["commit", "-qm", "fix", "-o", "x/d.py"], check=True, env={**os.environ, "GIT_AUTHOR_DATE": future})
         sha4 = run_git(r, "rev-parse", "--short", "HEAD").strip()
-        for gw, refused in ((f"{later} code pass (the fix {sha4})", False), (f"{later} code pass (the fix)", True)):
+        for gw, refused in ((f"{later} code pass (the fix {sha4})", True), (f"{later} code pass (the fix)", True),
+                            (f"{later} code pass (the fix {sha4}, late: drafted after QA)", False)):
             (t / "result-P1.md").write_text(f"GATEWAY: {gw}\nCOMMIT: team {sha3}, fix {sha4}.\nFILES: agents/qa.md, x/d.py.\n",
                                             encoding="utf-8")
             subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
