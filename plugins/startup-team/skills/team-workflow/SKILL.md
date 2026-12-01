@@ -536,6 +536,19 @@ only verifies or clarifies, when two records disagree or an answer leaves someth
 starts "Verify:" or "Clarify:", quotes what is on record and says what is unclear. Write `ANSWERED-CHECK: <what was searched> -> <result>` above the questions you do send.
 Never ask the owner to confirm something they already said. Never send the same question twice.
 
+## Conflicts go to the owner
+Owner, 2026-12-01; applies to every main session, sub session, agent and sub-agent.
+- When two things the work must follow disagree (two rules, a rule and an owner answer, a brief and
+  a rule, a finding and a rule, or the request and what the code does) and no earlier owner answer
+  settles it (Answered-check above), do not choose a side. Ask the owner one question in your own
+  session, quote both sides, and say which you recommend; a sub-agent returns it as `UNCLEAR:` to
+  the session that ran it.
+- A conflict a written order already settles is not a conflict: the project's CLAUDE.md wins over
+  the plugin, and the owner's answers win over an agent file.
+- Until the owner answers, only the conflicting part waits; other work goes on.
+- If you already chose a side without asking, put that choice to the owner as a question instead of
+  only noting it in the record (DEVIATIONS, LIMITS).
+
 ## Rules every agent and sub-agent follows
 Every agent in `agents/` and every sub-agent it runs keeps these, beside its own file's rules:
 - Delegation loop (in a project whose CLAUDE.md has a gateway section): `pick --job` -> `launch
@@ -550,6 +563,8 @@ Every agent in `agents/` and every sub-agent it runs keeps these, beside its own
   which asks them itself in its own session (question dialog, one at a time). No question, option
   or recommendation goes into a session's closing message, wrap-up recap or anything passed to a
   parent or another session, and a main session never restates one (step 3).
+- A conflict nothing on record settles goes to the owner as a question; you never pick a side
+  ("Conflicts go to the owner").
 - Context comes from the paths in your brief and the conversation summary, never pasted history.
 - Scope is the request: nothing beyond it.
 - Never a secret, key or the contents of the private-words file in any output.
