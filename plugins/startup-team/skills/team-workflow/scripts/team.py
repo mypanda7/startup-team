@@ -675,6 +675,8 @@ def rec_selftest(_a) -> None:
         assert {r["path"]: r for r in records_index(h)}["20260102-0900-beta/result-P1.md"]["title"] == "PIECE: gear fix"
     got = FILE_NAME_RE.findall("a/b.cjs, c.mjs, d/e.cts and f.mts")  # P68: module script extensions
     assert got == ["a/b.cjs", "c.mjs", "d/e.cts", "f.mts"], got
+    got = FILE_NAME_RE.findall("app/icon.png, a.jpg, b.jpeg, f/x.woff2, y.woff, z.pdf and v.webm")  # P72: binary files
+    assert got == ["app/icon.png", "a.jpg", "b.jpeg", "f/x.woff2", "y.woff", "z.pdf", "v.webm"], got
     rec_git_selftest()
     slips_selftest()
     pieces_selftest()
@@ -772,7 +774,7 @@ def commit_repo(r: Path, sha: str):
     return None
 
 
-FILE_NAME_RE = re.compile(r"[\w.*/-]*[\w*]\.(?:py|md|json|jsonl|sh|ps1|txt|ya?ml|toml|js|cjs|mjs|ts|cts|mts|tsx|css|html|sql|svg)\b")  # cjs/mjs/cts/mts: P68
+FILE_NAME_RE = re.compile(r"[\w.*/-]*[\w*]\.(?:py|md|json|jsonl|sh|ps1|txt|ya?ml|toml|js|cjs|mjs|ts|cts|mts|tsx|css|html|sql|svg|png|jpe?g|gif|webp|ico|avif|pdf|woff2?|ttf|otf|mp4|webm|zip)\b")  # cjs/mjs/cts/mts: P68; binary files: P72
 
 
 def unparen(s: str) -> str:
