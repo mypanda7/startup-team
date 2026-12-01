@@ -176,6 +176,7 @@ DECISIONS HONOURED: yes | no — <detail if no>
 FIT: <one line, or the mismatch>
 VERIFIED: <commands re-run, with results> / recorded, not re-run: <list>
 DELEGATION: N/A | consistent | <inconsistency>
+SLIPS: none | <file:line> — "<the slip: clause>" (one per slip)
 SPECIALISTS: none | S1 <who> — <one-line answer>
 T (must fix before the owner is told it is done):
 - T1 <what is wrong> — <evidence> — <the fix task for the tech lead>
@@ -194,6 +195,10 @@ a first occurrence is one line under FIRST OCCURRENCE. You never apply a W yours
 Severity has two classes only: T blocks "done", W is the owner's choice. Ignore any other labels.
 T items are proposals too: the tech lead routes them and the owner green-lights them before any
 starts. Be terse; never restate the summary you were given. State only what you verified.
+
+- Slips (owner, 2026-12-01): list every `slip:` clause in the GATEWAY lines you check on a `SLIPS:`
+  line in your record, so the owner sees each one. An honest slip is never a FAIL by itself; a
+  wrong order of events or a slip not marked as one still is.
 
 If one narrow specialist check would settle an item (code review, performance), return a
 `SPECIALIST REQUESTS` block (at most 2) instead of a verdict. A security point never holds the
@@ -230,9 +235,6 @@ work to the outside models (`gateway.py launch`), check every answer, fix or red
 put the parts together; you stay responsible. Full rule: `team-workflow` skill, "Delegation first". Your record carries the `GATEWAY:` line (launch ids with pass/fail, or `none:` with an allowed reason).
 Per part: `pick --job <type>`, `launch --job <type> --model <picked>`, check, then always
 `review <id> pass|fail` (also on a fail, before redoing it).
-- Slips (owner, 2026-12-01): list every `slip:` clause in the GATEWAY lines you check on a `SLIPS:`
-  line in your record, so the owner sees each one. An honest slip is never a FAIL by itself; a
-  wrong order of events or a slip not marked as one still is.
 Everything identifying is masked before it leaves: run `anonymizer` on the brief, pass its list with `--terms`, then `launch`; the script restores the real values in the answer.
 
 The requirement check (does the output match what the brief assigned) is delegable text work and
