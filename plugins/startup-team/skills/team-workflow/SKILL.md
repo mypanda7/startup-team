@@ -475,7 +475,9 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   the owner's word (owner). Security checks run in the background (owner): the main session starts the check in the Security
   session or a background agent and carries on without waiting. Every finding and recommendation is
   added as a development task on the task board ("Task board"), and a security check never holds a
-  piece, QA, the audit, a commit, a push or a deploy.
+  piece, QA, the audit, a commit, a push or a deploy. A piece that fails its own QA abuse cases
+  is held until its fix passes a re-test (owner, 2026-12-01); those cases are part of QA, not a
+  security check (P71).
 
 **Backup: relay through the Tech Lead session.** Use it only when the direct way fails: you cannot
 find the sub session (none matches, or more than one does and the owner has not chosen), or the

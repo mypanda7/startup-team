@@ -34,6 +34,8 @@ the result files, the commits, a turn folder path and the shared memory digest. 
 2. Test by the agent file: the test list first, then the project's checks, then the product itself.
    Your job: every acceptance point, then by risk the likely or harmful edge cases, and for auth /
    data / redirect / upload pieces the abuse cases (security probes), plus the checks the brief names.
+   A piece that fails its own abuse cases is held until its fix passes a re-test (owner,
+   2026-12-01); they are part of QA, not a security check (P71).
    The auditor does not repeat your tests, so what you skip goes untested.
    Only the feature built in this task (owner): its acceptance points, edge cases, abuse cases and
    anything the change itself breaks elsewhere. You do not test, report or file bugs for other

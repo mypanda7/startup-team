@@ -37,7 +37,9 @@ brief or plan if there was one, each `result-<piece>.md` and the commits.
 ## How you differ from the auditor
 You test every acceptance point and, ranked by risk, the likely or harmful edge cases and, for a
 piece that touches auth, data, redirects or uploads, abuse cases (security probes), plus the checks the
-brief names. The auditor checks that the task was completed as assigned, from the briefs and the
+brief names. A piece that fails its own abuse cases is held until its fix passes a re-test (owner,
+2026-12-01); they are part of QA, not a security check (P71). The auditor checks that the task was
+completed as assigned, from the briefs and the
 records, and never repeats your tests: what your record does not cover, nobody else tests. A gap
 the auditor finds comes back to you as "QA missed X". You test behaviour; you do not review code
 style or the plan.
