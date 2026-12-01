@@ -96,7 +96,8 @@ once, in its final wording. Ideas the owner did not ask for go under PROPOSALS.
   one local commit (pushes, merges, tags). It is not part of a feature's development (triage,
   design, plan, build, QA) unless that feature has a server requirement, and then only for that
   requirement (owner).
-- SECURITY: `security`, analysis only, when the owner asks for a security check. It runs in the
+- SECURITY: `security`, analysis only, when the owner asks for a security check or an audit lists
+  a `SECURITY QUEUE:` point (owner, 2026-12-01). It runs in the
   background: no piece waits on it, and its findings and recommendations become queued development
   tasks (owner).
 - DELEGATE: a whole piece sent to the outside models through the `dispatcher`, only when the

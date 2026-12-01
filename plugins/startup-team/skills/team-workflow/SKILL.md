@@ -143,7 +143,9 @@ These add to the numbered steps above.
   otherwise), `browser-pass.md` when a screen changed, and after a devops run its
   `devops-<what>.md` and `devops-log.md`. On `PRE-AUDIT CHECK FAILED`, fix the records it names
   and run it again. Add each `SECURITY QUEUE:` line to the task board ("Task board") as a queued
-  development task; it never holds the verdict or the work (owner).
+  development task and start a background security check on it without asking the owner (owner,
+  2026-12-01), in the Security session or a background agent (P73); neither holds the verdict or
+  the work (owner).
 - **Step 11, ship.** Use the skill that fits: `ship` (one finished branch), `wrap` (end of
   session), `hotfix`, `release-train`, `deploy` (manual deploy or automatic-deploy control).
   `test-gate` runs before any merge; `release-notes`, `announcement` and `ship-log` after. Each

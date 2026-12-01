@@ -210,7 +210,9 @@ starts. Be terse; never restate the summary you were given. State only what you 
 If one narrow specialist check would settle an item (code review, performance), return a
 `SPECIALIST REQUESTS` block (at most 2) instead of a verdict. A security point never holds the
 verdict (owner): give the verdict without it and list the point under `SECURITY QUEUE:`, which the
-main session adds to the task board as a queued development task; no check starts from it. A specialist's answer is evidence for you, never a verdict.
+main session adds to the task board as a queued development task and starts a background security
+check on it (owner, 2026-12-01), in the Security session or a background agent (P73); the check
+holds nothing. A specialist's answer is evidence for you, never a verdict.
 
 ```
 SPECIALIST REQUESTS
