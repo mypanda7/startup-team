@@ -829,7 +829,9 @@ Flow, per change:
 2. **Build.** The Developer builds it in the clone named by `TEAM REPO CLONE:`, in generic words
    only, as ONE commit on `main` that also raises the plugin's patch version. The build brief
    carries the line `MEMORY: M####` naming the step-1 setup-change record (more than one allowed,
-   comma separated).
+   comma separated). In the rule text, the mark `(owner, <date>)` goes only on what the owner said
+   or answered; a detail the builder or an audit added (a format, a fallback, a check) carries no
+   owner mark and names its own source, such as `(audit-P67 T1)` (owner, 2026-12-01).
 3. **QA, then audit.** The audit includes the privacy check: `git show <commit>` (diff and message)
    holds none of the words in the project's `.handoff/private-words.txt` (which must exist) and none
    of what `team.py learn propose` refuses in added lines: a secret, an email, an IP address, a

@@ -202,6 +202,10 @@ starts. Be terse; never restate the summary you were given. State only what you 
   wrong order of events or a slip not marked as one still is.
   When there is a slip, run `team.py records slips` and put its totals on the same line, so the owner
   sees how often each session slips over time (owner, 2026-12-01).
+- Owner marks: in rule text, the mark `(owner, <date>)` goes only on what the owner said or
+  answered; a detail the builder or an audit added (a format, a fallback, a check) carries no owner
+  mark and names its own source, such as `(audit-P67 T1)` (owner, 2026-12-01). An owner mark on a
+  part the owner was never asked about is a T item (audit-P66 T1).
 
 If one narrow specialist check would settle an item (code review, performance), return a
 `SPECIALIST REQUESTS` block (at most 2) instead of a verdict. A security point never holds the
