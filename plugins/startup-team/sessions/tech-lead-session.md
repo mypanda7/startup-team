@@ -239,6 +239,8 @@ once, in its final wording. Ideas the owner did not ask for go under PROPOSALS.
 - DESIGN: any UI change (a screen, section, control or line of copy). Runs `designer` in PROPOSE mode
   first. Nothing is built before the owner's 1: the build piece is BLOCKED with `DESIGN: needed`
   until then, and CLEAR NOW only as `DESIGN: approved` or `n/a`.
+  Once the owner's 1 is in and the designer's BRIEF is written, the build piece goes to the
+  developer at once, without asking the owner (owner, 2026-12-02, P76).
 - PLAN: a piece that adds or changes an API, a data model, a migration, auth or a background job.
   You plan it yourself before the build, by the `architect` method ("Planning and auditing"). A
   frontend-only, tests-only or notes piece skips it.

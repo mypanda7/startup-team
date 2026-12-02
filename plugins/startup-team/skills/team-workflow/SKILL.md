@@ -68,6 +68,7 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    --text "<id> <question> -> <answer verbatim>"`, and append it to `answers.md`.
 4. **Design.** Any UI change (in the Designer sub session when the project has one, see Sessions): `designer` PROPOSE, its questions to the owner, the proposal, the
    owner's 1, then `designer` BRIEF. Nothing is built before the 1.
+   When the designer finalizes a build brief for an approved design, the main session immediately forwards that brief to the developer (the Developer sub session, or an `executor` run) as the next build piece, without consulting the owner (owner, 2026-12-02, P76); a piece that also needs a plan waits for the plan.
 5. **Plan.** Any API, data model, auth or job piece: `architect` (the Tech Lead session when the
    project has one, see Sessions). Its questions go to the owner; its plan is the executor's brief.
 6. **Build.** One piece per `executor` run, with the model the decision block names. One local
@@ -459,7 +460,7 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   with its findings and each answer verbatim as `<id> = <answer>`. It never asks another session's
   questions. It is only ever a sub session: there is no Business Analyst agent or role session.
 - **Designer** (`designer`): a design step with its mode (PROPOSE, BRIEF or REVIEW). The reply
-  names its record files.
+  names its record files. A BRIEF reply goes straight on to the Developer as the next piece (P76).
 - **Developer** (`developer`): step 6, one HERE piece at a time, with the executor's brief. It
   makes one local commit and replies with the result file, the commit and the VERIFY results, or
   `STATUS: BLOCKED`. Send the next piece only after it says nothing is building.
