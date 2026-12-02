@@ -717,6 +717,7 @@ def commit_problems(r: Path) -> list:
                 out += [f"GATEWAY part done here without a launch id or an allowed reason in {fname}: {c.strip()[:60]}"
                         for c in top_clauses(line[1:]) if HERE_PART.search(c) and not HERE_REASON.search(c)]
     out += record_problems(r, [n for n in names if n])
+    out += audit_brief_problems(r, [n for n in names if n])
     return sorted(set(out))
 
 
@@ -975,6 +976,32 @@ def record_problems(r: Path, names: list) -> list:
     return out
 
 
+QUOTED = re.compile(r'"[^"\n]{3,}"|`[^`\n]{3,}`|\u201c[^\u201d\n]{3,}\u201d')
+
+
+def audit_brief_problems(r: Path, names: list) -> list:
+    """L0001 (owner, 2026-12-03): an audit brief's result files are tracked, with GATEWAY, MODEL and a quoted red run."""
+    out = []
+    for n in names:
+        m = re.match(r"(\.handoff/.+/)brief-audit-([^/]+)\.md$", n)
+        if not m:
+            continue
+        folder, piece = m.groups()
+        covered = set(re.findall(r"result-[\w.-]+\.md", staged_text(r, n)))
+        if (r / folder / f"result-{piece}.md").exists():
+            covered.add(f"result-{piece}.md")
+        for p in sorted(folder + c for c in covered):
+            if subprocess.run(["git", "-C", str(r), "ls-files", "--error-unmatch", p], capture_output=True).returncode:
+                out.append(f"audit brief {n} covers {p}, which is untracked or missing; stage it")
+                continue
+            text = staged_text(r, p)
+            out += [f"{p} has no {k} line (audit brief {n})" for k in ("GATEWAY", "MODEL") if not re.search(rf"(?m)^{k}:", text)]
+            reds = re.findall(r"(?m)^RED WITHOUT FIX[^:\n]*:(.*)$", text)
+            if not any(QUOTED.search(v) or re.search(r"not applicable\s*:\s*" + REAL_REASON, v, re.I) for v in reds):
+                out.append(f"{p} has no RED WITHOUT FIX quote of its test failing without the fix (audit brief {n})")
+    return out
+
+
 # A full git commit id (40 lowercase hex) on a line that talks about git is not a secret.
 GIT_SHA = re.compile(r"\b[0-9a-f]{40}\b")
 GIT_WORD = re.compile(r"\b(git|commit|sha|ls-remote|push|merge|rev-parse|HEAD|origin)\b", re.I)
@@ -1218,6 +1245,28 @@ def rec_git_selftest() -> None:
         (t / "result-P1.md").write_text(f"COMMIT: team {sha}.\nFILES: x/a.py, x/y.md.\nRED WITHOUT FIX: (scratchpad copy)\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert not any("RED WITHOUT FIX names no commit" in x for x in commit_problems(r)), "no FIX line: not checked"
+        # L0001 (owner, 2026-12-03): an audit brief's result files are tracked, with GATEWAY, MODEL and a quoted red run.
+        keep = (t / "result-P1.md").read_text(encoding="utf-8")
+        (t / "brief-audit-P1.md").write_text("Audit P1; also result-P9.md.\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        got = [x for x in commit_problems(r) if "audit brief" in x]
+        for want in ("result-P9.md, which is untracked or missing", "result-P1.md has no GATEWAY line",
+                     "result-P1.md has no MODEL line", "result-P1.md has no RED WITHOUT FIX quote"):
+            assert any(want in x for x in got), (want, got)
+        (t / "result-P1.md").write_text(keep + 'MODEL: x\nGATEWAY: none: failed twice\nRED WITHOUT FIX: "assert 1 == 2" failed\n',
+                                        encoding="utf-8")
+        (t / "result-P9.md").write_text("MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: not applicable: rule text only\n", encoding="utf-8")
+        assert any("result-P9.md, which is untracked" in x for x in commit_problems(r)), "untracked result refused"
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        got = [x for x in commit_problems(r) if "audit brief" in x]
+        assert not got, got
+        (t / "result-P9.md").write_text("MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: not applicable: none\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        assert any("result-P9.md has no RED WITHOUT FIX quote" in x for x in commit_problems(r)), "empty reason refused"
+        (t / "brief-audit-P1.md").unlink()
+        (t / "result-P9.md").unlink()
+        (t / "result-P1.md").write_text(keep, encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         # Owner, 2026-11-30 (audit-W1 W1): `not delegable` is refused when a commit adds rule or brief prose.
         (r / "agents").mkdir()
         (r / "agents" / "qa.md").write_text("rule\n", encoding="utf-8")

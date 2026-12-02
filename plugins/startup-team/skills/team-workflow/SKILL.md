@@ -793,6 +793,9 @@ answers are never sent. Without that section nothing here changes.
   not in the staged memory, a FIX with no `RE-TEST <commit>: PASS` in the QA record, and an OWNER quote
   missing from the turn's `answers.md` (owner), and `not delegable` on a result whose commits add rule
   or brief text, or a launch for that text made after its commit with no `late: <why>` (owner), and,
+  a staged audit brief whose result files (each `result-*.md` it names, and its own piece's) are
+  untracked, or lack a GATEWAY or MODEL line or a RED WITHOUT FIX quote of the test failing without
+  the fix (`not applicable: <why>` for a change with no test) (L0001), and,
   on a result with a FIX line, a RED WITHOUT FIX line that names no commit and does not say
   `not applicable: <why>` (owner), and a result citing a setup-change memory entry whose cited
   setup-change entries do not, between them, quote each owner line on its OWNER ANSWERS line (owner),

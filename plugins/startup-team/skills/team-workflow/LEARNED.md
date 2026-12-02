@@ -8,4 +8,4 @@ The main session reads this file when it loads the team-workflow skill and puts 
 agent (and the `all` lines) into that agent's brief.
 
 Format: `- YYYY-MM-DD [agent | all]: <the rule>`
-
+- 2026-12-03 [tech-lead]: Before an audit is sent, the records check rejects a build result file that is untracked, lacks a GATEWAY or MODEL line, or lacks a quote of its test failing without the fix.
