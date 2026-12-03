@@ -668,8 +668,8 @@ def cmd_cycle(a) -> int:
     """P78: a doer carries out the requirements and a checker checks the output, cycling as needed with a progress
     update each time (owner, 2026-12-03); the numbered fixes and the --max-cycles stop are builder detail (P78).
     P83: three FreeLLM judges check each answer, give the doer their feedback, and the cycle returns only when all
-    three accept it (owner, 2026-12-03); judge picks, the merged fixes and the opt-in --max-cycles cap are builder
-    detail (P83)."""
+    three accept it (owner, 2026-12-03); judge picks, the merged fixes, the opt-in --max-cycles cap and the stop
+    without an answer on a failed launch are builder detail (P83)."""
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     project = Path(a.project)
@@ -683,7 +683,7 @@ def cmd_cycle(a) -> int:
     if not reqs or not reqs.strip():
         print("refused: give --text or --brief")
         return 2
-    base, total = a.name or job_type(a.job), a.max_cycles  # P83: 0 = no cap, cycle until all judges approve
+    base, total = a.name or job_type(a.job), max(0, a.max_cycles)  # P83: 0 or less = no cap
     answer = fixes = ""
     doer_id = out_path = None
     given = [m.strip() for m in a.checker_model.split(",") if m.strip()]
@@ -1302,6 +1302,8 @@ def selftest() -> int:
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
         assert "cycle 1/1: 1 of 3 judges asked for 1 fix(es)" in buf.getvalue()
         assert "not approved after 1 cycle(s)" in buf.getvalue()
+        front_behaviour.update(kind="seq", answers=["d", "APPROVED", "APPROVED", "APPROVED"])  # P83: -1 = no cap
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "-1") == 0
         assert gw("cycle", "--base-url", base, "--job", "cyc") == 2
         # P78 audit T1: pick_checker skips the doer's model; best-scoring other model, else auto:smart
         lr = [{"id": "1", "status": "done", "model_asked": "d"}, {"kind": "review", "id": "1", "verdict": "pass"},

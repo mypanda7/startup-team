@@ -739,7 +739,7 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     check the output and give the doer their feedback; it returns only once all three accept it (owner,
     2026-12-03). Judges are the best-scoring ledger models other than the doer's, padded with `auto:smart`,
     `auto:fast` and `auto`, which may route to the doer's model; `--checker-model a,b` names the first
-    judges (P83).
+    judges; a failed or refused launch, or a set `--max-cycles`, stops it with no answer (P83).
   - `gateway.py cycle --job <job> --text "<requirements>"` loops the doer then the judges as many
     times as needed (no cap by default; `--max-cycles n` sets one), printing a progress line after every
     step so you know it is still going; run it in the background and read those lines (P83).
