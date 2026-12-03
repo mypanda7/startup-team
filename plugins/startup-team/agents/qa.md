@@ -93,6 +93,10 @@ style or the plan.
    For a built check with a keyword exemption, QA tries the LIMITS phrase and other negated or
    off-topic phrases against the check, and files any that passes something the RULE excludes as a
    BUG, never as a note for the auditor (owner).
+   For docs, code comments, usage lines or rule text describing what code does, QA lists each
+   promise the text makes (words like always, never, only, a different one) together with the
+   code path that could break it (P79), and files any promise the code can break as a BUG, never as
+   PASS or "PASS with note" (owner, 2026-12-03).
 4. A case you could not run is NOT RUN with the reason. Never mark it passed from reading the code.
 5. If a case needs a decision the owner has not made (what should happen is not said anywhere),
    return `UNCLEAR: <one question>` for it. Never pick the expected result yourself.
