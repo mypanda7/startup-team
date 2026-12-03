@@ -9,6 +9,9 @@
   gateway.py log <id>
   gateway.py mask --brief <file> --out <file> [--terms <file>]      (sends nothing)
   gateway.py unmask --map <task id | file> --in <file> --out <file>  (sends nothing)
+  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>]
+                   [--max-cycles n]   (doer + checker loop, a progress line per step; exit 0 approved,
+                   1 failed, 2 refused, 3 not approved: P78)
   gateway.py selftest
 
 Common options (or environment), accepted before or after the command:
@@ -612,6 +615,79 @@ def cmd_ask(a) -> int:
     return 1
 
 
+def append_review(project: Path, task_id: str, verdict: str, note: str) -> None:
+    append_ledger(project, {"kind": "review", "id": task_id, "verdict": verdict, "note": " ".join(note.split())[:200],
+                            "time": time.strftime("%Y-%m-%d %H:%M:%S")})
+
+
+def _ask_quiet(a, text: str, job: str, model, name: str):
+    """Run cmd_ask with its output kept back; pass on only the progress lines. Returns (rc, last done row)."""
+    ns = argparse.Namespace(**vars(a))
+    ns.text, ns.brief, ns.terms, ns.job, ns.model, ns.name = text, "", "", job, model or "", name
+    buf = io.StringIO()
+    with contextlib.redirect_stdout(buf):
+        rc = cmd_ask(ns)
+    for line in buf.getvalue().splitlines():
+        if line.startswith(("timed out", "rate-limited", "failed", "refused")):
+            print(line, flush=True)
+    done = [r for r in read_ledger(Path(a.project)) if r.get("kind") != "review" and r.get("status") == "done"]
+    return rc, (done[-1] if done else {})
+
+
+def cmd_cycle(a) -> int:
+    """P78 (owner, 2026-12-03): a doer carries out the requirements, a checker checks the output and sends
+    numbered fixes back; loop until the checker approves or --max-cycles, with a progress line per step."""
+    with contextlib.suppress(Exception):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    project = Path(a.project)
+    reqs = a.text
+    if not reqs and a.brief:
+        try:
+            reqs = Path(a.brief).read_text(encoding="utf-8")
+        except (OSError, UnicodeDecodeError) as e:
+            print(f"refused: cannot read the brief ({type(e).__name__})")
+            return 2
+    if not reqs or not reqs.strip():
+        print("refused: give --text or --brief")
+        return 2
+    base, total = a.name or job_type(a.job), a.max_cycles
+    answer = fixes = ""
+    doer_id = out_path = None
+    for i in range(1, total + 1):
+        prompt = reqs if i == 1 else (reqs + "\n\nYour previous answer:\n" + answer + "\n\nA checker found these "
+                                      "problems. Fix every one and return the full corrected answer only:\n" + fixes)
+        rc, row = _ask_quiet(a, prompt, a.job, a.model, f"{base}-do{i}")
+        if rc != 0:
+            print(f"cycle {i}/{total}: doer {'refused' if rc == 2 else 'failed'}; stopping", flush=True)
+            return rc
+        doer_id, out_path = row.get("id"), Path(row.get("out") or "")
+        out_path = out_path if out_path.is_absolute() else project / out_path
+        answer = out_path.read_text(encoding="utf-8")
+        print(f"cycle {i}/{total}: doer {doer_id} answered ({row.get('model_answered')}); checking", flush=True)
+        check = ("Check a delegated answer against its requirements.\n\nRequirements:\n" + reqs +
+                 "\n\nAnswer to check:\n" + answer + "\n\nReply with the first line exactly APPROVED if the answer "
+                 "meets every requirement and has no errors. Otherwise reply with the first line FIXES, then a "
+                 "numbered list of each concrete problem and how to fix it. Nothing else.")
+        rc, row = _ask_quiet(a, check, "check", a.checker_model, f"{base}-check{i}")
+        if rc != 0:
+            print(f"cycle {i}/{total}: checker {'refused' if rc == 2 else 'failed'}; answer {doer_id} is unchecked",
+                  flush=True)
+            return rc
+        c_out = Path(row.get("out") or "")
+        lines = [x for x in (c_out if c_out.is_absolute() else project / c_out).read_text(encoding="utf-8")
+                 .splitlines() if x.strip()]
+        if lines and lines[0].strip(" *#`_").upper().startswith("APPROVED"):
+            print(f"approved after {i} cycle(s): {out_path} (doer {doer_id}); verify it, then: "
+                  f"gateway.py review {doer_id} pass|fail", flush=True)
+            return 0
+        fixes = "\n".join(lines[1:]).strip() or (lines[0] if lines else "the checker gave no reason")
+        append_review(project, doer_id, "fail", "cycle checker: " + fixes[:150])
+        n = max(1, sum(1 for x in lines[1:] if re.match(r"\s*\d+[.)]", x)))
+        print(f"cycle {i}/{total}: checker asked for {n} fix(es)", flush=True)
+    print(f"not approved after {total} cycle(s); last answer {out_path} (doer {doer_id})", flush=True)
+    return 3
+
+
 def cmd_list(a) -> int:
     for r in [r for r in read_ledger(Path(a.project)) if r.get("kind") != "review"][-a.last:]:
         print(f"{r.get('id')} {r.get('time')} {r.get('status')} {r.get('model_answered') or r.get('model_asked')} "
@@ -739,6 +815,16 @@ def main(argv=None) -> int:
     ak.add_argument("--model", default="")
     ak.add_argument("--max-brief-kb", type=float, default=200)
     ak.add_argument("--keep-maps-days", type=float, default=7)
+    cy = sub.add_parser("cycle", help="doer + checker loop until the checker approves (P78)")
+    cy.add_argument("--job", required=True)
+    cy.add_argument("--text", default="")
+    cy.add_argument("--brief", default="")
+    cy.add_argument("--name", default="")
+    cy.add_argument("--model", default="")
+    cy.add_argument("--checker-model", default="auto:smart")
+    cy.add_argument("--max-cycles", type=int, default=4)
+    cy.add_argument("--max-brief-kb", type=float, default=200)
+    cy.add_argument("--keep-maps-days", type=float, default=7)
     rv = sub.add_parser("review")
     rv.add_argument("id")
     rv.add_argument("verdict", choices=("pass", "fail"))
@@ -763,7 +849,7 @@ def main(argv=None) -> int:
     lo.add_argument("id")
     sub.add_parser("selftest")
     # The common options may also come after the command.
-    for sp in (he, la, ak, li, lo, ma, um, rv, sc, pk):
+    for sp in (he, la, ak, cy, li, lo, ma, um, rv, sc, pk):
         sp.add_argument("--base-url", dest="base_url_late")
         sp.add_argument("--key-env", dest="key_env_late")
         sp.add_argument("--allow-host", dest="allow_host_late")
@@ -778,7 +864,7 @@ def main(argv=None) -> int:
         return selftest()
     return {"health": cmd_health, "launch": cmd_launch, "list": cmd_list, "log": cmd_log,
             "mask": cmd_mask, "unmask": cmd_unmask, "review": cmd_review, "scores": cmd_scores,
-            "pick": cmd_pick, "ask": cmd_ask}[a.cmd](a)
+            "pick": cmd_pick, "ask": cmd_ask, "cycle": cmd_cycle}[a.cmd](a)
 
 
 def run(argv=None) -> int:
@@ -833,6 +919,8 @@ def _stub(behaviour: dict):
                 bodies[kind] = {"choices": [{"message": {"content": sent}}]}
             if kind == "fixed":
                 bodies[kind] = {"choices": [{"message": {"content": behaviour["answer"]}}]}
+            if kind == "seq":
+                bodies[kind] = {"choices": [{"message": {"content": behaviour["answers"].pop(0)}}], "model": "m"}
             raw = b"not json at all" if kind == "bad_json" else json.dumps(bodies[kind]).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(raw)))
@@ -1155,6 +1243,22 @@ def selftest() -> int:
         assert pick_model(nine, "plan") == "auto"
         # exploring with an under-reviewed model seen under another job -> that model
         assert pick_model(nine + [L(50, "q", "z")], "plan") == "z"
+        # P78: cycle: doer, checker FIXES, doer again with the fixes, checker APPROVED
+        front_behaviour.update(kind="seq", answers=["draft one", "FIXES\n1. add the word blue", "draft two blue",
+                                                    "**APPROVED**"])
+        mark = len(front_behaviour["bodies"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a short public line.") == 0
+        sent = [json.loads(b.decode("utf-8"))["messages"][0]["content"] for b in front_behaviour["bodies"][mark:]]
+        assert len(sent) == 4 and "add the word blue" in sent[2] and "draft one" in sent[2], sent
+        assert "Answer to check:\ndraft two blue" in sent[3]
+        got = buf.getvalue()
+        assert "cycle 1/4: checker asked for 1 fix(es)" in got and "approved after 2 cycle(s)" in got
+        assert any(r.get("kind") == "review" and "add the word blue" in r.get("note", "") for r in read_ledger(project))
+        front_behaviour.update(kind="seq", answers=["only draft", "FIXES\n1. wrong"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
+        assert "not approved after 1 cycle(s)" in buf.getvalue()
+        assert gw("cycle", "--base-url", base, "--job", "cyc") == 2
+        front_behaviour.update(kind="ok")
         # P77: smoothed rate: 2 of 2 (0.75) beats 6 of 16 (0.39), which the old 3-review floor kept out
         few = [L(60 + i, "code", "n", 10) for i in range(16)] + [R(60 + i, "pass" if i < 6 else "fail") for i in range(16)]
         few += [L(80, "code", "s", 10), L(81, "code", "s", 10), R(80), R(81)]
