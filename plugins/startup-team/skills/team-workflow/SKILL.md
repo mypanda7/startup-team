@@ -739,10 +739,11 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     is satisfied; judge 2 then checks the output and goes back to the executor as many cycles as needed;
     once judges 1 and 2 agree the cycle ends, and if they can't agree judge 3 is called in (owner,
     2026-12-03). Judge 1 rechecks an answer judge 2 changed; judge 3 cycles with the executor and has the
-    final say. Judges are best-scoring ledger models other than the doer's with 3 or more reviewed answers
-    (owner, 2026-12-03, P85), padded with `auto:smart`, `auto:fast` and `auto`, which may route to the
-    doer's model; `--checker-model a,b` names the first judges; a failed or refused launch, or a set
-    `--max-cycles`, stops it with no answer (P86).
+    final say; a judge with no verdict gives way to the next model (P86). Judges need 3 or more reviewed
+    answers (owner, 2026-12-03, P85). They are the best-scoring ledger models other than the doer's, padded
+    with `auto:smart`, `auto:fast` and `auto`, which may route to the doer's model; `--checker-model a,b`
+    names the first judges; a failed or refused launch, or a set `--max-cycles`, stops it with no answer
+    (P86).
   - `gateway.py cycle --job <job> --text "<requirements>"` runs that loop as many times as needed (no cap
     by default; `--max-cycles n` sets one), printing a progress line after every step so you know it is
     still going; run it in the background and read those lines (P86).

@@ -673,8 +673,8 @@ def cmd_cycle(a) -> int:
     P86: one executor and judge 1 cycle until judge 1 is satisfied; judge 2 then checks the output and goes back to
     the executor as many cycles as needed; once judges 1 and 2 agree the cycle ends, and if they can't agree judge 3
     is called in (owner, 2026-12-03). Judge 1 rechecking judge 2's answer, judge 3 cycling with the executor and
-    having the final say, the opt-in --max-cycles cap and the stop with no answer on a failed launch are builder
-    detail (P86)."""
+    having the final say, a judge with no verdict giving way to the next model, the opt-in --max-cycles cap and
+    the stop with no answer on a failed launch are builder detail (P86)."""
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     project = Path(a.project)
@@ -690,7 +690,7 @@ def cmd_cycle(a) -> int:
         return 2
     base, total = a.name or job_type(a.job), max(0, a.max_cycles)  # 0 or less = no cap
     given = [m.strip() for m in a.checker_model.split(",") if m.strip()]
-    st = {"answer": "", "fixes": "", "id": None, "out": None, "i": 0, "judges": None}
+    st = {"answer": "", "fixes": "", "id": None, "out": None, "i": 0, "judges": None, "doer": "", "used": set()}
 
     def step() -> str:
         return f"cycle {st['i']}" + (f"/{total}" if total else "")
@@ -712,7 +712,7 @@ def cmd_cycle(a) -> int:
         if st["judges"] is None:
             doer = row.get("model_asked") or ""
             doer = row.get("model_answered") or doer if doer.startswith("auto") else doer  # auto: who answered
-            st["judges"] = pick_judges(read_ledger(project), doer, given)
+            st["judges"], st["doer"] = pick_judges(read_ledger(project), doer, given), doer
             print(f"judges: {', '.join(st['judges'])}", flush=True)
         print(f"{step()}: doer {st['id']} answered ({row.get('model_answered')})", flush=True)
         return 0
@@ -732,10 +732,10 @@ def cmd_cycle(a) -> int:
                  .splitlines() if x.strip()]
         # reasoning models think aloud first, so the verdict is the last APPROVED or FIXES line
         at = [k for k, x in enumerate(lines) if x.strip(" *#`_").upper().startswith(("APPROVED", "FIXES"))]
-        if not at:  # no verdict: scored as a failed review so pick_judges drops this judge
+        if not at:  # no verdict: a failed review for this judge only (the answer is unjudged), then swap_judge
             append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line")
-            st["fixes"] = "no verdict given; recheck every requirement"
-        elif lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
+            return 0, None
+        if lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
             print(f"{step()}: judge {j} approved", flush=True)
             return 0, True
         else:
@@ -745,9 +745,24 @@ def cmd_cycle(a) -> int:
         append_review(project, st["id"], "fail", f"cycle judge {j}: " + st["fixes"][:150])
         return 0, False
 
-    def until_ok(j: int) -> int:
+    def verdict(j: int):
+        """A judge with no verdict gives way to the next qualified model not yet used in this run (P86)."""
         while True:
             rc, ok = judge(j)
+            if rc or ok is not None:
+                return rc, ok
+            st["used"].add(st["judges"][j - 1])
+            nxt = [m for m in pick_checker(read_ledger(project), st["doer"], want_all=True, min_reviews=3) +
+                   ["auto:smart", "auto:fast", "auto"] if m not in st["used"] and m not in st["judges"]]
+            if not nxt:
+                print(f"{step()}: judge {j} gave no verdict and no judge is left; stopping", flush=True)
+                return 1, False
+            print(f"{step()}: judge {j} gave no verdict; judge {j} is now {nxt[0]}", flush=True)
+            st["judges"][j - 1] = nxt[0]
+
+    def until_ok(j: int) -> int:
+        while True:
+            rc, ok = verdict(j)
             if rc or ok:
                 return rc
             rc = do()
@@ -760,7 +775,7 @@ def cmd_cycle(a) -> int:
         rc = rc or until_ok(2)
         if rc or st["id"] == first:  # judge 2 approved judge 1's answer as it was: they agree
             return rc
-        rc, ok = judge(1)
+        rc, ok = verdict(1)
         if rc or ok:
             return rc
         print(f"{step()}: judges 1 and 2 disagree; judge 3 decides", flush=True)
@@ -1341,13 +1356,20 @@ def selftest() -> int:
         got = buf.getvalue()
         assert "cycle 1: judge 1 asked for 1 fix(es)" in got and "approved after 2 cycle(s)" in got
         assert any(r.get("kind") == "review" and "add the word blue" in r.get("note", "") for r in read_ledger(project))
-        # P86: judge 2 sends it back (verdict last), judge 1 gives no verdict on the new answer -> judge 3 decides
+        # P86: judge 2 sends it back (verdict last); judge 1's recheck gives no verdict, so it is swapped for the next
+        # model with no fail for the doer (audit-P86 T2); the new judge 1 rejects -> judge 3 decides
         front_behaviour.update(kind="seq", answers=["d1", "APPROVED", "We think.\nFIXES\n1. wrong", "d2", "APPROVED",
-                                                    "musing only", "APPROVED"])
-        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 0
+                                                    "musing only", "FIXES\n1. still wrong", "APPROVED"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--checker-model",
+                  "j1,j2,j3") == 0
         got = buf.getvalue()
+        assert "cycle 2: judge 1 gave no verdict; judge 1 is now auto:smart" in got
         assert "cycle 2: judges 1 and 2 disagree; judge 3 decides" in got and "cycle 2: judge 3 approved" in got
         assert any(r.get("kind") == "review" and "no APPROVED or FIXES" in r.get("note", "") for r in read_ledger(project))
+        assert not any(r.get("kind") == "review" and "no verdict" in r.get("note", "") for r in read_ledger(project))
+        front_behaviour.update(kind="seq", answers=["d", "musing"])  # only auto routes, all in use -> stop
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--checker-model",
+                  "auto:smart,auto:fast,auto") == 1 and "no judge is left; stopping" in buf.getvalue()
         front_behaviour.update(kind="seq", answers=["only draft", "FIXES\n1. wrong"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
         assert "not approved after 1 cycle(s)" in buf.getvalue()
