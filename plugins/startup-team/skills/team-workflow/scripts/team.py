@@ -1008,8 +1008,8 @@ DESIGN_FILE = re.compile(r"[\w./-]*\w(?:-brief|-proposal|-plan)\.md|[\w./-]*\bpl
 
 
 def named_design_files(folder: str, text: str) -> list:
-    """L0007 (owner, 2026-12-03): design briefs, proposals and plans a result names; a bare name is in its folder.
-    Only a named file that exists but is untracked is refused: prose names of files kept elsewhere pass."""
+    """L0007 (owner, 2026-12-03): design briefs, proposals and plans a result names; only one on disk but untracked
+    is refused (owner, 2026-12-03, audit-L0007 T1). A bare name is looked up in the brief's folder (builder's choice)."""
     names = {m.removeprefix("./") for m in DESIGN_FILE.findall(text)}
     return sorted(n if "/" in n else folder + n for n in names if not n.rsplit("/", 1)[-1].startswith("brief-audit-"))
 
