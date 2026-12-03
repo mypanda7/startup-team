@@ -635,8 +635,8 @@ def _ask_quiet(a, text: str, job: str, model, name: str):
 
 
 def cmd_cycle(a) -> int:
-    """P78 (owner, 2026-12-03): a doer carries out the requirements, a checker checks the output and sends
-    numbered fixes back; loop until the checker approves or --max-cycles, with a progress line per step."""
+    """P78: a doer carries out the requirements and a checker checks the output, cycling as needed with a progress
+    update each time (owner, 2026-12-03); the numbered fixes and the --max-cycles stop are builder detail (P78)."""
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     project = Path(a.project)
