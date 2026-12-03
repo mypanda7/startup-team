@@ -80,7 +80,7 @@ SECRET_SHAPES = (
                                       r"gho_[A-Za-z0-9]{8,}|github_pat_[A-Za-z0-9_]{8,}|xox[bp]-[A-Za-z0-9-]{8,}|"
                                       r"AIza[0-9A-Za-z_-]{20,}|AKIA[0-9A-Z]{12,})")),
 )
-MIN_REVIEWS = 3   # reviewed launches a model needs for a job before pick trusts its score
+MIN_REVIEWS = 3   # a model with fewer reviewed launches for a job is one pick explores (P77)
 EXPLORE_EVERY = 5  # one pick in this many explores an under-reviewed model
 LONG_TOKEN = re.compile(r"[A-Za-z0-9+/_=-]{40,}")
 _SEEN_KEYS = set()  # every key value read this run, so any output can be scrubbed of it

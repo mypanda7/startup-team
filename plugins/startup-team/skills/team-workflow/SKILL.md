@@ -754,9 +754,10 @@ answers are never sent. Without that section nothing here changes.
   `launch --job <type> --model <picked> ...`, then your check, then ALWAYS
   `review <id> pass|fail [--note <why>]`, also on a fail and before you redo it. Job types:
   `code-draft`, `copy`, `plan`, `test-list`, `review`, `summary`, `brief`, `general`; free text
-  only when none fits. `pick` takes, among models with at least 3 reviewed answers for that job,
-  the highest pass rate, ties to the fewer tokens; about one pick in five tries a less-tested
-  model, and with no data it says `auto` (the router chooses, and the ledger records who answered).
+  only when none fits. `pick` takes, among models with at least 1 reviewed answer for that job, the
+  highest pass rate (passed+1)/(reviewed+2), giving low-review models a fair chance; ties go to the
+  fewer tokens; about one pick in five tries a model with fewer than 3 reviews; with no data it says
+  `auto` (the router chooses, and the ledger records who answered). (owner, 2026-12-03, P77)
 - Write each brief self-contained, since the model sees nothing else: the task, the exact input,
   the rules that apply, the output format.
 - Everything identifying is masked before it leaves. Run the `anonymizer` agent on the brief (as a
