@@ -718,8 +718,13 @@ def cmd_cycle(a) -> int:
             c_out = Path(row.get("out") or "")
             lines = [x for x in (c_out if c_out.is_absolute() else project / c_out).read_text(encoding="utf-8")
                      .splitlines() if x.strip()]
-            if not (lines and lines[0].strip(" *#`_").upper().startswith("APPROVED")):
-                found.append((j, "\n".join(lines[1:]).strip() or (lines[0] if lines else "the judge gave no reason")))
+            # reasoning models think aloud first, so the verdict is the last APPROVED or FIXES line
+            at = [k for k, x in enumerate(lines) if x.strip(" *#`_").upper().startswith(("APPROVED", "FIXES"))]
+            if not at:  # no verdict: scored as a failed review so pick_judges drops this judge
+                append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line")
+                found.append((j, "no verdict given; recheck every requirement"))
+            elif not lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
+                found.append((j, "\n".join(lines[at[-1] + 1:]).strip() or "the judge gave no reason"))
         if not found:
             print(f"approved by all {len(judges)} judges after {i} cycle(s): {out_path} (doer {doer_id}); verify it, "
                   f"then: gateway.py review {doer_id} pass|fail", flush=True)
@@ -1298,9 +1303,10 @@ def selftest() -> int:
         got = buf.getvalue()
         assert "cycle 1: 1 of 3 judges asked for 1 fix(es)" in got and "approved by all 3 judges after 2 cycle(s)" in got
         assert any(r.get("kind") == "review" and "add the word blue" in r.get("note", "") for r in read_ledger(project))
-        front_behaviour.update(kind="seq", answers=["only draft", "APPROVED", "FIXES\n1. wrong", "APPROVED"])
+        front_behaviour.update(kind="seq", answers=["only draft", "We think first.\nAPPROVED", "FIXES\n1. wrong", "musing only"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
-        assert "cycle 1/1: 1 of 3 judges asked for 1 fix(es)" in buf.getvalue()
+        assert "cycle 1/1: 2 of 3 judges asked for 2 fix(es)" in buf.getvalue()  # verdict last; judge 3 none
+        assert any(r.get("kind") == "review" and "no APPROVED or FIXES" in r.get("note", "") for r in read_ledger(project))
         assert "not approved after 1 cycle(s)" in buf.getvalue()
         front_behaviour.update(kind="seq", answers=["d", "APPROVED", "APPROVED", "APPROVED"])  # P83: -1 = no cap
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "-1") == 0
