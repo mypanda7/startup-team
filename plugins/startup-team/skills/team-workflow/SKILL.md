@@ -796,7 +796,8 @@ answers are never sent. Without that section nothing here changes.
   a staged audit brief whose result files (each `result-*.md` it names, and its own piece's) are
   untracked, or lack a GATEWAY or MODEL line or a RED WITHOUT FIX quote of the test failing without
   the fix (`not applicable: <why>` for a change with no test) (L0001), or name a design brief,
-  proposal or plan (`*-brief.md`, `*-proposal.md`, `*-plan.md`, `plan-*.md`) git does not track
+  proposal or plan (`*-brief.md`, `*-proposal.md`, `*-plan.md`, `plan-*.md`) that exists but git does
+  not track
   (L0007), and,
   on a result with a FIX line, a RED WITHOUT FIX line that names no commit and does not say
   `not applicable: <why>` (owner), and a result citing a setup-change memory entry whose cited
