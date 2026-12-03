@@ -636,14 +636,18 @@ def _ask_quiet(a, text: str, job: str, model, name: str):
 
 def pick_checker(rows: list, doer_model: str) -> str:
     """P78 audit T1: the best-scoring requestable model other than the doer's, else auto:smart (which, like a
-    failed named model's fallback in ask, may route to the doer's model)."""
+    failed named model's fallback in ask, may route to the doer's model). A failed launch counts as a failed
+    review, so a flaky model drops out (P82)."""
     reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
     cand = {}
     for r in rows:
         m = r.get("model_asked")
-        if r.get("kind") != "review" and r.get("status") == "done" and isinstance(m, str) and m                 and not m.startswith("auto") and m.split("/")[-1] != doer_model.split("/")[-1]:
+        if r.get("kind") != "review" and r.get("status") in ("done", "failed") and isinstance(m, str) and m \
+                and not m.startswith("auto") and m.split("/")[-1] != doer_model.split("/")[-1]:
             c = cand.setdefault(m, [0, 0])
-            if reviews.get(r.get("id")) in ("pass", "fail"):
+            if r.get("status") == "failed":
+                c[0] += 1
+            elif reviews.get(r.get("id")) in ("pass", "fail"):
                 c[0] += 1
                 c[1] += reviews[r["id"]] == "pass"
     valid = {m: c for m, c in cand.items() if c[0]}
@@ -1284,6 +1288,11 @@ def selftest() -> int:
               {"id": "3", "status": "done", "model_asked": "auto:smart"}, {"kind": "review", "id": "3", "verdict": "pass"}]
         assert pick_checker(lr, "d") == "m2" and pick_checker(lr, "m2") == "d" and pick_checker([], "d") == "auto:smart"
         assert pick_checker(lr[:2], "d") == "auto:smart" and pick_checker(lr, "vendor/m2") == "d"
+        # P82: failed launches count as failed reviews, so a flaky model loses to a steady one
+        flaky = [{"id": f"f{i}", "status": "done", "model_asked": "m3"} for i in (1, 2)] + \
+            [{"kind": "review", "id": f"f{i}", "verdict": "pass"} for i in (1, 2)] + \
+            [{"id": f"x{i}", "status": "failed", "model_asked": "m3"} for i in (1, 2, 3)]
+        assert pick_checker(lr + flaky, "m2") == "d" and pick_checker(lr + flaky[:4], "m2") == "m3"
         front_behaviour.update(kind="ok")
         # P77: smoothed rate: 2 of 2 (0.75) beats 6 of 16 (0.39), which the old 3-review floor kept out
         few = [L(60 + i, "code", "n", 10) for i in range(16)] + [R(60 + i, "pass" if i < 6 else "fail") for i in range(16)]
