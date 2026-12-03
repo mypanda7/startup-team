@@ -9,7 +9,7 @@
   gateway.py log <id>
   gateway.py mask --brief <file> --out <file> [--terms <file>]      (sends nothing)
   gateway.py unmask --map <task id | file> --in <file> --out <file>  (sends nothing)
-  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>, default: the best-scoring other model]
+  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>, default: the best-scoring other model, else auto:smart]
                    [--max-cycles n]   (doer + checker loop, a progress line per step; exit 0 approved,
                    1 failed, 2 refused, 3 not approved: P78)
   gateway.py selftest
@@ -635,7 +635,8 @@ def _ask_quiet(a, text: str, job: str, model, name: str):
 
 
 def pick_checker(rows: list, doer_model: str) -> str:
-    """P78 audit T1: the checker is a different model: the best-scoring requestable model other than the doer's."""
+    """P78 audit T1: the best-scoring requestable model other than the doer's, else auto:smart (which, like a
+    failed named model's fallback in ask, may route to the doer's model)."""
     reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
     cand = {}
     for r in rows:
@@ -1276,7 +1277,7 @@ def selftest() -> int:
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
         assert "not approved after 1 cycle(s)" in buf.getvalue()
         assert gw("cycle", "--base-url", base, "--job", "cyc") == 2
-        # P78 audit T1: the checker is never the doer's model; best-scoring other model, else auto:smart
+        # P78 audit T1: pick_checker skips the doer's model; best-scoring other model, else auto:smart
         lr = [{"id": "1", "status": "done", "model_asked": "d"}, {"kind": "review", "id": "1", "verdict": "pass"},
               {"id": "2", "status": "done", "model_asked": "m2"}, {"kind": "review", "id": "2", "verdict": "fail"},
               {"kind": "review", "id": "2", "verdict": "pass"},

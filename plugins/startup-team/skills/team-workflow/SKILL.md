@@ -734,8 +734,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
 - Delegate as much work as possible, as two tasks per job (owner, 2026-12-03, P78):
   - Every delegated job runs as two tasks: a doer that carries out the requirements, and a checker
     that reviews the output and returns numbered fixes: by default the best-scoring ledger model other
-    than the doer's; with no reviewed other model it falls back to `auto:smart`, which may route to the
-    doer's model; `--checker-model` overrides.
+    than the doer's; with no reviewed other model it falls back to `auto:smart`, and when the picked model
+    fails `ask` re-asks on `auto`: both may route to the doer's model; `--checker-model` overrides.
   - `gateway.py cycle --job <job> --text "<requirements>"` loops the doer then the checker as many
     times as needed (up to `--max-cycles`, default 4), printing a progress line after every step so you
     know it is still going; run it in the background and read those lines.
