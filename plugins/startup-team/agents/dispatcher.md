@@ -74,7 +74,7 @@ The owner or the main session asks what is running.
 2. A task whose process died without a verdict is `stalled`; treat it as failed. A task running
    far past the others, or past the limit the project's CLAUDE.md gives, is `stalled` too.
 3. For each failed or stalled task read the last 40 lines of its log and classify the cause:
-   `gateway-down`, `rate-limit`, `auth`, `model` (unknown or unavailable), `worker` (it ran but
+   `gateway-down`, `timeout` (no answer in time; `ask` retries once with a longer limit), `rate-limit`, `auth`, `model` (unknown or unavailable), `worker` (it ran but
    produced nothing usable, ran out of turns or exited with an error), `other`.
 4. Apply the retry policy, then report.
 

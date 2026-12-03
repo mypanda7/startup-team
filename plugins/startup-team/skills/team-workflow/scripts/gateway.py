@@ -35,9 +35,13 @@ The --model value is checked like the brief (private words, emails, secret shape
 masked.
 Ledger: <project>/.handoff/gateway/ledger.jsonl. Python 3.9+, standard library only. Launch rows
 carry a `job` type; review rows ({"kind": "review", id, verdict, note, time}) are only ever appended.
-pick: among models with >= 3 reviewed launches for the job, the highest pass rate, ties -> the lower
-median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
+pick: among models with a reviewed launch for the job, the highest smoothed pass rate
+((passed + 1) / (reviewed + 2), so a model with few reviews still gets a fair chance: owner, 2026-12-03, P77),
+ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
 deterministic) explores a model with < 3 reviews for that job instead. No data: "auto".
+Every chat request asks the router for its answer cache (X-FreeLLM-Cache: on; a hit costs no quota) and the
+ledger keeps the provider that answered (X-Routed-Via) as routed_via (P77). A timeout is error class
+"timeout"; ask retries it once on the same model with a longer limit (twice --timeout, 300 to 600 s) (P77).
 scores --last n: the reviewed, pass and median columns cover only each job+model's last n reviewed
 launches (ledger order); launches stay all-time.
 """
@@ -49,6 +53,7 @@ import json
 import os
 import re
 import secrets
+import socket
 import sys
 import tempfile
 import threading
@@ -172,6 +177,18 @@ def median(values: list):
     return v[mid] if len(v) % 2 else (v[mid - 1] + v[mid]) / 2
 
 
+def smoothed_rate(passed: int, reviewed: int) -> float:
+    """P77 (owner, 2026-12-03): Laplace-smoothed pass rate, so 2 of 2 outranks 6 of 16."""
+    return (passed + 1) / (reviewed + 2)
+
+
+def is_timeout(e: BaseException) -> bool:
+    if isinstance(e, (TimeoutError, socket.timeout)):
+        return True
+    reason = getattr(e, "reason", e)
+    return isinstance(reason, (TimeoutError, socket.timeout)) or "timed out" in str(reason).lower()
+
+
 def pick_model(rows: list, job: str) -> str:
     job = job_type(job)
     table = score_table(rows)
@@ -182,8 +199,8 @@ def pick_model(rows: list, job: str) -> str:
     down = {m for m, r in last.items() if (r.get("status") == "failed" and r.get("error_class") == "model")
             or (r.get("status") == "refused" and "--model" in str(r.get("error") or ""))}
     table = {k: v for k, v in table.items() if k[1] not in down}
-    trusted = [(m, s) for (j, m), s in table.items() if j == job and s["reviewed"] >= MIN_REVIEWS]
-    best = min(trusted, key=lambda ms: (-ms[1]["passed"] / ms[1]["reviewed"],
+    trusted = [(m, s) for (j, m), s in table.items() if j == job and s["reviewed"] >= 1]
+    best = min(trusted, key=lambda ms: (-smoothed_rate(ms[1]["passed"], ms[1]["reviewed"]),
                                         median(ms[1]["tokens"]) if ms[1]["tokens"] else float("inf"),
                                         ms[0]), default=(None,))[0]
     launches = sum(1 for r in rows if r.get("kind") != "review" and "status" in r and job_type(r.get("job")) == job)
@@ -378,14 +395,18 @@ def expire_maps(project: Path, keep_days: float) -> int:
     return deleted
 
 
-def request(base_url: str, path: str, key: str, body=None, timeout: float = 120.0):
+def request(base_url: str, path: str, key: str, body=None, timeout: float = 120.0, headers_out=None):
     url = base_url.rstrip("/") + path
     data = json.dumps(body).encode("utf-8") if body is not None else None
     req = urllib.request.Request(url, data=data, method="POST" if data else "GET")
     req.add_header("Authorization", "Bearer " + key)
     req.add_header("Content-Type", "application/json")
+    if data:
+        req.add_header("X-FreeLLM-Cache", "on")  # P77: an identical request is answered from the router's cache
     try:
         with _OPENER.open(req, timeout=timeout) as resp:
+            if headers_out is not None:
+                headers_out.update(resp.headers.items())
             raw = resp.read().decode("utf-8", "replace")
     except urllib.error.HTTPError as e:
         if 300 <= e.code < 400:
@@ -404,6 +425,8 @@ def request(base_url: str, path: str, key: str, body=None, timeout: float = 120.
     except http.client.HTTPException as e:
         raise Failed("worker", f"broken reply ({type(e).__name__})")
     except (urllib.error.URLError, OSError) as e:
+        if is_timeout(e):
+            raise Failed("timeout", f"no answer within {timeout:.0f} s")
         raise Failed("gateway-down", scrub(str(getattr(e, "reason", e))))
     try:
         return json.loads(raw)
@@ -468,8 +491,11 @@ def cmd_launch(a) -> int:
         print(f"{task_id} refused: {e}")
         return 2
     try:
+        heads = {}
         data = request(a.base_url, "/v1/chat/completions", key,
-                       {"model": a.model, "messages": [{"role": "user", "content": masked}]}, a.timeout)
+                       {"model": a.model, "messages": [{"role": "user", "content": masked}]}, a.timeout, heads)
+        via = {k.lower(): v for k, v in heads.items()}.get("x-routed-via")
+        row["routed_via"] = scrub(urllib.parse.unquote(via))[:200] if via else None
         try:
             answer = data["choices"][0]["message"]["content"]
         except (KeyError, IndexError, TypeError):
@@ -539,11 +565,22 @@ def cmd_ask(a) -> int:
         terms.write_text("", encoding="utf-8")
     model = a.model or pick_model(read_ledger(project), a.job)
     tries = [model] + (["auto"] if model != "auto" else [])
+    launched, stretched = 0, False
     for n, m in enumerate(tries):
         out = folder / f"{stem}{'' if n == 0 else '-' + str(n + 1)}.out.txt"
         la = argparse.Namespace(**vars(a))
         la.brief, la.out, la.model, la.terms = str(brief), str(out), m, str(terms)
         rc = cmd_launch(la)
+        launched += 1
+        if rc == 1 and not stretched and (read_ledger(project) or [{}])[-1].get("error_class") == "timeout":
+            # P77 (owner, 2026-12-03): a slow, smarter model gets one more try with a longer limit.
+            stretched = True
+            la.timeout = min(max(2 * a.timeout, 300.0), 600.0)
+            out = folder / f"{stem}-{n + 1}-long.out.txt"
+            la.out = str(out)
+            print(f"timed out: one more try on {m} with {la.timeout:.0f} s")
+            rc = cmd_launch(la)
+            launched += 1
         if rc == 0:
             print("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
             print(out.read_text(encoding="utf-8"))
@@ -569,7 +606,7 @@ def cmd_ask(a) -> int:
             print("--- review it: gateway.py review <id> pass|fail --note ...")
             return 0
     # The records check wants the ledger ids and the real try count on this line (owner).
-    k = len(tries) + (wait is not None)
+    k = launched + (wait is not None)
     ids = ", ".join(str(e.get("id", "?")) for e in read_ledger(project)[-k:])
     print(f"failed twice: do the part here and record `GATEWAY: none: failed twice ({k} tries: {ids})`")
     return 1
@@ -585,7 +622,7 @@ def cmd_list(a) -> int:
 def cmd_log(a) -> int:
     for r in read_ledger(Path(a.project)):
         if r.get("id") == a.id and r.get("kind") != "review":
-            for k in ("id", "time", "status", "job", "model_asked", "model_answered", "tokens", "brief",
+            for k in ("id", "time", "status", "job", "model_asked", "model_answered", "routed_via", "tokens", "brief",
                       "brief_bytes", "masked", "maps_deleted", "out", "out_bytes", "error_class", "error"):
                 print(f"{k}: {r.get(k)}")
             print(f"unrestored: {len(r.get('unrestored') or [])}")
@@ -767,7 +804,11 @@ def _stub(behaviour: dict):
             n = int(self.headers.get("Content-Length") or 0)
             body = self.rfile.read(n) if n else b""
             behaviour.setdefault("bodies", []).append(body)
+            behaviour.setdefault("headers", []).append(dict(self.headers.items()))
             kind = behaviour["kind"]
+            if kind == "slow":
+                time.sleep(behaviour["sleep"])
+                kind = "ok"
             if kind == "redirect":
                 self.send_response(behaviour["code"])
                 self.send_header("Location", behaviour["location"])
@@ -795,8 +836,10 @@ def _stub(behaviour: dict):
             raw = b"not json at all" if kind == "bad_json" else json.dumps(bodies[kind]).encode()
             self.send_response(200)
             self.send_header("Content-Length", str(len(raw)))
+            self.send_header("X-Routed-Via", "prov/model%20one")
             self.end_headers()
-            self.wfile.write(raw)
+            with contextlib.suppress(OSError):
+                self.wfile.write(raw)
 
         do_GET = _go
         do_POST = _go
@@ -1057,6 +1100,24 @@ def selftest() -> int:
                   "--job", " Code-Draft ") == 0
         assert read_ledger(project)[-1]["job"] == "code-draft"
         assert gw("scores") == 0 and gw("scores", "--job", "code-draft") == 0 and gw("pick", "--job", "x") == 0
+        # P77: the router cache is asked for on chat requests, the answering provider is kept
+        assert {k.lower(): v for k, v in front_behaviour["headers"][-1].items()}.get("x-freellm-cache") == "on"
+        assert read_ledger(project)[-1]["routed_via"] == "prov/model one"
+        # P77: a timeout is class "timeout", and ask retries it once on the same model with a longer limit
+        front_behaviour.update(kind="slow", sleep=1.0)
+        assert gw("launch", "--base-url", base, "--brief", str(brief), "--out", str(project / "slow1.txt"),
+                  "--timeout", "0.3") == 1
+        assert read_ledger(project)[-1]["error_class"] == "timeout"
+        time.sleep(1.0)
+        n0 = len(read_ledger(project))
+        assert gw("ask", "--base-url", base, "--job", "slowjob", "--text", "Summarise this public README.",
+                  "--timeout", "0.3") == 0
+        new = read_ledger(project)[n0:]
+        assert [r.get("error_class") or r.get("status") for r in new] == ["timeout", "done"], new
+        assert new[0]["model_asked"] == new[1]["model_asked"] == "auto"
+        assert "one more try on auto with 300 s" in buf.getvalue()
+        front_behaviour.update(kind="ok")
+        time.sleep(1.0)
 
         # scores and pick on hand-made ledgers (no network)
         def L(i, job, model, tokens=1, status="done"):
@@ -1094,6 +1155,13 @@ def selftest() -> int:
         assert pick_model(nine, "plan") == "auto"
         # exploring with an under-reviewed model seen under another job -> that model
         assert pick_model(nine + [L(50, "q", "z")], "plan") == "z"
+        # P77: smoothed rate: 2 of 2 (0.75) beats 6 of 16 (0.39), which the old 3-review floor kept out
+        few = [L(60 + i, "code", "n", 10) for i in range(16)] + [R(60 + i, "pass" if i < 6 else "fail") for i in range(16)]
+        few += [L(80, "code", "s", 10), L(81, "code", "s", 10), R(80), R(81)]
+        assert len([r for r in few if r.get("status")]) % EXPLORE_EVERY != EXPLORE_EVERY - 1
+        assert pick_model(few, "code") == "s"
+        assert smoothed_rate(0, 0) == 0.5 and is_timeout(TimeoutError()) and \
+            not is_timeout(urllib.error.URLError(ConnectionRefusedError()))
 
         for s in servers:
             s.shutdown()
