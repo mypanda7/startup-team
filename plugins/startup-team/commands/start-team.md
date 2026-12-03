@@ -141,9 +141,9 @@ dismissed state, so the step waits for the click (or a typed reply).
 11. Code graph (automatic). Every project in this setup gets graphify, with no question (owner,
     2026-12-03). A failure anywhere in this step never fails the setup; report it in one line and go
     on. Skip it only when `.handoff/graph-setup-declined` exists (an earlier "Not now"). When
-    `.claude/skills/graphify/` and `graphify-out/graph.json` already exist, only rebuild the graph
-    as in 11.4 and report it in one line. A leftover `.handoff/graph-setup-pending` means: resume at
-    11.1 (P89).
+    `.claude/skills/graphify/` and `graphify-out/graph.json` already exist and no
+    `.handoff/graph-setup-pending` is left, only pick G (11.1), rebuild (11.4) and report in one line.
+    A leftover `.handoff/graph-setup-pending` means: run the whole step from 11.1 (P89).
     1. Pick the command G: `graphify` when the bare name resolves in a fresh shell
        (`cmd /c where graphify` on Windows, `sh -lc "command -v graphify"` elsewhere); else
        `python -m graphify` when `python -m graphify --help` exits 0. Neither: install it,

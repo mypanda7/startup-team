@@ -51,7 +51,7 @@ A companion already installed from its author's own marketplace works just as we
 by the plugin's name, not by where it was installed from.
 
 Optional tool (not a plugin): graphify (PyPI package `graphifyy`, github.com/Graphify-Labs/graphify)
-builds the code graph the setup offers; see `team-workflow`, "Code graph".
+builds the code graph the setup makes automatically; see `team-workflow`, "Code graph".
 
 ## Roster
 
