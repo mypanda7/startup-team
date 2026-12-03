@@ -999,7 +999,22 @@ def audit_brief_problems(r: Path, names: list) -> list:
             reds = re.findall(r"(?m)^RED WITHOUT FIX[^:\n]*:(.*)$", text)
             if not any(QUOTED.search(v) or re.search(r"not applicable\s*:\s*" + REAL_REASON, v, re.I) for v in reds):
                 out.append(f"{p} has no RED WITHOUT FIX quote of its test failing without the fix (audit brief {n})")
+            out += [f"{p} names {d}, a design brief, proposal or plan git does not track; stage it (audit brief {n})"
+                    for d in named_design_files(folder, text) if not tracked(r, d)]
     return out
+
+
+DESIGN_FILE = re.compile(r"[\w./-]*(?:-brief|-proposal|-plan)\.md|[\w./-]*\bplan-[\w.-]*\w\.md")
+
+
+def named_design_files(folder: str, text: str) -> list:
+    """L0007 (owner, 2026-12-03): design briefs, proposals and plans a result names; a bare name is in its folder."""
+    names = {m.removeprefix("./") for m in DESIGN_FILE.findall(text)}
+    return sorted(n if "/" in n else folder + n for n in names if not n.rsplit("/", 1)[-1].startswith("brief-audit-"))
+
+
+def tracked(r: Path, p: str) -> bool:
+    return not subprocess.run(["git", "-C", str(r), "ls-files", "--error-unmatch", p], capture_output=True).returncode
 
 
 # A full git commit id (40 lowercase hex) on a line that talks about git is not a secret.
@@ -1260,6 +1275,24 @@ def rec_git_selftest() -> None:
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         got = [x for x in commit_problems(r) if "audit brief" in x]
         assert not got, got
+        # L0007 (owner, 2026-12-03): a design brief, proposal or plan a result names is tracked.
+        (t / "result-P9.md").write_text("MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: not applicable: rule text only\n"
+                                        "From design/x-brief.md, ./design/x-proposal.md and plan-x.md.\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        got = [x for x in commit_problems(r) if "git does not track" in x]
+        for want in ("names design/x-brief.md", "names design/x-proposal.md", "plan-x.md, a design brief"):
+            assert any(want in x for x in got), (want, got)
+        assert len(got) == 3, got
+        (r / "design").mkdir()
+        for f in (r / "design" / "x-brief.md", r / "design" / "x-proposal.md", t / "plan-x.md"):
+            f.write_text("x\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff", "design"], check=True)
+        assert not [x for x in commit_problems(r) if "audit brief" in x], "tracked design files pass"
+        subprocess.run(git + ["rm", "-r", "-q", "--cached", "design"], check=True)
+        (r / "design" / "x-brief.md").unlink()
+        (r / "design" / "x-proposal.md").unlink()
+        (r / "design").rmdir()
+        (t / "plan-x.md").unlink()
         (t / "result-P9.md").write_text("MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: not applicable: none\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert any("result-P9.md has no RED WITHOUT FIX quote" in x for x in commit_problems(r)), "empty reason refused"

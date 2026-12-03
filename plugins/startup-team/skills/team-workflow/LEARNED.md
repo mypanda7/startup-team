@@ -10,3 +10,4 @@ agent (and the `all` lines) into that agent's brief.
 Format: `- YYYY-MM-DD [agent | all]: <the rule>`
 - 2026-12-03 [tech-lead]: Before an audit is sent, the records check rejects a build result file that is untracked, lacks a GATEWAY or MODEL line, or lacks a quote of its test failing without the fix.
 - 2026-12-03 [executor]: A build piece that adds new copy or legal wording cites the owner's approving answer in its result file before it commits.
+- 2026-12-03 [all]: The records check before an audit also rejects a design brief, proposal or plan that a result file names but git does not track.
