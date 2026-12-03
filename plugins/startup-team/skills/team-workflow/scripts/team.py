@@ -987,7 +987,12 @@ def audit_brief_problems(r: Path, names: list) -> list:
         if not m:
             continue
         folder, piece = m.groups()
-        covered = set(re.findall(r"result-[\w.-]+\.md", staged_text(r, n)))
+        brief = staged_text(r, n)
+        # P84 (owner, 2026-12-03): a shortened result file name (result-ROW185/186/187, result-X.md, -186) is refused
+        short = [t for t in re.findall(r"\bresult-[\w./-]*\d[\w./-]*", brief) if not re.fullmatch(r"result-[\w.-]+\.md", t.rstrip("."))]
+        short += [t.rstrip(".") for t in re.findall(r"result-[\w.-]+\.md(?:,\s*-[\w.]+)+", brief)]
+        out += [f"audit brief {n} shortens a result file name ({t}); write each one in full" for t in short]
+        covered = set(re.findall(r"result-[\w.-]+\.md", brief))
         if (r / folder / f"result-{piece}.md").exists():
             covered.add(f"result-{piece}.md")
         for p in sorted(folder + c for c in covered):
@@ -1269,6 +1274,15 @@ def rec_git_selftest() -> None:
         for want in ("result-P9.md, which is untracked or missing", "result-P1.md has no GATEWAY line",
                      "result-P1.md has no MODEL line", "result-P1.md has no RED WITHOUT FIX quote"):
             assert any(want in x for x in got), (want, got)
+        assert not any("shortens" in x for x in got), got
+        # P84 (owner, 2026-12-03): shortened result file names in an audit brief are refused
+        (t / "brief-audit-P1.md").write_text("Audit result-P1/2/3 and result-P1.md, -2, -3. Also result-P9.md.\n",
+                                             encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        got = [x for x in commit_problems(r) if "shortens" in x]
+        assert len(got) == 2 and {x.split("(")[1].split(")")[0] for x in got} == {"result-P1/2/3", "result-P1.md, -2, -3"}, got
+        (t / "brief-audit-P1.md").write_text("Audit P1; also result-P9.md.\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         (t / "result-P1.md").write_text(keep + 'MODEL: x\nGATEWAY: none: failed twice\nRED WITHOUT FIX: "assert 1 == 2" failed\n',
                                         encoding="utf-8")
         (t / "result-P9.md").write_text("MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: not applicable: rule text only\n", encoding="utf-8")
