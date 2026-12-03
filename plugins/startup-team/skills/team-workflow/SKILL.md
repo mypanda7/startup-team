@@ -69,7 +69,7 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    Never a dead stop: each session asks the owner whether to proceed with the next step once it is
    done with its task (owner, 2026-12-03); it names that step in its `wrap_up` question (a top-level
    session: its question dialog) with "Yes, proceed" as the first button, and on yes starts it at once
-   (P90). That question is an open owner question, so a clear at close waits for its answer; a next
+   (P90). That question is an open owner question, so the clear at close is skipped while it is open; a next
    step that belongs to another role starts by sending it to that role's session (P90).
 4. **Design.** Any UI change (in the Designer sub session when the project has one, see Sessions): `designer` PROPOSE, its questions to the owner, the proposal, the
    owner's 1, then `designer` BRIEF. Nothing is built before the 1.
