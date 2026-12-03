@@ -718,7 +718,28 @@ def commit_problems(r: Path) -> list:
                         for c in top_clauses(line[1:]) if HERE_PART.search(c) and not HERE_REASON.search(c)]
     out += record_problems(r, [n for n in names if n])
     out += audit_brief_problems(r, [n for n in names if n])
+    out += browser_check_problems(r, [n for n in names if n])
     return sorted(set(out))
+
+
+def browser_check_problems(r: Path, names: list) -> list:
+    """A records commit is refused when a QA record in it cites the turn folder's browser-check file and that file
+    has uncommitted changes the commit leaves out (owner, 2026-12-03); a cited file name containing "browser" is the
+    browser-check file (P91)."""
+    git, out = ["git", "-C", str(r)], []
+    for n in names:
+        m = re.match(r"(\.handoff/.+/)qa-[^/]+\.md$", n)
+        if not m:
+            continue
+        for cited in sorted(set(re.findall(r"\b([\w.-]*browser[\w.-]*\.md)\b", staged_text(r, n), re.I))):
+            f = m.group(1) + cited
+            if not (r / f).is_file():
+                continue
+            tracked = subprocess.run(git + ["ls-files", "--error-unmatch", "--", f], capture_output=True).returncode == 0
+            unstaged = subprocess.run(git + ["diff", "--quiet", "--", f], capture_output=True).returncode != 0
+            if not tracked or unstaged:
+                out.append(f"{n} cites {f}, which has uncommitted changes left out of this commit; stage it too")
+    return out
 
 
 LEDGER_ID = re.compile(r"\b\d{8}-\d{6}-[0-9a-f]{4}\b")
@@ -1240,6 +1261,18 @@ def rec_git_selftest() -> None:
         (t / "qa-P1.md").write_text(f"QA: FAIL B1\n## RE-TEST {sha}\nRE-TEST {sha}: PASS\n", encoding="utf-8")
         subprocess.run(git + ["add", "-f", ".handoff"], check=True)
         assert not any("RE-TEST" in x for x in commit_problems(r))
+        # P91: a QA record citing an uncommitted browser-check file is refused until that file is staged too
+        (t / "qa-P1.md").write_text(f"QA: FAIL B1\nSee browser-pass.md lines 3-9.\nRE-TEST {sha}: PASS\n", encoding="utf-8")
+        (t / "browser-pass.md").write_text("line\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-f", ".handoff/t1/qa-P1.md"], check=True)
+        bp = "qa-P1.md cites .handoff/t1/browser-pass.md, which has uncommitted changes"
+        assert any(bp in x for x in commit_problems(r)), "untracked browser-check file"
+        subprocess.run(git + ["add", "-f", ".handoff/t1/browser-pass.md"], check=True)
+        assert not any(bp in x for x in commit_problems(r)), "staged browser-check file passes"
+        (t / "browser-pass.md").write_text("line\nmore\n", encoding="utf-8")
+        assert any(bp in x for x in commit_problems(r)), "unstaged edits to the browser-check file"
+        subprocess.run(git + ["add", "-f", ".handoff/t1/browser-pass.md"], check=True)
+        assert not any("browser" in x for x in commit_problems(r))
         # Audit W T1: FILES is checked against every commit on the COMMIT line together.
         (r / "x" / "c.py").write_text("c\n", encoding="utf-8")
         subprocess.run(git + ["add", "x/c.py"], check=True)
