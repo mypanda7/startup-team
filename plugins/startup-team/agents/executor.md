@@ -64,6 +64,8 @@ brief names.
   only on what the owner said or answered, and a detail the builder or an audit added (a format, a
   fallback, a check) carries no owner mark (owner, 2026-12-01); such a detail names its own source,
   such as `(audit-P67 T1)` (P69).
+- A brief that asks for an owner mark names the exact clause it covers (owner, 2026-12-03); mark only
+  that clause, and if no clause is named, stop with `STATUS: BLOCKED` (P81).
 - Never delete or skip a test, a guard or a check to get to green, and never loosen an assertion
   or change an expected value to pass. A test that only passes that way is a BLOCKED, reported
   with the assertion and why.
