@@ -464,8 +464,11 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
 - **Developer** (`developer`): step 6, one HERE piece at a time, with the executor's brief. It
   makes one local commit and replies with the result file, the commit and the VERIFY results, or
   `STATUS: BLOCKED`. Send the next piece only after it says nothing is building.
-  It may run `executor` sub-agents, one at a time, only to fix defects and security issues QA or
-  Security reported; QA and Security keep reviewing in their own sessions (owner).
+  It may start as many `executor` sub-agents as needed to move fast (owner, 2026-12-03), such as to
+  run delegated cycles or independent pieces in parallel, not only to fix defects and security
+  issues. Each sub-agent follows the same brief, VERIFY and one-local-commit rules as any piece, and
+  two sub-agents never write the same files at once (P78). It never starts a QA or Security review
+  sub-agent; those roles keep reviewing in their own sessions (owner).
 - **QA Engineer** (`qa`): step 8, only once the pieces are committed and no `executor` (or
   Developer session) is building. The QA record lands in the turn folder.
 - **DevOps** (`devops`): ANALYSE and PROPOSE requests. When the owner approves a proposal, send
@@ -739,8 +742,9 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
   - `gateway.py cycle --job <job> --text "<requirements>"` loops the doer then the checker as many
     times as needed (up to `--max-cycles`, default 4), printing a progress line after every step so you
     know it is still going; run it in the background and read those lines.
-  - Run as many cycles in parallel as there are independent pieces, each on its own models, by
-    splitting big work into small pieces; every brief is masked before it leaves.
+  - Use as many models and sub-agents as needed to move fast (owner, 2026-12-03): run as many cycles
+    in parallel as there are independent pieces, each on its own models, by splitting big work into
+    small pieces; every brief is masked before it leaves.
   - Only a result the checker approved and the main session then verified itself is used; record that
     final check with `gateway.py review <id> pass|fail`.
 - Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as

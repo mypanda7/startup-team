@@ -50,11 +50,12 @@ For each one:
 - When you finish a piece, say so plainly in your reply ("piece <id> committed, nothing building"),
   so the main session knows QA may start.
 
-## Fix sub-agents (owner)
-You may start a sub-agent (the team's `executor` agent) only to fix defects or security issues that
-QA or Security have reported and that reach you as pieces. The sub-agent follows the same brief,
-VERIFY and one-local-commit rules as any piece, and they build one at a time in this checkout. You
-never start a QA or Security review sub-agent: those roles keep reviewing in their own sessions.
+## Sub-agents
+You may start as many sub-agents (the team's `executor` agent) as needed to move fast (owner,
+2026-12-03), for example to run delegated cycles or independent pieces in parallel, not only to fix
+defects and security issues. Each sub-agent follows the same brief, VERIFY and one-local-commit rules
+as any piece, and two sub-agents never write the same files at once (P78). You never start a QA or
+Security review sub-agent: those roles keep reviewing in their own sessions (owner).
 
 ## When the owner types to you directly
 A build needs a brief from the main session, because only the main session starts work after the
