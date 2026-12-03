@@ -9,9 +9,10 @@
   gateway.py log <id>
   gateway.py mask --brief <file> --out <file> [--terms <file>]      (sends nothing)
   gateway.py unmask --map <task id | file> --in <file> --out <file>  (sends nothing)
-  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>[,<m>...], the first judges; the rest: the best-scoring other models, else auto routes]
-                   [--max-cycles n, default 0: no cap]   (doer + three judges, a progress line per step; exit 0 all
-                   three approved, 1 failed, 2 refused, 3 not approved within --max-cycles: P78, P83)
+  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>[,<m>...], the first judges; the rest: the best-scoring other models with 3+ reviews,
+                   else auto routes]  [--max-cycles n, default 0: no cap]   (doer + judge 1, then judge 2, judge 3
+                   on a split; a progress line per step; exit 0 approved, 1 failed, 2 refused, 3 not approved
+                   within --max-cycles: P78, P86)
   gateway.py selftest
 
 Common options (or environment), accepted before or after the command:
@@ -634,7 +635,7 @@ def _ask_quiet(a, text: str, job: str, model, name: str):
     return rc, (done[-1] if done else {})
 
 
-def pick_checker(rows: list, doer_model: str, want_all: bool = False):
+def pick_checker(rows: list, doer_model: str, want_all: bool = False, min_reviews: int = 1):
     """P78 audit T1: the best-scoring requestable model other than the doer's, else auto:smart (which, like a
     failed named model's fallback in ask, may route to the doer's model). A failed launch counts as a failed
     review, and a model with no passed review is never picked (P82)."""
@@ -644,21 +645,23 @@ def pick_checker(rows: list, doer_model: str, want_all: bool = False):
         m = r.get("model_asked")
         if r.get("kind") != "review" and r.get("status") in ("done", "failed") and isinstance(m, str) and m \
                 and not m.startswith("auto") and m.split("/")[-1] != doer_model.split("/")[-1]:
-            c = cand.setdefault(m, [0, 0])
+            c = cand.setdefault(m, [0, 0, 0])
             if r.get("status") == "failed":
                 c[0] += 1
             elif reviews.get(r.get("id")) in ("pass", "fail"):
                 c[0] += 1
                 c[1] += reviews[r["id"]] == "pass"
-    valid = {m: c for m, c in cand.items() if c[1]}
+                c[2] += 1
+    valid = {m: c for m, c in cand.items() if c[1] and c[2] >= min_reviews}
     ranked = sorted(valid, key=lambda m: (-smoothed_rate(valid[m][1], valid[m][0]), -valid[m][0], m))
     return ranked if want_all else (ranked[0] if ranked else "auto:smart")
 
 
 def pick_judges(rows: list, doer_model: str, given: list = ()) -> list:
-    """P83: three judges: the given models, then the best-scoring other models, padded with auto routes."""
+    """P83: three judges: the given models, then the best-scoring other models, padded with auto routes. P85: a
+    picked judge has 3 or more reviewed answers (owner, 2026-12-03); failed launches don't count toward the 3 (P85)."""
     judges = list(dict.fromkeys(given))
-    for m in pick_checker(rows, doer_model, want_all=True) + ["auto:smart", "auto:fast", "auto"]:
+    for m in pick_checker(rows, doer_model, want_all=True, min_reviews=3) + ["auto:smart", "auto:fast", "auto"]:
         if len(judges) < 3 and m not in judges:
             judges.append(m)
     return judges[:3]
@@ -667,9 +670,11 @@ def pick_judges(rows: list, doer_model: str, given: list = ()) -> list:
 def cmd_cycle(a) -> int:
     """P78: a doer carries out the requirements and a checker checks the output, cycling as needed with a progress
     update each time (owner, 2026-12-03); the numbered fixes and the --max-cycles stop are builder detail (P78).
-    P83: three FreeLLM judges check each answer, give the doer their feedback, and the cycle returns only when all
-    three accept it (owner, 2026-12-03); judge picks, the merged fixes, the opt-in --max-cycles cap and the stop
-    without an answer on a failed launch are builder detail (P83)."""
+    P86: one executor and judge 1 cycle until judge 1 is satisfied; judge 2 then checks the output and goes back to
+    the executor as many cycles as needed; once judges 1 and 2 agree the cycle ends, and if they can't agree judge 3
+    is called in (owner, 2026-12-03). Judge 1 rechecking judge 2's answer, judge 3 cycling with the executor and
+    having the final say, the opt-in --max-cycles cap and the stop with no answer on a failed launch are builder
+    detail (P86)."""
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     project = Path(a.project)
@@ -683,58 +688,91 @@ def cmd_cycle(a) -> int:
     if not reqs or not reqs.strip():
         print("refused: give --text or --brief")
         return 2
-    base, total = a.name or job_type(a.job), max(0, a.max_cycles)  # P83: 0 or less = no cap
-    answer = fixes = ""
-    doer_id = out_path = None
+    base, total = a.name or job_type(a.job), max(0, a.max_cycles)  # 0 or less = no cap
     given = [m.strip() for m in a.checker_model.split(",") if m.strip()]
-    i = 0
-    while not total or i < total:
-        i += 1
-        step = f"cycle {i}" + (f"/{total}" if total else "")
-        prompt = reqs if i == 1 else (reqs + "\n\nYour previous answer:\n" + answer + "\n\nJudges found these "
-                                      "problems. Fix every one and return the full corrected answer only:\n" + fixes)
-        rc, row = _ask_quiet(a, prompt, a.job, a.model, f"{base}-do{i}")
+    st = {"answer": "", "fixes": "", "id": None, "out": None, "i": 0, "judges": None}
+
+    def step() -> str:
+        return f"cycle {st['i']}" + (f"/{total}" if total else "")
+
+    def do() -> int:
+        if total and st["i"] >= total:
+            return 3
+        st["i"] += 1
+        prompt = reqs if st["i"] == 1 else (reqs + "\n\nYour previous answer:\n" + st["answer"] + "\n\nA judge found "
+                                            "these problems. Fix every one and return the full corrected answer "
+                                            "only:\n" + st["fixes"])
+        rc, row = _ask_quiet(a, prompt, a.job, a.model, f"{base}-do{st['i']}")
         if rc != 0:
-            print(f"{step}: doer {'refused' if rc == 2 else 'failed'}; stopping", flush=True)
+            print(f"{step()}: doer {'refused' if rc == 2 else 'failed'}; stopping", flush=True)
             return rc
-        doer_id, out_path = row.get("id"), Path(row.get("out") or "")
-        out_path = out_path if out_path.is_absolute() else project / out_path
-        answer = out_path.read_text(encoding="utf-8")
-        check = ("Judge a delegated answer against its requirements, for correctness and quality.\n\nRequirements:\n" +
-                 reqs + "\n\nAnswer to judge:\n" + answer + "\n\nReply with the first line exactly APPROVED if the "
-                 "answer meets every requirement, has no errors and is good quality. Otherwise reply with the first "
-                 "line FIXES, then a numbered list of each concrete problem and how to fix it. Nothing else.")
-        doer = row.get("model_asked") or ""
-        doer = row.get("model_answered") or doer if doer.startswith("auto") else doer  # auto: the model that answered
-        judges = pick_judges(read_ledger(project), doer, given)
-        print(f"{step}: doer {doer_id} answered ({row.get('model_answered')}); judges: {', '.join(judges)}", flush=True)
-        found = []
-        for j, judge in enumerate(judges, 1):
-            rc, row = _ask_quiet(a, check, "check", judge, f"{base}-judge{j}-{i}")
-            if rc != 0:
-                print(f"{step}: judge {j} {'refused' if rc == 2 else 'failed'}; answer {doer_id} is unchecked",
-                      flush=True)
+        out = Path(row.get("out") or "")
+        out = out if out.is_absolute() else project / out
+        st.update(id=row.get("id"), out=out, answer=out.read_text(encoding="utf-8"))
+        if st["judges"] is None:
+            doer = row.get("model_asked") or ""
+            doer = row.get("model_answered") or doer if doer.startswith("auto") else doer  # auto: who answered
+            st["judges"] = pick_judges(read_ledger(project), doer, given)
+            print(f"judges: {', '.join(st['judges'])}", flush=True)
+        print(f"{step()}: doer {st['id']} answered ({row.get('model_answered')})", flush=True)
+        return 0
+
+    def judge(j: int):
+        check = ("Judge a delegated answer against its requirements, for correctness and quality.\n\nRequirements:\n"
+                 + reqs + "\n\nAnswer to judge:\n" + st["answer"] + "\n\nReply with the first line exactly APPROVED "
+                 "if the answer meets every requirement, has no errors and is good quality. Otherwise reply with the "
+                 "first line FIXES, then a numbered list of each concrete problem and how to fix it. Nothing else.")
+        rc, row = _ask_quiet(a, check, "check", st["judges"][j - 1], f"{base}-judge{j}-{st['i']}")
+        if rc != 0:
+            print(f"{step()}: judge {j} {'refused' if rc == 2 else 'failed'}; answer {st['id']} is unchecked",
+                  flush=True)
+            return rc, False
+        c_out = Path(row.get("out") or "")
+        lines = [x for x in (c_out if c_out.is_absolute() else project / c_out).read_text(encoding="utf-8")
+                 .splitlines() if x.strip()]
+        # reasoning models think aloud first, so the verdict is the last APPROVED or FIXES line
+        at = [k for k, x in enumerate(lines) if x.strip(" *#`_").upper().startswith(("APPROVED", "FIXES"))]
+        if not at:  # no verdict: scored as a failed review so pick_judges drops this judge
+            append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line")
+            st["fixes"] = "no verdict given; recheck every requirement"
+        elif lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
+            print(f"{step()}: judge {j} approved", flush=True)
+            return 0, True
+        else:
+            st["fixes"] = "\n".join(lines[at[-1] + 1:]).strip() or "the judge gave no reason"
+        n = max(1, sum(1 for x in st["fixes"].splitlines() if re.match(r"\s*\d+[.)]", x)))
+        print(f"{step()}: judge {j} asked for {n} fix(es)", flush=True)
+        append_review(project, st["id"], "fail", f"cycle judge {j}: " + st["fixes"][:150])
+        return 0, False
+
+    def until_ok(j: int) -> int:
+        while True:
+            rc, ok = judge(j)
+            if rc or ok:
                 return rc
-            c_out = Path(row.get("out") or "")
-            lines = [x for x in (c_out if c_out.is_absolute() else project / c_out).read_text(encoding="utf-8")
-                     .splitlines() if x.strip()]
-            # reasoning models think aloud first, so the verdict is the last APPROVED or FIXES line
-            at = [k for k, x in enumerate(lines) if x.strip(" *#`_").upper().startswith(("APPROVED", "FIXES"))]
-            if not at:  # no verdict: scored as a failed review so pick_judges drops this judge
-                append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line")
-                found.append((j, "no verdict given; recheck every requirement"))
-            elif not lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
-                found.append((j, "\n".join(lines[at[-1] + 1:]).strip() or "the judge gave no reason"))
-        if not found:
-            print(f"approved by all {len(judges)} judges after {i} cycle(s): {out_path} (doer {doer_id}); verify it, "
-                  f"then: gateway.py review {doer_id} pass|fail", flush=True)
-            return 0
-        fixes = "\n\n".join(f"Judge {j}:\n{f}" for j, f in found)
-        append_review(project, doer_id, "fail", "cycle judges: " + fixes[:150])
-        n = sum(max(1, sum(1 for x in f.splitlines() if re.match(r"\s*\d+[.)]", x))) for _, f in found)
-        print(f"{step}: {len(found)} of {len(judges)} judges asked for {n} fix(es)", flush=True)
-    print(f"not approved after {total} cycle(s); last answer {out_path} (doer {doer_id})", flush=True)
-    return 3
+            rc = do()
+            if rc:
+                return rc
+
+    def run() -> int:
+        rc = do() or until_ok(1)
+        first = st["id"]
+        rc = rc or until_ok(2)
+        if rc or st["id"] == first:  # judge 2 approved judge 1's answer as it was: they agree
+            return rc
+        rc, ok = judge(1)
+        if rc or ok:
+            return rc
+        print(f"{step()}: judges 1 and 2 disagree; judge 3 decides", flush=True)
+        return until_ok(3)
+
+    rc = run()
+    if rc == 0:
+        print(f"approved after {st['i']} cycle(s): {st['out']} (doer {st['id']}); verify it, then: "
+              f"gateway.py review {st['id']} pass|fail", flush=True)
+    elif rc == 3:
+        print(f"not approved after {total} cycle(s); last answer {st['out']} (doer {st['id']})", flush=True)
+    return rc
 
 
 def cmd_list(a) -> int:
@@ -864,7 +902,7 @@ def main(argv=None) -> int:
     ak.add_argument("--model", default="")
     ak.add_argument("--max-brief-kb", type=float, default=200)
     ak.add_argument("--keep-maps-days", type=float, default=7)
-    cy = sub.add_parser("cycle", help="doer + three judges, cycling until all three approve (P78, P83)")
+    cy = sub.add_parser("cycle", help="doer + judge 1, then judge 2, judge 3 on a split (P78, P86)")
     cy.add_argument("--job", required=True)
     cy.add_argument("--text", default="")
     cy.add_argument("--brief", default="")
@@ -1292,23 +1330,28 @@ def selftest() -> int:
         assert pick_model(nine, "plan") == "auto"
         # exploring with an under-reviewed model seen under another job -> that model
         assert pick_model(nine + [L(50, "q", "z")], "plan") == "z"
-        # P78, P83: cycle: doer, judge 1 FIXES (2 and 3 approve), doer again with the fixes, all three APPROVED
-        front_behaviour.update(kind="seq", answers=["draft one", "FIXES\n1. add the word blue", "APPROVED", "APPROVED",
-                                                    "draft two blue", "**APPROVED**", "APPROVED", "APPROVED"])
+        # P86: doer + judge 1 (FIXES, then APPROVED), judge 2 approves as is -> done
+        front_behaviour.update(kind="seq", answers=["draft one", "FIXES\n1. add the word blue", "draft two blue",
+                                                    "**APPROVED**", "APPROVED"])
         mark = len(front_behaviour["bodies"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a short public line.") == 0
         sent = [json.loads(b.decode("utf-8"))["messages"][0]["content"] for b in front_behaviour["bodies"][mark:]]
-        assert len(sent) == 8 and "Judge 1:\n1. add the word blue" in sent[4] and "draft one" in sent[4], sent
-        assert all("Answer to judge:\ndraft two blue" in x for x in sent[5:])
+        assert len(sent) == 5 and "add the word blue" in sent[2] and "draft one" in sent[2], sent
+        assert "Answer to judge:\ndraft two blue" in sent[3] and "Answer to judge:\ndraft two blue" in sent[4]
         got = buf.getvalue()
-        assert "cycle 1: 1 of 3 judges asked for 1 fix(es)" in got and "approved by all 3 judges after 2 cycle(s)" in got
+        assert "cycle 1: judge 1 asked for 1 fix(es)" in got and "approved after 2 cycle(s)" in got
         assert any(r.get("kind") == "review" and "add the word blue" in r.get("note", "") for r in read_ledger(project))
-        front_behaviour.update(kind="seq", answers=["only draft", "We think first.\nAPPROVED", "FIXES\n1. wrong", "musing only"])
-        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
-        assert "cycle 1/1: 2 of 3 judges asked for 2 fix(es)" in buf.getvalue()  # verdict last; judge 3 none
+        # P86: judge 2 sends it back (verdict last), judge 1 gives no verdict on the new answer -> judge 3 decides
+        front_behaviour.update(kind="seq", answers=["d1", "APPROVED", "We think.\nFIXES\n1. wrong", "d2", "APPROVED",
+                                                    "musing only", "APPROVED"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 0
+        got = buf.getvalue()
+        assert "cycle 2: judges 1 and 2 disagree; judge 3 decides" in got and "cycle 2: judge 3 approved" in got
         assert any(r.get("kind") == "review" and "no APPROVED or FIXES" in r.get("note", "") for r in read_ledger(project))
+        front_behaviour.update(kind="seq", answers=["only draft", "FIXES\n1. wrong"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
         assert "not approved after 1 cycle(s)" in buf.getvalue()
-        front_behaviour.update(kind="seq", answers=["d", "APPROVED", "APPROVED", "APPROVED"])  # P83: -1 = no cap
+        front_behaviour.update(kind="seq", answers=["d", "APPROVED", "APPROVED"])  # -1 = no cap
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "-1") == 0
         assert gw("cycle", "--base-url", base, "--job", "cyc") == 2
         # P78 audit T1: pick_checker skips the doer's model; best-scoring other model, else auto:smart
@@ -1325,8 +1368,12 @@ def selftest() -> int:
         assert pick_checker(lr + flaky, "m2") == "d" and pick_checker(lr + flaky[:4], "m2") == "m3"
         assert pick_checker(flaky[4:], "d") == "auto:smart"  # only failed launches: never picked
         # P83: three distinct judges, given ones first, padded with auto routes
-        assert pick_judges(lr, "m2") == ["d", "auto:smart", "auto:fast"] and pick_judges([], "d") == ["auto:smart", "auto:fast", "auto"]
-        assert pick_judges(lr, "d", ["x", "x"]) == ["x", "m2", "auto:smart"]
+        assert pick_judges(lr, "m2") == ["auto:smart", "auto:fast", "auto"] == pick_judges([], "d")
+        assert pick_judges(lr, "d", ["x", "x"]) == ["x", "auto:smart", "auto:fast"]
+        # P85: a judge needs 3+ reviewed answers; m3's failed launches don't count toward them
+        seasoned = [{"id": f"s{i}", "status": "done", "model_asked": "m4"} for i in (1, 2, 3)] + \
+            [{"kind": "review", "id": f"s{i}", "verdict": v} for i, v in ((1, "pass"), (2, "pass"), (3, "fail"))]
+        assert pick_judges(lr + flaky + seasoned, "m2") == ["m4", "auto:smart", "auto:fast"]
         front_behaviour.update(kind="ok")
         # P77: smoothed rate: 2 of 2 (0.75) beats 6 of 16 (0.39), which the old 3-review floor kept out
         few = [L(60 + i, "code", "n", 10) for i in range(16)] + [R(60 + i, "pass" if i < 6 else "fail") for i in range(16)]
