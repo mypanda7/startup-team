@@ -732,9 +732,9 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     `MODEL: <model> (<Name> session)` line (else the turn folder stands in), and a slip with no launch
     id is dated by its record's first commit.
 - Delegate as much work as possible, as two tasks per job (owner, 2026-12-03, P78):
-  - Every delegated job runs as two tasks: a doer that carries out the requirements, and a checker, a
-    different and stronger model that checks the doer's output against the requirements and sends
-    numbered fixes back.
+  - Every delegated job runs as two tasks: a doer that carries out the requirements, and a checker,
+    a different model (by default the best-scoring model in the ledger other than the doer's own, or
+    the model `--checker-model` names) that reviews the output and returns numbered fixes.
   - `gateway.py cycle --job <job> --text "<requirements>"` loops the doer then the checker as many
     times as needed (up to `--max-cycles`, default 4), printing a progress line after every step so you
     know it is still going; run it in the background and read those lines.

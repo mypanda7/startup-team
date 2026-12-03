@@ -9,7 +9,7 @@
   gateway.py log <id>
   gateway.py mask --brief <file> --out <file> [--terms <file>]      (sends nothing)
   gateway.py unmask --map <task id | file> --in <file> --out <file>  (sends nothing)
-  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>]
+  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>, default: the best-scoring other model]
                    [--max-cycles n]   (doer + checker loop, a progress line per step; exit 0 approved,
                    1 failed, 2 refused, 3 not approved: P78)
   gateway.py selftest
@@ -634,6 +634,21 @@ def _ask_quiet(a, text: str, job: str, model, name: str):
     return rc, (done[-1] if done else {})
 
 
+def pick_checker(rows: list, doer_model: str) -> str:
+    """P78 audit T1: the checker is a different model: the best-scoring requestable model other than the doer's."""
+    reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
+    cand = {}
+    for r in rows:
+        m = r.get("model_asked")
+        if r.get("kind") != "review" and r.get("status") == "done" and isinstance(m, str) and m                 and not m.startswith("auto") and m.split("/")[-1] != doer_model.split("/")[-1]:
+            c = cand.setdefault(m, [0, 0])
+            if reviews.get(r.get("id")) in ("pass", "fail"):
+                c[0] += 1
+                c[1] += reviews[r["id"]] == "pass"
+    valid = {m: c for m, c in cand.items() if c[0]}
+    return min(valid, key=lambda m: (-smoothed_rate(valid[m][1], valid[m][0]), -valid[m][0], m)) if valid else "auto:smart"
+
+
 def cmd_cycle(a) -> int:
     """P78: a doer carries out the requirements and a checker checks the output, cycling as needed with a progress
     update each time (owner, 2026-12-03); the numbered fixes and the --max-cycles stop are builder detail (P78)."""
@@ -668,7 +683,10 @@ def cmd_cycle(a) -> int:
                  "\n\nAnswer to check:\n" + answer + "\n\nReply with the first line exactly APPROVED if the answer "
                  "meets every requirement and has no errors. Otherwise reply with the first line FIXES, then a "
                  "numbered list of each concrete problem and how to fix it. Nothing else.")
-        rc, row = _ask_quiet(a, check, "check", a.checker_model, f"{base}-check{i}")
+        doer = row.get("model_asked") or ""
+        doer = row.get("model_answered") or doer if doer.startswith("auto") else doer  # auto: the model that answered
+        checker = a.checker_model or pick_checker(read_ledger(project), doer)
+        rc, row = _ask_quiet(a, check, "check", checker, f"{base}-check{i}")
         if rc != 0:
             print(f"cycle {i}/{total}: checker {'refused' if rc == 2 else 'failed'}; answer {doer_id} is unchecked",
                   flush=True)
@@ -821,7 +839,7 @@ def main(argv=None) -> int:
     cy.add_argument("--brief", default="")
     cy.add_argument("--name", default="")
     cy.add_argument("--model", default="")
-    cy.add_argument("--checker-model", default="auto:smart")
+    cy.add_argument("--checker-model", default="")
     cy.add_argument("--max-cycles", type=int, default=4)
     cy.add_argument("--max-brief-kb", type=float, default=200)
     cy.add_argument("--keep-maps-days", type=float, default=7)
@@ -1258,6 +1276,13 @@ def selftest() -> int:
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
         assert "not approved after 1 cycle(s)" in buf.getvalue()
         assert gw("cycle", "--base-url", base, "--job", "cyc") == 2
+        # P78 audit T1: the checker is never the doer's model; best-scoring other model, else auto:smart
+        lr = [{"id": "1", "status": "done", "model_asked": "d"}, {"kind": "review", "id": "1", "verdict": "pass"},
+              {"id": "2", "status": "done", "model_asked": "m2"}, {"kind": "review", "id": "2", "verdict": "fail"},
+              {"kind": "review", "id": "2", "verdict": "pass"},
+              {"id": "3", "status": "done", "model_asked": "auto:smart"}, {"kind": "review", "id": "3", "verdict": "pass"}]
+        assert pick_checker(lr, "d") == "m2" and pick_checker(lr, "m2") == "d" and pick_checker([], "d") == "auto:smart"
+        assert pick_checker(lr[:2], "d") == "auto:smart" and pick_checker(lr, "vendor/m2") == "d"
         front_behaviour.update(kind="ok")
         # P77: smoothed rate: 2 of 2 (0.75) beats 6 of 16 (0.39), which the old 3-review floor kept out
         few = [L(60 + i, "code", "n", 10) for i in range(16)] + [R(60 + i, "pass" if i < 6 else "fail") for i in range(16)]
