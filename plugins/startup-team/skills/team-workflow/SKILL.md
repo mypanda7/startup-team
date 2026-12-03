@@ -735,17 +735,18 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     `MODEL: <model> (<Name> session)` line (else the turn folder stands in), and a slip with no launch
     id is dated by its record's first commit.
 - Delegate as much work as possible, as two tasks per job (owner, 2026-12-03, P78):
-  - Every delegated job runs as two tasks: a doer that carries out the requirements, and a checker
-    that reviews the output and returns numbered fixes: by default the best-scoring ledger model other
-    than the doer's; with no reviewed other model it falls back to `auto:smart`, and when the picked model
-    fails `ask` re-asks on `auto`: both may route to the doer's model; `--checker-model` overrides.
-  - `gateway.py cycle --job <job> --text "<requirements>"` loops the doer then the checker as many
-    times as needed (up to `--max-cycles`, default 4), printing a progress line after every step so you
-    know it is still going; run it in the background and read those lines.
+  - Every delegated job runs as a doer that carries out the requirements, and three FreeLLM judges that
+    check the output and give the doer their feedback; it returns only once all three accept it (owner,
+    2026-12-03). Judges are the best-scoring ledger models other than the doer's, padded with `auto:smart`,
+    `auto:fast` and `auto`, which may route to the doer's model; `--checker-model a,b` names the first
+    judges (P83).
+  - `gateway.py cycle --job <job> --text "<requirements>"` loops the doer then the judges as many
+    times as needed (no cap by default; `--max-cycles n` sets one), printing a progress line after every
+    step so you know it is still going; run it in the background and read those lines (P83).
   - Use as many models and sub-agents as needed to move fast (owner, 2026-12-03): run as many cycles
     in parallel as there are independent pieces, each on its own models, by splitting big work into
     small pieces; every brief is masked before it leaves.
-  - Only a result the checker approved and the main session then verified itself is used; record that
+  - Only a result all three judges approved and the main session then verified itself is used; record that
     final check with `gateway.py review <id> pass|fail`.
 - Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
   possible and spend fewer Claude tokens.
