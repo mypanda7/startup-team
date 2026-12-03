@@ -988,8 +988,9 @@ def audit_brief_problems(r: Path, names: list) -> list:
             continue
         folder, piece = m.groups()
         brief = staged_text(r, n)
-        # P84 (owner, 2026-12-03): a shortened result file name (result-ROW185/186/187, result-X.md, -186) is refused
-        short = [t for t in re.findall(r"\bresult-[\w./-]*\d[\w./-]*", brief) if not re.fullmatch(r"result-[\w.-]+\.md", t.rstrip("."))]
+        # P84: shortened file names in an audit brief are refused (owner, 2026-12-03); the two forms checked, a slash
+        # list (result-ROW185/186/187) and a dash list (result-ROW185.md, -186), are builder detail (P84)
+        short = re.findall(r"\bresult-[\w.-]*\d[\w.-]*/[\w./-]*\w", brief)  # slash lists only; a bare result-P80 is fine
         short += [t.rstrip(".") for t in re.findall(r"result-[\w.-]+\.md(?:,\s*-[\w.]+)+", brief)]
         out += [f"audit brief {n} shortens a result file name ({t}); write each one in full" for t in short]
         covered = set(re.findall(r"result-[\w.-]+\.md", brief))
@@ -1276,7 +1277,7 @@ def rec_git_selftest() -> None:
             assert any(want in x for x in got), (want, got)
         assert not any("shortens" in x for x in got), got
         # P84 (owner, 2026-12-03): shortened result file names in an audit brief are refused
-        (t / "brief-audit-P1.md").write_text("Audit result-P1/2/3 and result-P1.md, -2, -3. Also result-P9.md.\n",
+        (t / "brief-audit-P1.md").write_text("Audit result-P1/2/3 and result-P1.md, -2, -3. Also result-P9.md; result-P80 LIMITS.\n",
                                              encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         got = [x for x in commit_problems(r) if "shortens" in x]
