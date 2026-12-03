@@ -66,6 +66,10 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    Record each answer
    at once: `team.py memory add --kind owner-answer --source main --turn <turn> --evidence <id>
    --text "<id> <question> -> <answer verbatim>"`, and append it to `answers.md`.
+   Never a dead stop: each session asks the owner whether to proceed with the next step once it is
+   done with its task (owner, 2026-12-03); it names that step in its `wrap_up` question (a top-level
+   session: its question dialog) with "Yes, proceed" as the first button, and on yes starts it at once
+   (P90).
 4. **Design.** Any UI change (in the Designer sub session when the project has one, see Sessions): `designer` PROPOSE, its questions to the owner, the proposal, the
    owner's 1, then `designer` BRIEF. Nothing is built before the 1.
    When the designer finalizes a build brief for an approved design, the main session immediately forwards that brief to the developer (the Developer sub session, or an `executor` run) as the next build piece, without consulting the owner (owner, 2026-12-02, P76); a piece that also needs a plan waits for the plan.

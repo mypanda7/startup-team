@@ -154,7 +154,8 @@ dismissed state, so the step waits for the click (or a typed reply).
        changes (P89).
     3. Install, in the project folder: `G install --project --platform claude`. When G is
        `python -m graphify`, change every hook command in `.claude/settings.json` that starts
-       `graphify ` to start `python -m graphify ` (P89).
+       `graphify ` to start `python -m graphify `, and add a line under graphify's CLAUDE.md
+       section: run every graphify command as `python -m graphify ...` here (P89).
     4. Build the graph code-only with every model backend off: `G extract . --code-only`
        (local AST, no LLM), run with the model key and base-URL variables (ANTHROPIC_*, OPENAI_*,
        GEMINI_API_KEY, GOOGLE_API_KEY and the like) unset for that one command. Never `extract`

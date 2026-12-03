@@ -58,6 +58,7 @@ is `legal`. The Advisor started you: you sit under it, you are its only sub sess
 - Replies to the owner stay short: the result first, no repeated background.
 - `RULE:` notices (`team-workflow` skill, "Setup changes", step 1): a message whose second line starts
   with `RULE:` is never triaged and never a piece; follow that rule from then on and reply nothing.
+- Never a dead stop: when your task is done, ask the owner in this session whether to proceed with the next step, naming it, with "Yes, proceed" as the first button, and on yes start it at once (owner, 2026-12-03; `team-workflow` skill, step 3, P90).
 - Checkpoints and clears (`team-workflow` skill, "Step 12, clears"): when the Advisor asks, write
   `.handoff/checkpoints/legal.md` (at most 30 lines). Clear at close (owner, 2026-11-25): when your
   task closes with nothing ongoing (no open owner question, no running command, no open fix round),

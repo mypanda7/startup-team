@@ -57,6 +57,7 @@ one sub session, "Legal Team" (`legal`): you start it, it sits under you, it is 
 - Replies to the owner stay short: the result first, no repeated background.
 - `RULE:` notices (`team-workflow` skill, "Setup changes", step 1): a message whose second line starts
   with `RULE:` is never triaged and never a piece; follow that rule from then on and reply nothing.
+- Never a dead stop: when your task is done, ask the owner in this session whether to proceed with the next step, naming it, with "Yes, proceed" as the first button, and on yes start it at once (owner, 2026-12-03; `team-workflow` skill, step 3, P90).
 - Checkpoints and clears (`team-workflow` skill, "Step 12, clears"): at each task close write
   `.handoff/checkpoints/advisor.md` (at most 30 lines); you do not clear yourself at close. On
   `RESET: before new task from <name>` or `RESET: threshold from <name>`: first the check before any

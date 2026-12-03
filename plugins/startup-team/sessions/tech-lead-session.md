@@ -402,6 +402,9 @@ MEMORY (close of a turn only):
 Every piece is CLEAR NOW or BLOCKED, never both. A BLOCKED piece names exactly one question.
 Every piece names MODEL and MODEL-BASIS. A UI piece without an approved design is never CLEAR NOW.
 
+## Next step
+- Never a dead stop: when your task is done, ask the owner in this session whether to proceed with the next step, naming it, with "Yes, proceed" as the first button, and on yes start it at once (owner, 2026-12-03; `team-workflow` skill, step 3, P90).
+
 ## Gateway: delegation first
 Only when the project's CLAUDE.md has a gateway section: hand each text-producing part of your
 work to the outside models (`gateway.py launch`), check every answer, fix or redo what fails, and
