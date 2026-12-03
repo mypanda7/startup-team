@@ -12,7 +12,8 @@
   gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>[,<m>...], the first judges; the rest: the best-scoring other models with 3+ reviews,
                    else auto routes]  [--max-cycles n, default 0: no cap]   (doer + judge 1, then judge 2, judge 3
                    on a split; a progress line per step; exit 0 approved, 1 failed, 2 refused, 3 not approved
-                   within --max-cycles: P78, P86)
+                   within --max-cycles: P78, P86)  [--keepalive s, default 30: a keep-alive line while a
+                   launch is open; 0 turns it off: P88]
   gateway.py selftest
 
 Common options (or environment), accepted before or after the command:
@@ -59,6 +60,7 @@ import re
 import secrets
 import socket
 import sys
+import threading
 import tempfile
 import threading
 import time
@@ -625,9 +627,19 @@ def _ask_quiet(a, text: str, job: str, model, name: str):
     """Run cmd_ask with its output kept back; pass on only the progress lines. Returns (rc, last done row)."""
     ns = argparse.Namespace(**vars(a))
     ns.text, ns.brief, ns.terms, ns.job, ns.model, ns.name = text, "", "", job, model or "", name
-    buf = io.StringIO()
-    with contextlib.redirect_stdout(buf):
-        rc = cmd_ask(ns)
+    buf, out, stop = io.StringIO(), sys.stdout, threading.Event()
+
+    def beat(every: float, t0: float) -> None:  # P88: a keep-alive line while the launch is open
+        while not stop.wait(every):
+            print(f"keep-alive: {name} working ({int(time.time() - t0)} s)", file=out, flush=True)
+
+    if getattr(a, "keepalive", 0) > 0:
+        threading.Thread(target=beat, args=(a.keepalive, time.time()), daemon=True).start()
+    try:
+        with contextlib.redirect_stdout(buf):
+            rc = cmd_ask(ns)
+    finally:
+        stop.set()
     for line in buf.getvalue().splitlines():
         if line.startswith(("timed out", "rate-limited", "failed", "refused")):
             print(line, flush=True)
@@ -925,6 +937,7 @@ def main(argv=None) -> int:
     cy.add_argument("--model", default="")
     cy.add_argument("--checker-model", default="")
     cy.add_argument("--max-cycles", type=int, default=0)
+    cy.add_argument("--keepalive", type=float, default=30)
     cy.add_argument("--max-brief-kb", type=float, default=200)
     cy.add_argument("--keep-maps-days", type=float, default=7)
     rv = sub.add_parser("review")
@@ -1367,6 +1380,11 @@ def selftest() -> int:
         assert "cycle 2: judges 1 and 2 disagree; judge 3 decides" in got and "cycle 2: judge 3 approved" in got
         assert any(r.get("kind") == "review" and "no APPROVED or FIXES" in r.get("note", "") for r in read_ledger(project))
         assert not any(r.get("kind") == "review" and "no verdict" in r.get("note", "") for r in read_ledger(project))
+        # P88: a keep-alive line while a launch is open
+        front_behaviour.update(kind="slow", sleep=0.3)
+        gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1",
+           "--keepalive", "0.05", "--checker-model", "auto:smart,auto:fast,auto")
+        assert re.search(r"keep-alive: cyc-do1 working \(\d+ s\)", buf.getvalue()), buf.getvalue()[-500:]
         front_behaviour.update(kind="seq", answers=["d", "musing"])  # only auto routes, all in use -> stop
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--checker-model",
                   "auto:smart,auto:fast,auto") == 1 and "no judge is left; stopping" in buf.getvalue()

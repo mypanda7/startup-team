@@ -745,8 +745,12 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     names the first judges; a failed or refused launch, or a set `--max-cycles`, stops it with no answer
     (P86).
   - `gateway.py cycle --job <job> --text "<requirements>"` runs that loop as many times as needed (no cap
-    by default; `--max-cycles n` sets one), printing a progress line after every step so you know it is
-    still going; run it in the background and read those lines (P86).
+    by default; `--max-cycles n` sets one), printing a progress line after every step (P86).
+  - While FreeLLM works, do nothing on that job: keep listening to its updates, and step in only when
+    keep-alives from the judge or executor keep going missing (owner, 2026-12-03). Each open launch
+    prints `keep-alive: <name> working (<s> s)` every 30 s (`--keepalive`); run the cycle in the
+    background and watch its output with the Monitor tool, waking only when it has not grown for 90 s
+    or the run ends (P88).
   - Use as many models and sub-agents as needed to move fast (owner, 2026-12-03): run as many cycles
     in parallel as there are independent pieces, each on its own models, by splitting big work into
     small pieces; every brief is masked before it leaves.
