@@ -39,7 +39,7 @@ masked.
 Ledger: <project>/.handoff/gateway/ledger.jsonl. Python 3.9+, standard library only. Launch rows
 carry a `job` type; review rows ({"kind": "review", id, verdict, note, time}) are only ever appended.
 pick: among models with a reviewed launch for the job, the highest smoothed pass rate
-((passed + 1) / (reviewed + 2), so a model with few reviews still gets a fair chance: owner, 2026-12-03, P77),
+((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
 deterministic) explores a model with < 3 reviews for that job instead. No data: "auto".
 Every chat request asks the router for its answer cache (X-FreeLLM-Cache: on; a hit costs no quota) and the
@@ -181,7 +181,7 @@ def median(values: list):
 
 
 def smoothed_rate(passed: int, reviewed: int) -> float:
-    """P77 (owner, 2026-12-03): Laplace-smoothed pass rate, so 2 of 2 outranks 6 of 16."""
+    """P77: Laplace-smoothed pass rate, so 2 of 2 outranks 6 of 16 (a fair chance for few reviews: owner, 2026-12-03)."""
     return (passed + 1) / (reviewed + 2)
 
 
