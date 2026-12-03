@@ -637,7 +637,7 @@ def _ask_quiet(a, text: str, job: str, model, name: str):
 def pick_checker(rows: list, doer_model: str) -> str:
     """P78 audit T1: the best-scoring requestable model other than the doer's, else auto:smart (which, like a
     failed named model's fallback in ask, may route to the doer's model). A failed launch counts as a failed
-    review, so a flaky model drops out (P82)."""
+    review, and a model with no passed review is never picked (P82)."""
     reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
     cand = {}
     for r in rows:
@@ -650,7 +650,7 @@ def pick_checker(rows: list, doer_model: str) -> str:
             elif reviews.get(r.get("id")) in ("pass", "fail"):
                 c[0] += 1
                 c[1] += reviews[r["id"]] == "pass"
-    valid = {m: c for m, c in cand.items() if c[0]}
+    valid = {m: c for m, c in cand.items() if c[1]}
     return min(valid, key=lambda m: (-smoothed_rate(valid[m][1], valid[m][0]), -valid[m][0], m)) if valid else "auto:smart"
 
 
@@ -1293,6 +1293,7 @@ def selftest() -> int:
             [{"kind": "review", "id": f"f{i}", "verdict": "pass"} for i in (1, 2)] + \
             [{"id": f"x{i}", "status": "failed", "model_asked": "m3"} for i in (1, 2, 3)]
         assert pick_checker(lr + flaky, "m2") == "d" and pick_checker(lr + flaky[:4], "m2") == "m3"
+        assert pick_checker(flaky[4:], "d") == "auto:smart"  # only failed launches: never picked
         front_behaviour.update(kind="ok")
         # P77: smoothed rate: 2 of 2 (0.75) beats 6 of 16 (0.39), which the old 3-review floor kept out
         few = [L(60 + i, "code", "n", 10) for i in range(16)] + [R(60 + i, "pass" if i < 6 else "fail") for i in range(16)]
