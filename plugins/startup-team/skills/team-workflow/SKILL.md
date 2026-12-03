@@ -636,9 +636,10 @@ Only the rule's one line leaves the project. Its evidence, the turn folder, the 
 proposal log stay in the project's `.handoff/`. Nothing about one project, its owner, its users, its
 hosts or its secrets ever goes into the team repository, in a file or in a commit message.
 
-## Code graph (optional: graphify)
-A project set up with `/startup-team:start-team` may have a code graph (`graphify-out/graph.json`,
-built by the graphify tool, an optional tool and not a plugin). When it exists:
+## Code graph (graphify)
+Setup gives every project a code graph with no question (owner, 2026-12-03): `graphify-out/graph.json`,
+built by the graphify tool (a Python tool, not a plugin). Run it as `graphify`, or as
+`python -m graphify` when the bare name is not on PATH (P89). When the graph exists:
 - Ask it first, before grepping or reading whole files: `graphify query "<question>"`,
   `graphify path "<A>" "<B>"`, `graphify explain "<X>"` (exit 0 with an answer, 3 when a name is
   ambiguous, 4 when nothing matches). Name files from it; fall back to Grep/Glob when it has no

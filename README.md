@@ -72,8 +72,8 @@ the session that installed the plugin, with no restart:
    its sub-agents.
 4. On 0 ("Not now"), do nothing more: the `setup-offer` hook asks again at the start of the next session.
 
-Two optional steps follow in the AI Tech Lead's setup run: a code graph of the project (when the
-graph tool is installed), and the outside models: it asks once whether to set up FreeLLMAPI, then
+Two steps follow in the AI Tech Lead's setup run: a code graph of the project (automatic), and
+the outside models: it asks once whether to set up FreeLLMAPI, then
 checks the local router, the key variable and the private words, and proposes the CLAUDE.md section.
 
 Weren't asked? Run `/startup-team:start-team` in a new session. Until the team is set up, the
@@ -360,10 +360,10 @@ cp tools/pre-push .git/hooks/pre-push
 Then write one word or phrase per line into `.git/private-words.txt`. The guard refuses any push
 whose commits (files or messages) contain one of them.
 
-## Code graph (optional)
+## Code graph (automatic)
 
-The AI Tech Lead's setup offers graphify (an optional tool, PyPI package `graphifyy`): on the
-owner's yes it installs graphify's project skill, its CLAUDE.md section and three hooks, builds a
+The AI Tech Lead's setup sets up graphify (PyPI package `graphifyy`) with no question, running it
+as `python -m graphify` when it is not on PATH: it installs graphify's project skill, its CLAUDE.md section and three hooks, builds a
 code-only graph offline and git-ignores `graphify-out/`. Every role then asks the graph before
 grepping or reading whole files. The graph stays local and is never committed or served.
 

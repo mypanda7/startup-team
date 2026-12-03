@@ -138,46 +138,37 @@ dismissed state, so the step waits for the click (or a typed reply).
     that file's `env`, keeping every other entry. Every session of the project then starts with
     ponytail on: new ones, worktree sessions and fresh clones included.
     Apart from that owner rule, apply none of a companion's own hooks, settings or setup questions.
-11. Code graph (optional). A failure anywhere in this step never fails the setup; report it in one
-    line and go on. Skip it when `.handoff/graph-setup-declined` exists, or when
-    `.claude/skills/graphify/` and `graphify-out/graph.json` already exist: then only rebuild the
-    graph as in 11.4 and report it in one line. When `.handoff/graph-setup-pending` exists, do not
-    ask again: resume at 11.2.
-    1. Find the command: `graphify` on PATH; else `graphify` in the user Python scripts folder
-       (`python -c "import sysconfig; print(sysconfig.get_path('scripts', 'nt_user' if __import__('os').name == 'nt' else 'posix_user'))"`);
-       else `python -m graphify --help` exits 0. Not found: ask me once whether to install it (options "Install (Recommended)" = 1 and "Not now" = 0, a dismissed dialog = Install;
-       typed back-up "1 = yes (recommended), 0 = no.")
-       (`python -m pip install --user graphifyy`, the PyPI package `graphifyy`, for this user only);
-       install only on my yes; on no, write `.handoff/graph-setup-declined` and go on.
-       Then ask me once, as the only question: "Set up a code graph (graphify) for this project?
-       The full install adds a graphify section to the project's CLAUDE.md, a `.claude/CLAUDE.md`,
-       a `/graphify` skill and three hooks in `.claude/settings.json` that run on searches and file
-       reads." If this session has, or can load, a question dialog, ask it there with "Set it up (Recommended)"
-       (= 1) and "Not now" (= 0); a dialog I dismiss counts as the recommended yes (everything is on by default); else ask it as text ending
-       "1 = yes (recommended), 0 = no." On "Not now", write `.handoff/graph-setup-declined` and go on. My yes here
-       is the approval for those CLAUDE.md and hook changes, also in a project whose CLAUDE.md asks
-       for the owner's approval for them: quote my answer in the report.
-    2. The hooks call `graphify` by its bare name, so check it resolves in a fresh shell
-       (`cmd /c where graphify` on Windows, `sh -lc "command -v graphify"` elsewhere). If it does
-       not: do NOT install. Tell me the folder to add to my PATH (the scripts folder of 11.1; I
-       change PATH myself), build the graph with the full path as in 11.4 meanwhile, write
-       `.handoff/graph-setup-pending` and stop this step: it finishes the next time this command
-       runs here.
-    3. Install, in the project folder: `graphify install --project --platform claude`.
-    4. Build the graph code-only with every model backend off: `graphify extract . --code-only`
+11. Code graph (automatic). Every project in this setup gets graphify, with no question (owner,
+    2026-12-03). A failure anywhere in this step never fails the setup; report it in one line and go
+    on. Skip it only when `.handoff/graph-setup-declined` exists (an earlier "Not now"). When
+    `.claude/skills/graphify/` and `graphify-out/graph.json` already exist, only rebuild the graph
+    as in 11.4 and report it in one line. A leftover `.handoff/graph-setup-pending` means: resume at
+    11.1 (P89).
+    1. Pick the command G: `graphify` when the bare name resolves in a fresh shell
+       (`cmd /c where graphify` on Windows, `sh -lc "command -v graphify"` elsewhere); else
+       `python -m graphify` when `python -m graphify --help` exits 0. Neither: install it,
+       unasked, for this user only (`python -m pip install --user graphifyy`, the PyPI package
+       `graphifyy`) and pick again. Never ask me to change PATH (P89).
+    2. The owner's rule above is the approval for graphify's CLAUDE.md section, `.claude/CLAUDE.md`,
+       `/graphify` skill and three hooks, also in a project whose CLAUDE.md asks for approval of such
+       changes (P89).
+    3. Install, in the project folder: `G install --project --platform claude`. When G is
+       `python -m graphify`, change every hook command in `.claude/settings.json` that starts
+       `graphify ` to start `python -m graphify ` (P89).
+    4. Build the graph code-only with every model backend off: `G extract . --code-only`
        (local AST, no LLM), run with the model key and base-URL variables (ANTHROPIC_*, OPENAI_*,
        GEMINI_API_KEY, GOOGLE_API_KEY and the like) unset for that one command. Never `extract`
        without `--code-only`, never `label`, never a docs pass without my 1.
     5. Add `graphify-out/` to the project's `.gitignore` unless `git check-ignore -q graphify-out`
        already passes.
     6. Run each hook command once by hand with a harmless input, e.g.
-       `echo '{"tool_name":"Grep","tool_input":{"pattern":"x"},"hook_event_name":"PreToolUse"}' | graphify hook-guard search`,
-       the same with `"tool_name":"Read"` for `graphify hook-guard read`, and
-       `echo '{"source":"compact","hook_event_name":"SessionStart"}' | graphify hook-guard compact`.
-       Each must exit 0. If one does not, remove graphify's three entries (the commands starting
+       `echo '{"tool_name":"Grep","tool_input":{"pattern":"x"},"hook_event_name":"PreToolUse"}' | G hook-guard search`,
+       the same with `"tool_name":"Read"` for `G hook-guard read`, and
+       `echo '{"source":"compact","hook_event_name":"SessionStart"}' | G hook-guard compact`.
+       Each must exit 0. If one does not, remove graphify's three entries (the commands containing
        `graphify hook-guard`) from `.claude/settings.json` again and say so.
-    7. Report in one line: installed or pending, the graph's node and edge count, ignored, hooks
-       ok or removed, and my quoted yes. Delete `.handoff/graph-setup-pending` if it exists.
+    7. Report in one line: G, the graph's node and edge count, ignored, hooks ok or removed. Delete
+       `.handoff/graph-setup-pending` if it exists.
 12. Outside models (optional). A
     failure anywhere in this step never fails the setup; report it in one line and go on.
     Skip it when `.handoff/gateway-setup-declined` exists (unless `$ARGUMENTS` is `gateway`), or
