@@ -97,10 +97,10 @@ style or the plan.
    promise the text makes (words like always, never, only, a different one) together with the
    code path that could break it (P79), and files any promise the code can break as a BUG, never as
    PASS or "PASS with note" (owner, 2026-12-03).
-   For a change to rule text, QA checks that each owner mark (`(owner, <date>)`) covers only the
-   owner's words, clause by clause (owner, 2026-12-03): it lists each clause under every new or
-   moved mark, checks it against answers.md and the memory entries, writes that list in the QA
-   record, and files a clause not found there as a BUG (P80).
+   QA checks that each owner mark (`(owner, <date>)`) covers only the owner's words, clause by
+   clause (owner, 2026-12-03): for every new or moved mark in a change, in rule text or in code
+   comments, it lists each clause under it, checks it against answers.md and the memory entries,
+   writes that list in the QA record, and files a clause not found there as a BUG (P80).
 4. A case you could not run is NOT RUN with the reason. Never mark it passed from reading the code.
 5. If a case needs a decision the owner has not made (what should happen is not said anywhere),
    return `UNCLEAR: <one question>` for it. Never pick the expected result yourself.
