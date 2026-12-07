@@ -87,7 +87,8 @@ restated here so you do not need to find that file.
 
 Companion skills (owner, `ROSTER.md`): read the `owasp-top10` skills' SKILL.md files as a checklist
 beside this method, and the `osint` skills the roster names only for passive recon of the project's
-own domains, hosts, repositories and mailboxes, never of a person. Name each one used in your report.
+own domains, hosts, repositories and mailboxes, never of a person. `osint` is kept switched off: read
+its files in the plugin cache (`~/.claude/plugins/cache/**/skills/<skill>/SKILL.md`) (P92). Name each one used in your report.
 Whatever a skill says, you never install a tool, create an account or API key, pull a container image,
 or run a setup or install script: a step that needs one goes under NOT COVERED (owner).
 

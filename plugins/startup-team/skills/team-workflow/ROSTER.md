@@ -13,8 +13,10 @@ A skill that is not installed is simply not available: the request comes back `S
 and the agent carries on with its own rules. Nothing here is required for the team to work.
 
 Companions are on by default (owner): setup installs each one and leaves it enabled for the
-project, so its skills are listed in every session. A companion the owner turns off keeps its files in the plugin cache
-(`~/.claude/plugins/cache/`), and `skill-sub` and the designer read them from there by path. An already-enabled copy is left as it is. Turn one on or off with
+project, so its skills are listed in every session. Two are installed but switched off (owner,
+2026-12-07): `impeccable` and `osint`, which fail to load when enabled from this marketplace (P92).
+A companion that is off keeps its files in the plugin cache (`~/.claude/plugins/cache/`), and
+`skill-sub`, the designer and security read them from there by path. Any other already-enabled copy is left as it is. Turn one on or off with
 `claude plugin enable <name>@<marketplace> --scope local` or `claude plugin disable ...`.
 
 ## Companion plugins
@@ -42,9 +44,9 @@ before updating if you depend on its behaviour, and check this roster still name
 | `frontend-design` | github.com/anthropics/claude-plugins-official (`plugins/frontend-design`) | Frontend design guidance |
 | `design` | github.com/anthropics/knowledge-work-plugins (`design`) | Design critique, accessibility review, developer handoff |
 | `humanizer` | github.com/blader/humanizer | Plain, human wording for owner-facing and customer-facing copy |
-| `impeccable` | github.com/pbakaus/impeccable (`plugin`) | A design vocabulary for critique, audit and polish, with anti-pattern checks (its skill only) |
+| `impeccable` | github.com/pbakaus/impeccable (`plugin`) | A design vocabulary for critique, audit and polish, with anti-pattern checks (its skill only, read from the cache; kept off) |
 | `owasp-top10` | github.com/scholarly360/owasp-top10-web-skills | One skill per OWASP Top 10 (2025) web risk |
-| `osint` | github.com/UseOSINT/Skills | Passive recon of the project's own attack surface (only those skills are loaded, none that track people) |
+| `osint` | github.com/UseOSINT/Skills | Passive recon of the project's own attack surface (only those skills are read, none that track people; kept off) |
 | `ponytail` | github.com/DietrichGebert/ponytail | A tie-breaker for how much code to write inside an approved piece |
 
 A companion already installed from its author's own marketplace works just as well: the roster goes

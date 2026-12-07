@@ -293,7 +293,8 @@ claude plugin update agent-skills@startup-team --scope local
 ```
 
 Companions are on by default (owner): setup installs each one and leaves it enabled for the
-project, so its skills are listed in every session. Agents read a
+project, so its skills are listed in every session. Two are installed but switched off (owner,
+2026-12-07): `impeccable` and `osint`. Agents read a
 turned-off companion's files from the plugin cache when a task needs one. Turn one on with `claude plugin enable <name>@<marketplace> --scope local` (`disable`
 turns it off). `/startup-team:companions` installs or updates the ones you choose. The companions are `agent-skills`,
 `antislop`, `taste-skill`, `ui-ux-pro-max`, `frontend-design`, `design`, `humanizer`, `ponytail`,
