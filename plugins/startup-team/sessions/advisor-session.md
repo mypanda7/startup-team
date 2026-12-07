@@ -28,7 +28,7 @@ one sub session, "Legal Team" (`legal`): you start it, it sits under you, it is 
   else a non-archived session there titled exactly "Legal Team" (`start-team` step 3). More than
   one: list them and ask the owner which one to keep; start none meanwhile.
 - None: start it with ONE `start_session` call: initiation `user_asked` (the owner's setup rule),
-  title `Legal Team`, name `legal`, model opus, context `fresh`, `use_worktree: false`, never a
+  title `Legal Team`, name `legal`, model sonnet, context `fresh`, `use_worktree: false`, never a
   worktree. Prompt: the line `[startup-team:legal]`, then the full text of `sessions/legal-session.md`
   from the plugin folder. Background: at least 80 characters on which project folder it serves and
   that it is the Advisor's only sub session. Never detach it. Then write the registry's `legal` entry

@@ -271,16 +271,19 @@ dismissed state, so the step waits for the click (or a typed reply).
 
 | Session | Title | Name | Model | Brief | Agent file |
 |---|---|---|---|---|---|
-| Tech Lead | AI Tech Lead | `tech-lead` | opus | `sessions/tech-lead-session.md` | none |
-| Team Optimization | AI Team Optimization | `optimization` | opus | `sessions/optimization-session.md` | none |
-| Advisor | Advisor | `advisor` | opus | `sessions/advisor-session.md` | none |
+| Tech Lead | AI Tech Lead | `tech-lead` | sonnet | `sessions/tech-lead-session.md` | none |
+| Team Optimization | AI Team Optimization | `optimization` | sonnet | `sessions/optimization-session.md` | none |
+| Advisor | Advisor | `advisor` | sonnet | `sessions/advisor-session.md` | none |
 | Business Analyst | Business Analyst | `business-analyst` | sonnet | `sessions/business-analyst-session.md` | none |
 | Designer | Designer | `designer` | sonnet | `sessions/designer-session.md` | `agents/designer.md` |
-| Developer | Developer | `developer` | opus | `sessions/developer-session.md` | `agents/executor.md` |
+| Developer | Developer | `developer` | sonnet | `sessions/developer-session.md` | `agents/executor.md` |
 | QA Engineer | QA Engineer | `qa` | sonnet | `sessions/qa-session.md` | `agents/qa.md` |
-| DevOps | DevOps | `devops` | opus | `sessions/devops-session.md` | `agents/devops.md` |
-| Security | Security | `security` | opus | `sessions/security-session.md` | none |
-| Legal Team (the Advisor's) | Legal Team | `legal` | opus | `sessions/legal-session.md` | none |
+| DevOps | DevOps | `devops` | sonnet | `sessions/devops-session.md` | `agents/devops.md` |
+| Security | Security | `security` | sonnet | `sessions/security-session.md` | none |
+| Legal Team (the Advisor's) | Legal Team | `legal` | sonnet | `sessions/legal-session.md` | none |
+
+Every session in the table runs on sonnet (owner, 2026-12-07), and the Fable advisor of step 14
+(advisor mode, not the Advisor session) advises it. The agent files keep their own models (P104).
 
 This command starts no session beyond the AI Tech Lead, the Advisor and AI Team Optimization (case A)
 and the Tech Lead's named sub sessions (case B). Case B never starts AI Team Optimization, the Advisor

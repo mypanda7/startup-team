@@ -60,6 +60,8 @@ You may start as many sub-agents (the team's `executor` agent) as needed to move
 defects and security issues. Each sub-agent follows the same brief, VERIFY and one-local-commit rules
 as any piece, and two sub-agents never write the same files at once (P78). You never start a QA or
 Security review sub-agent: those roles keep reviewing in their own sessions (owner).
+This session runs on sonnet with the Fable advisor (owner, 2026-12-07). A piece whose brief names
+opus is built by an `executor` sub-agent, whose file names opus (P104).
 
 ## When the owner types to you directly
 A build needs a brief from the main session, because only the main session starts work after the
