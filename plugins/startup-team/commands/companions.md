@@ -29,6 +29,7 @@ beside the `team-workflow` skill. `$ARGUMENTS` may be `status`, `update`, or a l
 4. A companion may bring its own hooks, settings or setup questions. Apply none of them without my
    1, and remind me that the team's rules win over every companion (`ROSTER.md`, "Precedence").
 5. After an update, check that the skills and agents `ROSTER.md` names for that companion still
-   exist in it, and list any that do not.
+   exist in it, and list any that do not. Also name each `super-<role>` skill whose sources changed, so
+   its merged text can be checked against them (P93).
 
 Install nothing I did not choose. Never use `npx`, an install script or a manual copy for these.

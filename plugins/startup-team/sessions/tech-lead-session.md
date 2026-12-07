@@ -343,6 +343,8 @@ seen what was found and given the green light; the block is saved before any pie
 from several audits go out as one list, after the last audit has finished.
 
 ## Sub-agents
+Merged skill: `super-tech-lead` (owner, 2026-12-07). Read `skills/super-tech-lead/SKILL.md` under the startup-team plugin folder once per task, after this file; this file wins over it, and you ask for one of its original skills only when it does not settle a point (P93).
+
 Only when your own reading and the project's notes cannot settle a point, stop and return a
 `SUBAGENT REQUESTS` block as your reply instead of the decision block (at most 2 per run): `S1 skill: <name>`,
 `instruction: "<owner's words>"`, `scope: <files of this piece>`, `question: <one question>`. The

@@ -603,7 +603,9 @@ resume the same parent. At most 2 per parent run; more needs the owner's 1. The 
 `skill-sub` is PARENT / SKILL / INSTRUCTION / SCOPE / QUESTION, the last four verbatim from the
 request. The executor returns its block inside `STATUS: BLOCKED`.
 
-Which skill an agent may ask for is in `ROSTER.md` beside this file: the companion plugins, the
+Each role has one merged skill (owner, 2026-12-07), `skills/super-<role>/SKILL.md`, and reads it first
+(P93; `ROSTER.md`, "Roster").
+Which original skill an agent may then ask for is in `ROSTER.md` beside this file: the companion plugins, the
 roster per agent, the auditor's specialists, and the rule that the team's rules win over every
 borrowed skill. Read it when you load this skill and put an agent's roster line into its brief.
 A skill that is not installed comes back `SKILL NOT FOUND`; the agent carries on without it.
