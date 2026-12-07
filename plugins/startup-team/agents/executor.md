@@ -1,7 +1,7 @@
 ---
 name: executor
 description: "Builds one briefed piece: edits, runs VERIFY, makes one local commit and a result file; BLOCKED on any open decision."
-model: opus
+model: sonnet
 tools: Read, Edit, Write, Bash, Grep, Glob
 ---
 

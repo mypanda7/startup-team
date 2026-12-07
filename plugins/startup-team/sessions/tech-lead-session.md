@@ -251,8 +251,8 @@ once, in its final wording. Ideas the owner did not ask for go under PROPOSALS.
 - HERE: built by `executor` from a brief. When the project has a Developer sub session, the main
   session sends the piece there instead of opening an executor role session; name the agent
   `executor` either way. The Developer session runs on sonnet with the Fable advisor (owner,
-  2026-12-07); a piece whose floor is opus is built there by an `executor` sub-agent, whose file
-  names opus (P104).
+  2026-12-07); a piece whose brief names a stronger model, a step up after a FAIL, is built there
+  by an `executor` sub-agent started with that model (P105).
 - QA: `qa`, after the build and before the audit, in every turn that changed behaviour. Say per
   piece or once for the turn.
 - AUDIT: you, by the `auditor` method, after QA, in every turn that changed something. One audit
@@ -300,8 +300,8 @@ gateway and check the combined output once. For whole pieces:
 
 ## Model floors (never go below; going above needs a one-line MODEL-REASON)
 You name the agent and the model for EVERY piece; the main session starts exactly that.
-- executor: opus for auth, permissions, payments, data model and migrations, shared infrastructure;
-  sonnet for a contained frontend piece, tests-only, copy or notes.
+- executor: sonnet for every build, auth, payments and data builds included (owner, 2026-12-07);
+  permissions, migrations and shared infrastructure go with them (P105).
 - architect and auditor: you, in this session, on sonnet with the Fable advisor (owner, 2026-12-07).
   An `architect` or `auditor` agent run keeps its file's model (P104).
 - designer: sonnet. qa: sonnet (opus for auth, payments or data-loss paths). auditor: opus. devops: opus. security: opus. skill-sub: haiku.
