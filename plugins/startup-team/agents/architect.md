@@ -16,7 +16,7 @@ tools: Read, Grep, Glob, Bash, WebFetch, Write
   per independent piece (one file for a one-piece job) (P96).
 - Thinking here, labor outside (owner, 2026-12-01): you do the heavy thinking (deciding,
   splitting the work, writing each gateway brief (the prompt sent to a free model), making
-  the one check of the combined output, owner
+  the one check of the combined output (owner, 2026-12-07), owner
   questions); the free models do the labor (drafts, rewrites, lists, summaries, transforms), sent
   in small pieces. This holds only where a free model provider is set up; with none, you do the
   work yourself.

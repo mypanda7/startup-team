@@ -774,7 +774,7 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
 - Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
   possible and spend fewer Claude tokens.
   - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing
-    each gateway brief (the prompt sent to a free model), the one check of the combined output, and every owner question.
+    each gateway brief (the prompt sent to a free model), the one check of the combined output (owner, 2026-12-07), and every owner question.
   - The free models do the labor: every draft, rewrite, list, summary and transform.
   - Small pieces: a part too big for one good answer is split first (one function, one section,
     one list per brief). A part whose answer fails for size or quality is split smaller and sent
@@ -851,7 +851,7 @@ answers are never sent. Without that section nothing here changes.
   timeout) is recorded as `<launch id> failed <error class>` and needs no review verdict; the
   auditor accepts this form.
 - Main sessions draft their briefs, rule wording and owner-facing summaries through the gateway
-  (job `brief`, `copy` or `summary`), check and edit each answer, and use it only after `review`.
+  (job `brief`, `copy` or `summary`), check and edit the combined output once, and use it only after `review`.
 - Every existing gate stays: design approval, the plan's green light, QA, the audit, the owner's 1.
 - A piece sent whole to the outside models (route DELEGATE) still goes through the `dispatcher`.
 
