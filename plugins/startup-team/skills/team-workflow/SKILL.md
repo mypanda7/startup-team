@@ -755,6 +755,12 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     with `auto:smart`, `auto:fast` and `auto`, which may route to the doer's model; `--checker-model a,b`
     names the first judges; a failed or refused launch, or a set `--max-cycles`, stops it with no answer
     (P86).
+  - Judges are picked by their judging record, from a wider pool of models (owner, 2026-12-07). The final
+    check, `gateway.py review <id> pass|fail`, gives every judge that approved that answer the same verdict; a
+    failed judge call or a reply with no verdict counts against the judge. Models with 3 or more reviewed
+    verdicts and a good record judge first, counted under the model that answered; then the general scores.
+    A model with a poor judging record is not picked. A judge with no verdict is asked once more before it
+    gives way to the next model (P99).
   - `gateway.py cycle --job <job> --text "<requirements>"` runs that loop as many times as needed (no cap
     by default; `--max-cycles n` sets one), printing a progress line after every step (P86).
   - While FreeLLM works, do nothing on that job: keep listening to its updates, and step in only when

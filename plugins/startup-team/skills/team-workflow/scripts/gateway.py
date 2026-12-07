@@ -9,8 +9,9 @@
   gateway.py log <id>
   gateway.py mask --brief <file> --out <file> [--terms <file>]      (sends nothing)
   gateway.py unmask --map <task id | file> --in <file> --out <file>  (sends nothing)
-  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>[,<m>...], the first judges; the rest: the best-scoring other models with 3+ reviews,
-                   else auto routes]  [--max-cycles n, default 0: no cap]   (--brief a b c: one piece per file, all at once, each
+  gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>[,<m>...], the first judges; the rest: the models with the best judging
+                   record (3+ reviewed verdicts), then the best-scoring other models with 3+ reviews, else auto
+                   routes: P99]  [--max-cycles n, default 0: no cap]   (--brief a b c: one piece per file, all at once, each
                    with its own judges; one combined file; exit 1 if a piece is not approved: P96)   (doer + judge 1, then judge 2, judge 3
                    on a split; a progress line per step; exit 0 approved, 1 failed, 2 refused, 3 not approved
                    within --max-cycles: P78, P86)  [--keepalive s, default 30: a keep-alive line while a
@@ -41,6 +42,8 @@ The --model value is checked like the brief (private words, emails, secret shape
 masked.
 Ledger: <project>/.handoff/gateway/ledger.jsonl. Python 3.9+, standard library only. Launch rows
 carry a `job` type; review rows ({"kind": "review", id, verdict, note, time}) are only ever appended.
+A judge's approval in a cycle adds {"kind": "judged", id: the judge's launch, of: the answer}; `review` of that
+answer then gives each such judge the same verdict (P99).
 pick: among models with a reviewed launch for the job, the highest smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
@@ -208,15 +211,20 @@ def is_timeout(e: BaseException) -> bool:
     return isinstance(reason, (TimeoutError, socket.timeout)) or "timed out" in str(reason).lower()
 
 
+def down_models(rows: list) -> set:
+    """Models whose last launch was turned away by name: by the router, or by the guard on the --model value."""
+    last = {}
+    for r in rows:
+        if not r.get("kind") and r.get("model_asked"):
+            last[r["model_asked"]] = r
+    return {m for m, r in last.items() if (r.get("status") == "failed" and r.get("error_class") == "model")
+            or (r.get("status") == "refused" and "--model" in str(r.get("error") or ""))}
+
+
 def pick_model(rows: list, job: str) -> str:
     job = job_type(job)
     table = score_table(rows)
-    last = {}
-    for r in rows:
-        if r.get("kind") != "review" and r.get("model_asked"):
-            last[r["model_asked"]] = r
-    down = {m for m, r in last.items() if (r.get("status") == "failed" and r.get("error_class") == "model")
-            or (r.get("status") == "refused" and "--model" in str(r.get("error") or ""))}
+    down = down_models(rows)
     table = {k: v for k, v in table.items() if k[1] not in down}
     trusted = [(m, s) for (j, m), s in table.items() if j == job and s["reviewed"] >= 1]
     best = min(trusted, key=lambda ms: (-smoothed_rate(ms[1]["passed"], ms[1]["reviewed"]),
@@ -674,8 +682,9 @@ def pick_checker(rows: list, doer_model: str, want_all: bool = False, min_review
     reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
     cand = {}
     for r in rows:
-        m = r.get("model_asked")
-        if r.get("kind") != "review" and r.get("status") in ("done", "failed") and isinstance(m, str) and m \
+        # P99: an answer counts for the model that gave it, so models reached through an auto route are in the pool
+        m = (r.get("model_answered") if r.get("status") == "done" else None) or r.get("model_asked")
+        if not r.get("kind") and r.get("status") in ("done", "failed") and isinstance(m, str) and m \
                 and not m.startswith("auto") and m.split("/")[-1] != doer_model.split("/")[-1]:
             c = cand.setdefault(m, [0, 0, 0])
             if r.get("status") == "failed":
@@ -689,11 +698,44 @@ def pick_checker(rows: list, doer_model: str, want_all: bool = False, min_review
     return ranked if want_all else (ranked[0] if ranked else "auto:smart")
 
 
+def judge_pool(rows: list, doer_model: str) -> list:
+    """P99: judges are picked by their judging record, from a wider pool of models (owner, 2026-12-07). The record
+    is the reviewed `check` launches, counted under the model that answered, plus failed judge calls under the
+    model asked; first the models with 3 or more reviewed verdicts and a smoothed rate of 0.5 or more, then the
+    general ranking; a model with 3 or more counted judge calls and a rate under 0.5, the doer's model and a model
+    the router turns away are left out (P99)."""
+    reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
+    rec = {}  # model -> [counted, passed, reviewed]
+    for r in rows:
+        if r.get("kind") or job_type(r.get("job")) != "check":
+            continue
+        v = reviews.get(r.get("id"))
+        if r.get("status") == "failed":
+            m = r.get("model_asked")
+        elif r.get("status") == "done" and v in ("pass", "fail"):
+            m = r.get("model_answered") or r.get("model_asked")
+        else:
+            continue
+        if isinstance(m, str) and m and not m.startswith("auto"):
+            c = rec.setdefault(m, [0, 0, 0])
+            c[0] += 1
+            if r.get("status") == "done":
+                c[1] += v == "pass"
+                c[2] += 1
+    rate = {m: smoothed_rate(c[1], c[0]) for m, c in rec.items()}
+    proven = sorted((m for m, c in rec.items() if c[2] >= 3 and c[1] and rate[m] >= 0.5),
+                    key=lambda m: (-rate[m], -rec[m][0], m))
+    out = {m for m, c in rec.items() if c[0] >= 3 and rate[m] < 0.5} | down_models(rows)
+    pool = dict.fromkeys(proven + pick_checker(rows, doer_model, want_all=True, min_reviews=3))
+    return [m for m in pool if m not in out and m.split("/")[-1] != doer_model.split("/")[-1]]
+
+
 def pick_judges(rows: list, doer_model: str, given: list = ()) -> list:
     """P83: three judges: the given models, then the best-scoring other models, padded with auto routes. P85: a
-    picked judge has 3 or more reviewed answers (owner, 2026-12-03); failed launches don't count toward the 3 (P85)."""
+    picked judge has 3 or more reviewed answers (owner, 2026-12-03); failed launches don't count toward the 3 (P85).
+    P99: the best-scoring come from judge_pool."""
     judges = list(dict.fromkeys(given))
-    for m in pick_checker(rows, doer_model, want_all=True, min_reviews=3) + ["auto:smart", "auto:fast", "auto"]:
+    for m in judge_pool(rows, doer_model) + ["auto:smart", "auto:fast", "auto"]:
         if len(judges) < 3 and m not in judges:
             judges.append(m)
     return judges[:3]
@@ -751,11 +793,14 @@ def cmd_cycle(a) -> int:
         say(f"{step()}: doer {st['id']} answered ({row.get('model_answered')})")
         return 0
 
-    def judge(j: int):
+    def judge(j: int, again: bool = False):
         check = ("Judge a delegated answer against its requirements, for correctness and quality.\n\nRequirements:\n"
                  + reqs + "\n\nAnswer to judge:\n" + st["answer"] + "\n\nReply with the first line exactly APPROVED "
                  "if the answer meets every requirement, has no errors and is good quality. Otherwise reply with the "
-                 "first line FIXES, then a numbered list of each concrete problem and how to fix it. Nothing else.")
+                 "first line FIXES, then a numbered list of each concrete problem and how to fix it. Nothing else. "
+                 "Do not carry out the requirements yourself: only judge the answer.")  # P99: judges redid the task
+        if again:
+            check += "\n\nYour last reply had no verdict. The first line must be exactly APPROVED or exactly FIXES."
         rc, row = _ask_quiet(a, check, "check", st["judges"][j - 1], f"{base}-judge{j}-{st['i']}")
         if rc != 0:
             say(f"{step()}: judge {j} {'refused' if rc == 2 else 'failed'}; answer {st['id']} is unchecked")
@@ -769,6 +814,10 @@ def cmd_cycle(a) -> int:
             append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line")
             return 0, None
         if lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
+            # P99: cmd_review scores this approval once the final check of the answer is recorded
+            # shortcut: only approvals are scored, score FIXES too if judges start objecting to good answers
+            append_ledger(project, {"kind": "judged", "id": row.get("id", ""), "of": st["id"],
+                                    "time": time.strftime("%Y-%m-%d %H:%M:%S")})
             say(f"{step()}: judge {j} approved")
             return 0, True
         else:
@@ -779,13 +828,19 @@ def cmd_cycle(a) -> int:
         return 0, False
 
     def verdict(j: int):
-        """A judge with no verdict gives way to the next qualified model not yet used in this run (P86)."""
+        """A judge with no verdict is asked once more (P99), then gives way to the next qualified model not yet used
+        in this run (P86)."""
+        again = False
         while True:
-            rc, ok = judge(j)
+            rc, ok = judge(j, again)
             if rc or ok is not None:
                 return rc, ok
+            again = not again
+            if again:
+                say(f"{step()}: judge {j} gave no verdict; asking it once more")
+                continue
             st["used"].add(st["judges"][j - 1])
-            nxt = [m for m in pick_checker(read_ledger(project), st["doer"], want_all=True, min_reviews=3) +
+            nxt = [m for m in judge_pool(read_ledger(project), st["doer"]) +
                    ["auto:smart", "auto:fast", "auto"] if m not in st["used"] and m not in st["judges"]]
             if not nxt:
                 say(f"{step()}: judge {j} gave no verdict and no judge is left; stopping")
@@ -860,7 +915,7 @@ def cmd_pieces(a) -> int:
 
 
 def cmd_list(a) -> int:
-    for r in [r for r in read_ledger(Path(a.project)) if r.get("kind") != "review"][-a.last:]:
+    for r in [r for r in read_ledger(Path(a.project)) if not r.get("kind")][-a.last:]:
         print(f"{r.get('id')} {r.get('time')} {r.get('status')} {r.get('model_answered') or r.get('model_asked')} "
               f"tokens={r.get('tokens')} out={r.get('out')}")
     return 0
@@ -868,7 +923,7 @@ def cmd_list(a) -> int:
 
 def cmd_log(a) -> int:
     for r in read_ledger(Path(a.project)):
-        if r.get("id") == a.id and r.get("kind") != "review":
+        if r.get("id") == a.id and not r.get("kind"):
             for k in ("id", "time", "status", "job", "model_asked", "model_answered", "routed_via", "tokens", "brief",
                       "brief_bytes", "masked", "maps_deleted", "out", "out_bytes", "error_class", "error"):
                 print(f"{k}: {r.get(k)}")
@@ -885,13 +940,18 @@ def cmd_review(a) -> int:
     if len(note) > 200:
         print("refused: the note is over 200 characters")
         return 2
-    if not any(r.get("id") == a.id and r.get("kind") != "review" and r.get("status") == "done"
-               for r in read_ledger(project)):
+    rows = read_ledger(project)
+    if not any(r.get("id") == a.id and not r.get("kind") and r.get("status") == "done" for r in rows):
         print(f"refused: no answered launch {a.id}")
         return 2
     append_ledger(project, {"kind": "review", "id": a.id, "verdict": a.verdict, "note": note,
                             "time": time.strftime("%Y-%m-%d %H:%M:%S")})
-    print(f"{a.id} {a.verdict}")
+    # P99: judges are scored on judging: every judge that approved this answer gets the final check's verdict
+    judges = {r.get("id") for r in rows if r.get("kind") == "judged" and r.get("of") == a.id and r.get("id")}
+    for jid in sorted(judges):
+        append_review(project, jid, a.verdict, f"judge of {a.id}: approved an answer the final check "
+                      + ("passed" if a.verdict == "pass" else "failed"))
+    print(f"{a.id} {a.verdict}" + (f"; {len(judges)} judge(s) scored" if judges else ""))
     return 0
 
 
@@ -1442,10 +1502,18 @@ def selftest() -> int:
         # P86: judge 2 sends it back (verdict last); judge 1's recheck gives no verdict, so it is swapped for the next
         # model with no fail for the doer (audit-P86 T2); the new judge 1 rejects -> judge 3 decides
         front_behaviour.update(kind="seq", answers=["d1", "APPROVED", "We think.\nFIXES\n1. wrong", "d2", "APPROVED",
-                                                    "musing only", "FIXES\n1. still wrong", "APPROVED"])
+                                                    "musing only", "musing again", "FIXES\n1. still wrong",
+                                                    "APPROVED"])
+        mark = len(front_behaviour["bodies"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--checker-model",
                   "j1,j2,j3") == 0
         got = buf.getvalue()
+        sent = [json.loads(b.decode("utf-8"))["messages"][0]["content"] for b in front_behaviour["bodies"][mark:]]
+        # P99: the no-verdict judge is asked once more, with the reminder, before it is swapped
+        assert "cycle 2: judge 1 gave no verdict; asking it once more" in got
+        nudge = "Your last reply had no verdict"
+        assert nudge in sent[6] and nudge not in sent[5] and nudge not in sent[7], sent[5:8]
+        assert "only judge the answer" in sent[1]
         assert "cycle 2: judge 1 gave no verdict; judge 1 is now auto:smart" in got
         assert "cycle 2: judges 1 and 2 disagree; judge 3 decides" in got and "cycle 2: judge 3 approved" in got
         assert any(r.get("kind") == "review" and "no APPROVED or FIXES" in r.get("note", "") for r in read_ledger(project))
@@ -1455,7 +1523,7 @@ def selftest() -> int:
         gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1",
            "--keepalive", "0.05", "--checker-model", "auto:smart,auto:fast,auto")
         assert re.search(r"keep-alive: cyc-do1 working \(\d+ s\)", buf.getvalue()), buf.getvalue()[-500:]
-        front_behaviour.update(kind="seq", answers=["d", "musing"])  # only auto routes, all in use -> stop
+        front_behaviour.update(kind="seq", answers=["d", "musing", "musing"])  # only auto routes, all in use -> stop
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--checker-model",
                   "auto:smart,auto:fast,auto") == 1 and "no judge is left; stopping" in buf.getvalue()
         front_behaviour.update(kind="seq", answers=["only draft", "FIXES\n1. wrong"])
@@ -1463,6 +1531,16 @@ def selftest() -> int:
         assert "not approved after 1 cycle(s)" in buf.getvalue()
         front_behaviour.update(kind="seq", answers=["d", "APPROVED", "APPROVED"])  # -1 = no cap
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "-1") == 0
+        # P99: the reminder alone can settle it; the final check then scores both judges that approved the answer
+        front_behaviour.update(kind="seq", answers=["d", "musing", "APPROVED", "APPROVED"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 0
+        assert "judge 1 is now" not in buf.getvalue().rsplit("judges:", 1)[1]
+        said = [r for r in read_ledger(project) if r.get("kind") == "judged"][-2:]
+        assert len(said) == 2 and said[0]["of"] == said[1]["of"] and said[0]["id"] != said[1]["id"], said
+        assert gw("review", said[0]["of"], "fail", "--note", "wrong") == 0 and "2 judge(s) scored" in buf.getvalue()
+        last = {r["id"]: r for r in read_ledger(project) if r.get("kind") == "review"}
+        assert all(last[r["id"]]["verdict"] == "fail" and "final check failed" in last[r["id"]]["note"] for r in said)
+        assert gw("list", "--last", "500") == 0 and " None None " not in buf.getvalue()  # no `judged` row listed
         assert gw("cycle", "--base-url", base, "--job", "cyc") == 2
         # P96: pieces run at once, each answer stays with its piece, and they are joined in brief order
         for n in ("ALPHA", "BETA", "GAMMA"):
@@ -1533,6 +1611,26 @@ def selftest() -> int:
         seasoned = [{"id": f"s{i}", "status": "done", "model_asked": "m4"} for i in (1, 2, 3)] + \
             [{"kind": "review", "id": f"s{i}", "verdict": v} for i, v in ((1, "pass"), (2, "pass"), (3, "fail"))]
         assert pick_judges(lr + flaky + seasoned, "m2") == ["m4", "auto:smart", "auto:fast"]
+        # P99: the judging record ranks first and counts under the model that answered; a poor judge is left out of
+        # the general ranking too; the doer's model and a model the router turns away never judge
+        def C(i, asked, answered=None, status="done"):
+            return {"id": f"c{i}", "status": status, "job": "check", "model_asked": asked, "model_answered": answered}
+
+        def V(i, v):
+            return {"kind": "review", "id": f"c{i}", "verdict": v}
+
+        jr = [C(i, "auto:smart", "good") for i in (1, 2, 3)] + [V(1, "pass"), V(2, "pass"), V(3, "fail")]
+        jr += [C(i, "m4", "m4") for i in (4, 5)] + [V(4, "fail"), V(5, "fail")] + [C(6, "m4", status="failed")]
+        jr += [C(7, "auto", "two"), C(8, "auto", "two"), V(7, "pass"), V(8, "pass")]  # 2 verdicts: not proven yet
+        assert judge_pool(lr + seasoned + jr, "m2") == ["good"], judge_pool(lr + seasoned + jr, "m2")
+        assert pick_judges(lr + seasoned + jr, "m2") == ["good", "auto:smart", "auto:fast"]
+        assert judge_pool(seasoned + jr, "vendor/good") == [] and judge_pool(seasoned, "x") == ["m4"]
+        gone = [{"id": "g1", "status": "failed", "model_asked": "good", "error_class": "model", "job": "check"}]
+        assert judge_pool(jr + gone, "x") == [] and down_models(jr + gone) == {"good"}
+        # P99: an answer given through an auto route counts for the model that answered in the general ranking
+        via = [{"id": f"a{i}", "status": "done", "model_asked": "auto", "model_answered": "wide"} for i in (1, 2, 3)]
+        via += [{"kind": "review", "id": f"a{i}", "verdict": "pass"} for i in (1, 2, 3)]
+        assert judge_pool(via, "x") == ["wide"] and judge_pool(via[:5], "x") == []
         front_behaviour.update(kind="ok")
         # P77: smoothed rate: 2 of 2 (0.75) beats 6 of 16 (0.39), which the old 3-review floor kept out
         few = [L(60 + i, "code", "n", 10) for i in range(16)] + [R(60 + i, "pass" if i < 6 else "fail") for i in range(16)]
