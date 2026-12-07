@@ -132,10 +132,11 @@ dismissed state, so the step waits for the click (or a typed reply).
     `claude plugin install <name>@startup-team --scope local` and leave it enabled: companions are
     on by default (owner). A copy found disabled is enabled with `claude plugin enable`.
     An already-enabled copy, from any marketplace, is left as it is and reported as enabled.
-    Plugins merged into the super skills are removed (owner, 2026-12-07): where `claude plugin list` shows
+    Plugins merged into the super skills are removed (owner, 2026-12-07).
+    How (P95): where `claude plugin list` shows
     `agent-skills`, `antislop`, `taste-skill`, `frontend-design`, `design`, `impeccable`, `owasp-top10` or `osint`
     from `@startup-team` at local scope, run `claude plugin uninstall <name>@startup-team --scope local`; a copy from
-    another marketplace or scope is the owner's own and stays (P95).
+    another marketplace or scope stays.
     Ponytail in every session (owner, 2026-11-30): also run `claude plugin install
     ponytail@<the marketplace of the copy in use> --scope project`, which adds it to `enabledPlugins`
     in the project's shared `.claude/settings.json`, and set `"PONYTAIL_DEFAULT_MODE": "full"` in
