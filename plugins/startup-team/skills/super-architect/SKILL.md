@@ -47,12 +47,14 @@ Everything here is for the plan you write; the developer builds it.
 
 ## Security in the plan
 - For each use case write the abuse case. Walk the trust boundaries: spoofing, tampering, denial, leaks, overload, raised rights.
-- Every request: signed in, allowed, and owner of that record, checked on the server.
+- Every request to a door that is not meant to be public: signed in, allowed, and entitled to that record,
+  checked on the server.
 - Queries and commands are parameterised; output is encoded by the framework. Model output is untrusted input.
 - Uploads: allowed types, size limit, content checked by its first bytes, stored outside the web root.
 - A server-side fetch of a caller's URL: allowed schemes and hosts, no redirects, every resolved address public.
 - Sessions in httpOnly, secure, sameSite cookies with a set lifetime. Rate counters in a shared store when there is more than one instance.
-- Personal data: collect what a stated purpose needs, set how long it is kept, and cover deletion in caches and indexes.
+- Personal data: only what the piece needs, and deletion covers caches and indexes. How long it is kept is the
+  owner's answer; a legal point goes to Legal Team.
 
 ## Evidence
 - Read the installed version from the dependency file, then that version's source or official docs. Tutorials,
@@ -63,11 +65,12 @@ Everything here is for the plan you write; the developer builds it.
 - Order of sources: one skill puts official docs first. Your agent file does: the installed source first, docs only to confirm.
 - Bad input: the sources differ on status codes. Use the project's scheme; with none, one code for all validation failures.
 - Cited links: one skill puts them in code comments. Here they go in the plan.
-- Approval stops for auth, CORS, uploads, limits or new services: here each is one open question, unless already answered.
+- Approval stops for auth, CORS, uploads, limits or new services: here what the owner has not settled is an
+  open question, and a new service or dependency is a PROPOSAL.
 - Spec, capability-map, notice and task files in the repo: none. The plan file in the turn folder is the only one.
 - "Build the full replacement first" against "simplest design": the replacement covers the uses that exist today, nothing more.
 
 ## Merged from
 `api-and-interface-design`, `deprecation-and-migration`, `performance-optimization`, `security-and-hardening`, `source-driven-development`, `spec-driven-development`, from agent-skills (Addy Osmani, MIT).
 Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, ask for the one original skill by name (your agent file, sub-agent requests).
+settle a point, use the one original skill that does, the way your agent file says.

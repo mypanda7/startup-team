@@ -62,8 +62,8 @@ Each role has one merged skill (owner, 2026-12-07), in this plugin at `skills/su
 conflicts between its sources, and with the team's rules, settled in it: `super-tech-lead`,
 `super-architect`, `super-designer`, `super-developer` (the `executor`), `super-qa`, `super-auditor`,
 `super-security`, `super-devops`. The role reads it itself, once per run (the auditor only when an
-item needs settling). The table lists what each one merges; a role asks for one of those originals by
-name only when its merged skill does not settle a point. The ui-ux-pro-max logo search and the main
+item needs settling). The table lists what each one merges; a role uses one of those originals, the way
+its agent file says, only when its merged skill does not settle a point. The ui-ux-pro-max logo search and the main
 session's row are not merged (P93).
 
 Skill names are as the companion plugin names them. `(ask)` means only when the owner asks for it.

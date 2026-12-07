@@ -59,10 +59,11 @@ The OWASP part is written for any stack; the originals are for Python. Use the p
 ## Conflicts settled
 - People: some recon originals collect authors, staff, emails and phone numbers or lead on to skills that track
   people. Never here: a person is not a target, and those follow-on skills are not used.
-- Credentials: never tried, tested or used to sign in, whatever a source allows.
+- Credentials: one you find is never tried or used to sign in, whatever a source allows. Test logins come from the owner.
 - Tools: the originals install scanners, use API keys and run containers. Use what is already there without a key;
   the rest goes under NOT COVERED.
-- Active tests: one set sends payloads and runs scanners. Only on the test environment your agent file allows; production gets a plain GET at most.
+- Active tests: one set sends payloads and runs scanners. Here only harmless, repeatable probes on the
+  test environment the owner named, no load and nothing destructive; production gets a plain GET at most.
 - Sign-in limits: the sources say 5 a minute, 5 to 10 a minute, or 10 in 15 minutes. Judge whether guessing is
   really stopped, per address and per account; the project's number is not a finding by itself.
 - Locking an account after failures can lock out its owner: a growing delay counts as a control too.
@@ -76,4 +77,4 @@ The OWASP part is written for any stack; the originals are for Python. Use the p
 ## Merged from
 `broken-access-control`, `authentication-failures`, `cryptographic-failures`, `injection`, `insecure-design`, `mishandling-exceptional-conditions`, `security-logging-alerting-failures`, `security-misconfiguration`, `software-data-integrity-failures`, `software-supply-chain-failures`, `recon-a-domain-passively`, `find-hidden-subdomains`, `find-exposed-servers`, `who-owns-this-domain`, `find-leaks-in-the-wild`, `what-leaked-about-you`, `secrets-in-git-history`, `secrets-in-file-metadata`, `read-deleted-pages`, from owasp-top10 (OWASP Top 10 Web Skills contributors, MIT) and osint (osint-skills contributors, MIT).
 Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, ask for the one original skill by name (your agent file, sub-agent requests).
+settle a point, use the one original skill that does, the way your agent file says.

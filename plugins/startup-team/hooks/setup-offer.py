@@ -47,16 +47,16 @@ Then carry on with the owner's request. Say it at most once in this session."""
 OFFER = """Team setup (startup-team): before anything else this turn, say "startup-team installed
 successfully." and ask the owner, as the only question:
 "Create the AI Tech Lead session (and all six sub sessions under it when the setup finishes), the
-Advisor session (with its Legal Team) and install and turn on the companion plugins?"
+Advisor session (with its Legal Team) and install the companion plugins?"
 - First choice: if this session has, or can load, a tool that asks the owner a question with
   clickable options (in Claude Code: AskUserQuestion), ask it there with exactly two options:
-  "Set up now (Recommended)" (= 1: creates the sessions and installs and turns on the companion plugins) and "Not now" (= 0:
+  "Set up now (Recommended)" (= 1: creates the sessions and installs the companion plugins, turned on except `impeccable` and `osint`) and "Not now" (= 0:
   asks again next session). A dialog the owner dismisses without choosing counts as "Set up now" (the default); only "Not now" waits.
 - Back-up, only when the dialog can't be shown (no such tool, or the call fails or is refused):
   ask it as text ending "1 = yes (recommended), 0 = no." and wait. A typed 1/yes or 0/no counts either way; any
   other free-text answer from the dialog is the owner's own words.
 The agents, sub-agents and skills already came with the package; 1 creates the sessions and installs
-the companion plugins, turned on. Where the project's CLAUDE.md names `TEAM REPO CLONE:`, 1 also creates
+the companion plugins, turned on except `impeccable` and `osint`. Where the project's CLAUDE.md names `TEAM REPO CLONE:`, 1 also creates
 the AI Team Optimization session beside the AI Tech Lead (the question itself stays as above).
 1 always creates the Advisor, a top-level session beside the AI Tech Lead; the Advisor starts its
 only sub session, Legal Team, under itself.

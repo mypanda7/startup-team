@@ -15,7 +15,7 @@ install or another agent (`ROSTER.md`, "Precedence").
 - Name the subject, the audience and the one job of the screen. The project's identity leads; taste never redirects it.
 - Know the kind of screen. One that persuades may be bold; one people work in or read is precise and quiet.
 - On a change, keep the look, behaviour and copy that are not part of it.
-- Order sections by the content, not by a template. Before you finish, take one decoration away.
+- Order sections by the content, not by a template. Before you show a proposal, take one decoration away.
 
 ## Hierarchy and layout
 - Two-second test: what is seen first, and is it the main action?
@@ -66,6 +66,7 @@ install or another agent (`ROSTER.md`, "Precedence").
   own icon style. What the project mandates is never a finding; their lists apply only where the project is silent.
 - Motion: one source makes micro-interactions mandatory, two want motion rare. Press and focus feedback always,
   other motion only with a purpose, no endless loops.
+- Sizes, line lengths and spacing given above apply only where the project or the approved design is silent.
 - Boldness: the marketing advice never applies to an app screen.
 - Copy: words the owner wrote or approved are raised as a question, never cut, an em dash included.
 - Process: the sources run scripts, gates, setup, menus and report files. None run here; PROPOSE, BRIEF and REVIEW
@@ -75,4 +76,4 @@ install or another agent (`ROSTER.md`, "Precedence").
 ## Merged from
 `frontend-ui-engineering`, `browser-testing-with-devtools`, `idea-refine`, `antislop-ui`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `design-taste-frontend` (taste-skill), `ui-ux-pro-max`, `design-critique`, `accessibility-review`, `design-handoff`, `frontend-design`, `impeccable`, from agent-skills (Addy Osmani, MIT), antislop (Miqdad Badjuber, MIT), taste-skill (Leonxlnx, MIT), ui-ux-pro-max (Next Level Builder, MIT), design (Anthropic, Apache 2.0), frontend-design (Anthropic, Apache 2.0) and impeccable (Paul Bakaus, Apache 2.0).
 Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, ask for the one original skill by name (your agent file, sub-agent requests).
+settle a point, use the one original skill that does, the way your agent file says.

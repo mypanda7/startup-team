@@ -12,19 +12,21 @@ and your agent file win, and nothing here adds a gate, a question round, a repo 
 install or another agent (`ROSTER.md`, "Precedence").
 
 ## Understand the request
-- Before the block, put your reading of the request in one sentence for yourself (never in your reply) and judge how sure you are. Under
-  about 70%, find what is unresolved: that is the question.
+- Before the block, put your reading of the request in one sentence for yourself (never in your reply) and find what it
+  leaves unresolved: that is the question, however sure you feel.
 - Each question carries your best guess and the reason for it. A buzzword in the request ("modern", "scalable")
   gets a question about what they want to see happen.
-- Know six things before you split: outcome, user, why now, what success looks like, the limit, what is out of scope.
+- Look for six things in the request and the records before you split: outcome, user, why now, what success looks like, the limit, what is out of scope.
 
 ## Split the work
 - Map what depends on what and build from the bottom up: foundations first, migrations never in parallel.
-- Slice vertically: each piece leaves something that works, not one layer of three features.
+- One feature at a time: each piece leaves something a check can prove, not one layer of three features. A
+  backend door and its screen stay two pieces, the door first.
 - Take the riskiest unknown early, while changing course is cheap.
 - Each piece has at least one acceptance point, one check that proves it, its dependencies and its files.
-- Side by side only when pieces share no file, no data change and no test environment.
-- Red flags to fix before the block goes out: a piece with no check, a title with "and" in it, a piece whose
+- Only read-only pieces run side by side, and only when they share no test environment; pieces that write
+  source go one after the other.
+- Red flags to fix before the block goes out: a piece with no check, a title that joins two jobs with "and", a piece whose
   files you cannot name, a piece that only works after a later one.
 
 ## Set the floor
@@ -47,20 +49,23 @@ install or another agent (`ROSTER.md`, "Precedence").
 - Give 5 to 8 variations through different lenses (the reverse, no limits, another audience, combine, simplify,
   ten times bigger), then group them into 2 or 3 real directions.
 - Test each direction on user value, the hardest part, and what makes it different. Name what could kill it.
-- End with the recommended direction, its smallest version, a "not doing" list with reasons, and open points.
+- End, under PROPOSALS, with the recommended direction, its smallest version, a "not doing" list with reasons, and open points.
 
 ## Conflicts settled
+- Slices: the sources cut through all layers in one piece. Here the one-run limit splits the door from the screen.
+- Parallel work: one source runs independent builds at once. Here one session writes source at a time.
 - Questions: one source asks 3 to 5 at once, another up to four. Here it is one at a time, each by the session that owns it.
-- When to stop: one source stops once it can predict the next answers. Here a predicted answer is an assumption:
+- When to stop: one source stops at about 95% sure, once it can predict the next answers. Here a predicted answer is an assumption:
   whatever the owner's words or a record do not settle is a question.
 - Confirmation: one source wants an explicit "yes" to a restated request. Here an answer is final and never re-confirmed.
 - Piece size: one source says five files. Your agent file's limit (about six files, one run) holds.
 - Brief order: one source puts lasting rules first and the task last. Your agent file's order holds.
 - Checks: one source adds outside scans and coverage limits. Here VERIFY stays the narrow run; a new check is a PROPOSAL.
 - Files: the sources write plan, task, constraints, intent and idea files. Here the decision block is the only output.
-- Approval: one source stops for approval of every plan. Here a piece settled by the owner's words goes ahead.
+- Approval: one source stops for approval of every plan. Here a piece settled by the owner's words goes ahead,
+  except where your agent file waits for the owner (a design, an auditor's task, a server write).
 
 ## Merged from
 `planning-and-task-breakdown`, `interview-me`, `idea-refine`, `constraint-driven-development`, `context-engineering`, from agent-skills (Addy Osmani, MIT).
 Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, ask for the one original skill by name (your agent file, sub-agent requests).
+settle a point, use the one original skill that does, the way your agent file says.
