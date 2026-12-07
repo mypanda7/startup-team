@@ -10,7 +10,8 @@
   gateway.py mask --brief <file> --out <file> [--terms <file>]      (sends nothing)
   gateway.py unmask --map <task id | file> --in <file> --out <file>  (sends nothing)
   gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>[,<m>...], the first judges; the rest: the best-scoring other models with 3+ reviews,
-                   else auto routes]  [--max-cycles n, default 0: no cap]   (doer + judge 1, then judge 2, judge 3
+                   else auto routes]  [--max-cycles n, default 0: no cap]   (--brief a b c: one piece per file, all at once, each
+                   with its own judges; one combined file; exit 1 if a piece is not approved: P96)   (doer + judge 1, then judge 2, judge 3
                    on a split; a progress line per step; exit 0 approved, 1 failed, 2 refused, 3 not approved
                    within --max-cycles: P78, P86)  [--keepalive s, default 30: a keep-alive line while a
                    launch is open; 0 turns it off: P88]
@@ -51,6 +52,7 @@ scores --last n: the reviewed, pass and median columns cover only each job+model
 launches (ledger order); launches stay all-time.
 """
 import argparse
+import concurrent.futures
 import contextlib
 import http.client
 import io
@@ -118,6 +120,17 @@ def scrub(text: str) -> str:
     return text
 
 
+_tls = threading.local()  # P96: per piece when pieces run at once: its output buffer and line prefix
+_ledger_lock = threading.Lock()
+
+
+def say(text: str) -> None:
+    buf = getattr(_tls, "buf", None)
+    out = buf or sys.stdout
+    out.write(("" if buf else getattr(_tls, "prefix", "")) + str(text) + "\n")  # one write: lines don't interleave
+    out.flush()
+
+
 def ledger_path(project: Path) -> Path:
     folder = project / ".handoff" / "gateway"
     folder.mkdir(parents=True, exist_ok=True)
@@ -125,7 +138,7 @@ def ledger_path(project: Path) -> Path:
 
 
 def append_ledger(project: Path, row: dict) -> None:
-    with ledger_path(project).open("a", encoding="utf-8") as f:
+    with _ledger_lock, ledger_path(project).open("a", encoding="utf-8") as f:
         f.write(json.dumps(row, ensure_ascii=False) + "\n")
 
 
@@ -463,6 +476,7 @@ def cmd_launch(a) -> int:
     row = {"id": task_id, "time": time.strftime("%Y-%m-%d %H:%M:%S"), "model_asked": None,
            "model_answered": None, "status": "refused", "tokens": None, "brief": a.brief,
            "out": a.out, "error_class": None, "error": None, "job": job_type(a.job)}
+    a.row = row  # callers read their own launch here: other launches append to the same ledger (P96)
     try:
         check_host(a.base_url, a.allow_host)
         key = get_key(a.key_env)
@@ -494,7 +508,7 @@ def cmd_launch(a) -> int:
     except Refused as e:
         row.update(error_class="guard", error=scrub(str(e)))
         append_ledger(project, row)
-        print(f"{task_id} refused: {e}")
+        say(f"{task_id} refused: {e}")
         return 2
     try:
         heads = {}
@@ -520,12 +534,12 @@ def cmd_launch(a) -> int:
         row.update(status="done", model_answered=model if isinstance(model, str) else None,
                    tokens=usage.get("total_tokens"), out_bytes=len(answer.encode("utf-8")))
         append_ledger(project, row)
-        print(task_id + (f" ({len(unrestored)} placeholder(s) not restored; see log)" if unrestored else ""))
+        say(task_id + (f" ({len(unrestored)} placeholder(s) not restored; see log)" if unrestored else ""))
         return 0
     except Failed as e:
         row.update(status="failed", error_class=e.error_class, error=scrub(str(e)))
         append_ledger(project, row)
-        print(f"{task_id} failed: {e.error_class}")
+        say(f"{task_id} failed: {e.error_class}")
         return 1
 
 
@@ -564,57 +578,61 @@ def cmd_ask(a) -> int:
     elif a.brief:
         brief = Path(a.brief)
     else:
-        print("refused: give --text or --brief")
+        say("refused: give --text or --brief")
         return 2
     terms = Path(a.terms) if a.terms else folder / f"{stem}.terms.txt"
     if not a.terms:
         terms.write_text("", encoding="utf-8")
     model = a.model or pick_model(read_ledger(project), a.job)
     tries = [model] + (["auto"] if model != "auto" else [])
-    launched, stretched = 0, False
+    ran, stretched = [], False
     for n, m in enumerate(tries):
         out = folder / f"{stem}{'' if n == 0 else '-' + str(n + 1)}.out.txt"
         la = argparse.Namespace(**vars(a))
         la.brief, la.out, la.model, la.terms = str(brief), str(out), m, str(terms)
         rc = cmd_launch(la)
-        launched += 1
-        if rc == 1 and not stretched and (read_ledger(project) or [{}])[-1].get("error_class") == "timeout":
+        ran.append(la.row)
+        if rc == 1 and not stretched and la.row.get("error_class") == "timeout":
             # P77 (owner, 2026-12-03): a slow, smarter model gets one more try with a longer limit.
             stretched = True
             la.timeout = min(max(2 * a.timeout, 300.0), 600.0)
             out = folder / f"{stem}-{n + 1}-long.out.txt"
             la.out = str(out)
-            print(f"timed out: one more try on {m} with {la.timeout:.0f} s")
+            say(f"timed out: one more try on {m} with {la.timeout:.0f} s")
             rc = cmd_launch(la)
-            launched += 1
+            ran.append(la.row)
         if rc == 0:
-            print("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
-            print(out.read_text(encoding="utf-8"))
-            print("--- review it: gateway.py review <id> pass|fail --note ...")
+            a.row = la.row
+            say("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
+            say(out.read_text(encoding="utf-8"))
+            say("--- review it: gateway.py review <id> pass|fail --note ...")
             return 0
         # A guard refusal of the picked model id (some ids look secret-shaped) is retried on auto too;
         # any other refusal refuses again on auto with nothing sent.
     if rc == 2:
-        print("refused: nothing was sent; fix the brief and ask again")
+        say("refused: nothing was sent; fix the brief and ask again")
         return 2
     # Delegate as much as possible (owner): a rate limit is waited out once, then auto is tried again.
-    last = (read_ledger(project) or [{}])[-1]
+    last = ran[-1]
     wait = reset_wait(last.get("error") or "") if last.get("error_class") == "rate-limit" else None
     if wait is not None:
-        print(f"rate-limited: waiting {wait} s for the router's reset, then one more try on auto")
+        say(f"rate-limited: waiting {wait} s for the router's reset, then one more try on auto")
         time.sleep(wait)
         out = folder / f"{stem}-{len(tries) + 1}.out.txt"
         la = argparse.Namespace(**vars(a))
         la.brief, la.out, la.model, la.terms = str(brief), str(out), "auto", str(terms)
-        if cmd_launch(la) == 0:
-            print("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
-            print(out.read_text(encoding="utf-8"))
-            print("--- review it: gateway.py review <id> pass|fail --note ...")
+        rc = cmd_launch(la)
+        ran.append(la.row)
+        if rc == 0:
+            a.row = la.row
+            say("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
+            say(out.read_text(encoding="utf-8"))
+            say("--- review it: gateway.py review <id> pass|fail --note ...")
             return 0
     # The records check wants the ledger ids and the real try count on this line (owner).
-    k = launched + (wait is not None)
-    ids = ", ".join(str(e.get("id", "?")) for e in read_ledger(project)[-k:])
-    print(f"failed twice: do the part here and record `GATEWAY: none: failed twice ({k} tries: {ids})`")
+    k = len(ran)
+    ids = ", ".join(str(e.get("id", "?")) for e in ran)
+    say(f"failed twice: do the part here and record `GATEWAY: none: failed twice ({k} tries: {ids})`")
     return 1
 
 
@@ -628,23 +646,25 @@ def _ask_quiet(a, text: str, job: str, model, name: str):
     ns = argparse.Namespace(**vars(a))
     ns.text, ns.brief, ns.terms, ns.job, ns.model, ns.name = text, "", "", job, model or "", name
     buf, out, stop = io.StringIO(), sys.stdout, threading.Event()
+    prefix = getattr(_tls, "prefix", "")
 
     def beat(every: float, t0: float) -> None:  # P88: a keep-alive line while the launch is open
         while not stop.wait(every):
-            print(f"keep-alive: {name} working ({int(time.time() - t0)} s)", file=out, flush=True)
+            out.write(f"{prefix}keep-alive: {name} working ({int(time.time() - t0)} s)\n")
+            out.flush()
 
     if getattr(a, "keepalive", 0) > 0:
         threading.Thread(target=beat, args=(a.keepalive, time.time()), daemon=True).start()
+    _tls.buf = buf  # not redirect_stdout: that is process-wide, and pieces run in threads (P96)
     try:
-        with contextlib.redirect_stdout(buf):
-            rc = cmd_ask(ns)
+        rc = cmd_ask(ns)
     finally:
+        _tls.buf = None
         stop.set()
     for line in buf.getvalue().splitlines():
         if line.startswith(("timed out", "rate-limited", "failed", "refused")):
-            print(line, flush=True)
-    done = [r for r in read_ledger(Path(a.project)) if r.get("kind") != "review" and r.get("status") == "done"]
-    return rc, (done[-1] if done else {})
+            say(line)
+    return rc, (ns.row if rc == 0 else {})
 
 
 def pick_checker(rows: list, doer_model: str, want_all: bool = False, min_reviews: int = 1):
@@ -689,16 +709,18 @@ def cmd_cycle(a) -> int:
     the stop with no answer on a failed launch are builder detail (P86)."""
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
+    if len(a.brief) > 1:
+        return cmd_pieces(a)
     project = Path(a.project)
     reqs = a.text
     if not reqs and a.brief:
         try:
-            reqs = Path(a.brief).read_text(encoding="utf-8")
+            reqs = Path(a.brief[0]).read_text(encoding="utf-8")
         except (OSError, UnicodeDecodeError) as e:
-            print(f"refused: cannot read the brief ({type(e).__name__})")
+            say(f"refused: cannot read the brief ({type(e).__name__})")
             return 2
     if not reqs or not reqs.strip():
-        print("refused: give --text or --brief")
+        say("refused: give --text or --brief")
         return 2
     base, total = a.name or job_type(a.job), max(0, a.max_cycles)  # 0 or less = no cap
     given = [m.strip() for m in a.checker_model.split(",") if m.strip()]
@@ -716,7 +738,7 @@ def cmd_cycle(a) -> int:
                                             "only:\n" + st["fixes"])
         rc, row = _ask_quiet(a, prompt, a.job, a.model, f"{base}-do{st['i']}")
         if rc != 0:
-            print(f"{step()}: doer {'refused' if rc == 2 else 'failed'}; stopping", flush=True)
+            say(f"{step()}: doer {'refused' if rc == 2 else 'failed'}; stopping")
             return rc
         out = Path(row.get("out") or "")
         out = out if out.is_absolute() else project / out
@@ -725,8 +747,8 @@ def cmd_cycle(a) -> int:
             doer = row.get("model_asked") or ""
             doer = row.get("model_answered") or doer if doer.startswith("auto") else doer  # auto: who answered
             st["judges"], st["doer"] = pick_judges(read_ledger(project), doer, given), doer
-            print(f"judges: {', '.join(st['judges'])}", flush=True)
-        print(f"{step()}: doer {st['id']} answered ({row.get('model_answered')})", flush=True)
+            say(f"judges: {', '.join(st['judges'])}")
+        say(f"{step()}: doer {st['id']} answered ({row.get('model_answered')})")
         return 0
 
     def judge(j: int):
@@ -736,7 +758,7 @@ def cmd_cycle(a) -> int:
                  "first line FIXES, then a numbered list of each concrete problem and how to fix it. Nothing else.")
         rc, row = _ask_quiet(a, check, "check", st["judges"][j - 1], f"{base}-judge{j}-{st['i']}")
         if rc != 0:
-            print(f"{step()}: judge {j} {'refused' if rc == 2 else 'failed'}; answer {st['id']} is unchecked",
+            say(f"{step()}: judge {j} {'refused' if rc == 2 else 'failed'}; answer {st['id']} is unchecked",
                   flush=True)
             return rc, False
         c_out = Path(row.get("out") or "")
@@ -748,12 +770,12 @@ def cmd_cycle(a) -> int:
             append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line")
             return 0, None
         if lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
-            print(f"{step()}: judge {j} approved", flush=True)
+            say(f"{step()}: judge {j} approved")
             return 0, True
         else:
             st["fixes"] = "\n".join(lines[at[-1] + 1:]).strip() or "the judge gave no reason"
         n = max(1, sum(1 for x in st["fixes"].splitlines() if re.match(r"\s*\d+[.)]", x)))
-        print(f"{step()}: judge {j} asked for {n} fix(es)", flush=True)
+        say(f"{step()}: judge {j} asked for {n} fix(es)")
         append_review(project, st["id"], "fail", f"cycle judge {j}: " + st["fixes"][:150])
         return 0, False
 
@@ -767,9 +789,9 @@ def cmd_cycle(a) -> int:
             nxt = [m for m in pick_checker(read_ledger(project), st["doer"], want_all=True, min_reviews=3) +
                    ["auto:smart", "auto:fast", "auto"] if m not in st["used"] and m not in st["judges"]]
             if not nxt:
-                print(f"{step()}: judge {j} gave no verdict and no judge is left; stopping", flush=True)
+                say(f"{step()}: judge {j} gave no verdict and no judge is left; stopping")
                 return 1, False
-            print(f"{step()}: judge {j} gave no verdict; judge {j} is now {nxt[0]}", flush=True)
+            say(f"{step()}: judge {j} gave no verdict; judge {j} is now {nxt[0]}")
             st["judges"][j - 1] = nxt[0]
 
     def until_ok(j: int) -> int:
@@ -790,16 +812,52 @@ def cmd_cycle(a) -> int:
         rc, ok = verdict(1)
         if rc or ok:
             return rc
-        print(f"{step()}: judges 1 and 2 disagree; judge 3 decides", flush=True)
+        say(f"{step()}: judges 1 and 2 disagree; judge 3 decides")
         return until_ok(3)
 
     rc = run()
     if rc == 0:
-        print(f"approved after {st['i']} cycle(s): {st['out']} (doer {st['id']}); verify it, then: "
-              f"gateway.py review {st['id']} pass|fail", flush=True)
+        a.result = (st["out"], st["id"])
+        say(f"approved after {st['i']} cycle(s): {st['out']} (doer {st['id']}); verify it, then: "
+              f"gateway.py review {st['id']} pass|fail")
     elif rc == 3:
-        print(f"not approved after {total} cycle(s); last answer {st['out']} (doer {st['id']})", flush=True)
+        say(f"not approved after {total} cycle(s); last answer {st['out']} (doer {st['id']})")
     return rc
+
+
+def cmd_pieces(a) -> int:
+    """P96: the task, already split into one brief per smaller task, runs as one cycle per brief, all at once, each with
+    its own executor and judges; the approved answers are joined in brief order for the one final check (owner,
+    2026-12-07). No cap on how many run, the combined file and the NOT APPROVED marker are builder detail (P96)."""
+    project = Path(a.project)
+    if a.text or not all(Path(b).is_file() for b in a.brief):
+        say("refused: give one existing brief file per piece, and no --text")
+        return 2
+    base = a.name or job_type(a.job)
+
+    def one(item):
+        k, brief = item
+        ns = argparse.Namespace(**vars(a))
+        ns.brief, ns.name, ns.result = [brief], f"{base}-p{k}", None
+        _tls.prefix = f"[{k}] "
+        try:
+            cmd_cycle(ns)
+        except Exception as e:  # one broken piece must not lose the others
+            say("error: " + scrub(f"{type(e).__name__}: {e}"))
+        return ns.result
+
+    say(f"{len(a.brief)} pieces, all running at once")
+    with concurrent.futures.ThreadPoolExecutor(len(a.brief)) as pool:
+        results = list(pool.map(one, enumerate(a.brief, 1)))
+    parts = [r[0].read_text(encoding="utf-8").rstrip("\n") if r else f"[PIECE {k} NOT APPROVED: {Path(b).name}]"
+             for k, (r, b) in enumerate(zip(results, a.brief), 1)]
+    stem = re.sub(r"[^A-Za-z0-9_-]+", "-", base).strip("-")[:40] or "pieces"
+    out = ledger_path(project).parent / f"{stem}-combined-{time.strftime('%Y%m%d-%H%M%S')}-{secrets.token_hex(2)}.out.txt"
+    out.write_text("\n\n".join(parts) + "\n", encoding="utf-8")
+    ids = [r[1] for r in results if r]
+    say(f"{len(ids)} of {len(a.brief)} pieces approved; combined: {out}")
+    say(f"one final check: read the combined file, then gateway.py review <id> pass|fail for: {', '.join(ids) or 'none'}")
+    return 0 if len(ids) == len(a.brief) else 1
 
 
 def cmd_list(a) -> int:
@@ -932,7 +990,7 @@ def main(argv=None) -> int:
     cy = sub.add_parser("cycle", help="doer + judge 1, then judge 2, judge 3 on a split (P78, P86)")
     cy.add_argument("--job", required=True)
     cy.add_argument("--text", default="")
-    cy.add_argument("--brief", default="")
+    cy.add_argument("--brief", nargs="+", default=[])  # several: one per piece, run at once (P96)
     cy.add_argument("--name", default="")
     cy.add_argument("--model", default="")
     cy.add_argument("--checker-model", default="")
@@ -996,7 +1054,7 @@ def run(argv=None) -> int:
 # ---------------------------------------------------------------- selftest (127.0.0.1 stubs only)
 def _stub(behaviour: dict):
     """A loopback HTTP server; behaviour["kind"] picks the reply. Returns (server, port, counter)."""
-    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
     counter = [0]
 
     class H(BaseHTTPRequestHandler):
@@ -1032,6 +1090,12 @@ def _stub(behaviour: dict):
             if kind == "echo_brief":
                 sent = json.loads(body.decode("utf-8"))["messages"][0]["content"]
                 bodies[kind] = {"choices": [{"message": {"content": sent}}]}
+            if kind == "pieces":
+                sent = json.loads(body.decode("utf-8"))["messages"][0]["content"]
+                if not sent.startswith("Judge a"):
+                    time.sleep(0.5)
+                bodies[kind] = {"choices": [{"message": {"content": "APPROVED" if sent.startswith("Judge a")
+                                                         else "done " + sent.split()[-1]}}], "model": "m"}
             if kind == "fixed":
                 bodies[kind] = {"choices": [{"message": {"content": behaviour["answer"]}}]}
             if kind == "seq":
@@ -1050,7 +1114,7 @@ def _stub(behaviour: dict):
         def log_message(self, *a):
             pass
 
-    server = HTTPServer(("127.0.0.1", 0), H)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), H)
     threading.Thread(target=server.serve_forever, daemon=True).start()
     return server, server.server_address[1], counter
 
@@ -1394,6 +1458,38 @@ def selftest() -> int:
         front_behaviour.update(kind="seq", answers=["d", "APPROVED", "APPROVED"])  # -1 = no cap
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "-1") == 0
         assert gw("cycle", "--base-url", base, "--job", "cyc") == 2
+        # P96: pieces run at once, each answer stays with its piece, and they are joined in brief order
+        for n in ("ALPHA", "BETA", "GAMMA"):
+            (project / f"{n}.md").write_text(f"Write about {n}", encoding="utf-8")
+        front_behaviour.update(kind="pieces")
+        briefs = [str(project / f"{n}.md") for n in ("ALPHA", "BETA", "GAMMA")]
+        t0 = time.time()
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", *briefs, "--name", "fan") == 0
+        assert time.time() - t0 < 1.4, "the pieces did not run at once"
+        joined = max((project / ".handoff" / "gateway").glob("fan-combined-*")).read_text(encoding="utf-8")
+        assert joined == "done ALPHA\n\ndone BETA\n\ndone GAMMA\n", joined
+        assert "[2] cycle 1: judge 1 approved" in buf.getvalue() and "3 of 3 pieces approved" in buf.getvalue()
+        (project / "BAD.md").write_text("  ", encoding="utf-8")
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", briefs[0], str(project / "BAD.md"),
+                  "--name", "half") == 1
+        joined = max((project / ".handoff" / "gateway").glob("half-combined-*")).read_text(encoding="utf-8")
+        assert joined == "done ALPHA\n\n[PIECE 2 NOT APPROVED: BAD.md]\n", joined
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", briefs[0], "no-such-file") == 2
+        # P96: another launch appending to the shared ledger never swaps its answer in
+        real = globals()["cmd_ask"]
+
+        def noisy(ns):
+            rc = real(ns)
+            append_ledger(project, {"id": "other", "status": "done", "out": str(project / "BAD.md")})
+            return rc
+
+        globals()["cmd_ask"] = noisy
+        try:
+            front_behaviour.update(kind="pieces")
+            assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about DELTA") == 0
+            assert "(doer other)" not in buf.getvalue(), "took another launch's answer"
+        finally:
+            globals()["cmd_ask"] = real
         # P78 audit T1: pick_checker skips the doer's model; best-scoring other model, else auto:smart
         lr = [{"id": "1", "status": "done", "model_asked": "d"}, {"kind": "review", "id": "1", "verdict": "pass"},
               {"id": "2", "status": "done", "model_asked": "m2"}, {"kind": "review", "id": "2", "verdict": "fail"},
