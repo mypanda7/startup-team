@@ -662,6 +662,8 @@ and keeps a ledger in `.handoff/gateway/ledger.jsonl`. A project switches it on 
 CLAUDE.md, the base URL, the NAME of the environment variable that holds the key (the key itself
 never appears in the project, a brief, a record or a reply), and these commands:
 - `gateway.py --base-url <url> --key-env <NAME> health`: `ok <n models>`, `down <reason>` or `auth`.
+- `gateway.py ... cycle --job <type> --brief <one file per piece> [--terms <file>] [--model <name>]`:
+  the delegation command: each piece runs executor and judges, all at once, into one combined file (P96).
 - `gateway.py ... launch --brief <file> --out <file> [--job <type>] [--terms <file>] [--model <name>]`:
   masks, sends, restores, and prints a task id; the ledger row keeps the job type.
 - `gateway.py ... review <id> pass|fail [--note <text>]`, `scores [--job <type>] [--last n]` and
@@ -717,8 +719,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     piece runs executor and judges (below; `gateway.py ask` is the single call inside it). It reads the base
     URL and key variable name from the project's CLAUDE.md, picks the best-scoring model for the job
     (skipping one whose last call failed on the model), retries once on `auto`, writes the brief and
-    answer under `.handoff/gateway/` and prints the answer.
-  - The caller checks the answer against the requirement and records `gateway.py review <id>
+    answers under `.handoff/gateway/` and prints where the answer, or the combined file, is.
+  - The caller checks the combined output once against the requirement and records `gateway.py review <id>
     pass|fail --note ...`, so the scores keep improving.
   - Drafts around a run are delegable too: test lists before QA runs, write-ups after, audit
     checklists, summaries, briefs, copy and code drafts.
@@ -772,7 +774,7 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
 - Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
   possible and spend fewer Claude tokens.
   - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing
-    each gateway brief (the prompt sent to a free model), checking each answer, putting the parts together, and every owner question.
+    each gateway brief (the prompt sent to a free model), the one check of the combined output, and every owner question.
   - The free models do the labor: every draft, rewrite, list, summary and transform.
   - Small pieces: a part too big for one good answer is split first (one function, one section,
     one list per brief). A part whose answer fails for size or quality is split smaller and sent
@@ -781,13 +783,13 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     OpenRouter's free models or another free tool). With none, Claude does the work itself.
 When the project's CLAUDE.md names the gateway's base URL, key variable and commands, this rule
 applies to every main session, sub session, role session, agent, sub-agent, skill and command of
-the team: each of them may delegate, and each checks what comes back against the requirement (the
+the team: each of them may delegate, and each checks the combined output once against the requirement (the
 brief, the owner's words, the project's rules) before using it. Questions to the owner and their
 answers are never sent. Without that section nothing here changes.
 - Your main task, in every main and sub session: DELEGATE and REVIEW. Hand each text-producing
   part of your work to the outside models: drafts of code, copy, plans, test lists, reviews,
-  summaries, briefs. Then CHECK each answer against the request and the project's rules, fix or
-  redo it yourself when it fails, and PUT THE PARTS TOGETHER. You stay responsible for the result.
+  summaries, briefs. Then CHECK the combined output once against the request and the project's rules,
+  and fix or redo yourself what fails. You stay responsible for the result.
 - The loop, per task: split it, `gateway.py ... cycle --job <type> --brief <files>` (without `--model` it
   takes what `pick --job <type>` prints), then your check of the combined output, then ALWAYS
   `review <id> pass|fail [--note <why>]`, also on a fail and before you redo it. Job types:

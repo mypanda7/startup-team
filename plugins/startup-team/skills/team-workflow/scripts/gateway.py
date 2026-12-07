@@ -989,7 +989,7 @@ def main(argv=None) -> int:
     cy = sub.add_parser("cycle", help="doer + judge 1, then judge 2, judge 3 on a split (P78, P86)")
     cy.add_argument("--job", required=True)
     cy.add_argument("--text", default="")
-    cy.add_argument("--brief", nargs="+", default=[])  # several: one per piece, run at once (P96)
+    cy.add_argument("--brief", nargs="+", action="extend", default=[])  # one per piece, repeated flag too (P96, P98)
     cy.add_argument("--name", default="")
     cy.add_argument("--model", default="")
     cy.add_argument("--checker-model", default="")
@@ -1499,6 +1499,15 @@ def selftest() -> int:
             assert "(doer other)" not in buf.getvalue(), "took another launch's answer"
         finally:
             globals()["cmd_ask"] = real
+        # P98: a repeated --brief adds a piece, it never replaces the one before
+        front_behaviour.update(kind="pieces")
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", briefs[0], "--brief", briefs[1],
+                  "--name", "twice") == 0
+        joined = max((project / ".handoff" / "gateway").glob("twice-combined-*")).read_text(encoding="utf-8")
+        assert joined == "done ALPHA
+
+done BETA
+", joined
         # P98: --terms is masked in every executor and judge call of a cycle
         (project / "terms.txt").write_text("Zebulon\n", encoding="utf-8")
         front_behaviour.update(kind="pieces")

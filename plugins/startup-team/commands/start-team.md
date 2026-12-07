@@ -216,8 +216,8 @@ dismissed state, so the step waits for the click (or a typed reply).
        - Base URL: <the address found in 12.1>. Key variable: FREELLMAPI_API_KEY (the name only;
          the key is never written, pasted or printed).
        - Commands, with the plugin at <plugin folder>: `python <plugin folder>/skills/team-workflow/scripts/gateway.py
-         --base-url <base URL> --key-env FREELLMAPI_API_KEY health | launch --brief <file> --out
-         <file> --terms <file> --job <type> | pick --job <type> | review <id> pass|fail | scores |
+         --base-url <base URL> --key-env FREELLMAPI_API_KEY health | cycle --job <type> --brief
+         <one file per piece> --terms <file> | launch --brief <file> --out <file> --job <type> | pick --job <type> | review <id> pass|fail | scores |
          list | log <id>` (plus `mask` / `unmask` to check locally).
        - Every brief is masked before it leaves: the words in .handoff/private-words.txt, emails,
          secret-shaped text and the terms the anonymizer agent lists. The real values come back
@@ -225,7 +225,8 @@ dismissed state, so the step waits for the click (or a typed reply).
        - Stays here, never delegated: code for auth, permissions, payments and database changes;
          reading or writing files, running commands or tests, pushes, deploys, approvals and
          questions to the owner.
-       - Every answer is checked here against the request and this file's rules before it is used.
+       - Delegated work is split into smaller pieces that run at once (`cycle`), each with its judges; the
+         combined output is checked here once against the request and this file's rules before it is used.
        ```
     6. Run the `health` command again with the base URL; then ONE trial launch: write
        `.handoff/gateway/trial-brief.txt` holding "Rewrite in plain words: The meeting has been moved
