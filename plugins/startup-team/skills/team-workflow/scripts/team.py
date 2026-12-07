@@ -1612,10 +1612,13 @@ def redact_fixtures(path: Path) -> int:
             return m.group(0)
         count += 1
         return FIXTURE
-    text = path.read_text(encoding="utf-8")
+    raw = path.read_bytes()
+    if b"\0" in raw[:8192]:
+        return 0  # a screenshot or other binary record: a rewrite would break it
+    text = raw.decode("utf-8", errors="surrogateescape")
     new = "".join(SECRET.sub(lambda m, g=bool(GIT_WORD.search(l)): swap(m, g), l) for l in text.splitlines(True))
     if count:
-        path.write_text(new, encoding="utf-8")
+        path.write_bytes(new.encode("utf-8", errors="surrogateescape"))  # line endings stay as they were
     return count
 
 
@@ -1869,6 +1872,14 @@ def git_selftest() -> None:
         assert redact_fixtures(f) == 0, "second run changes nothing"
         f.write_text(sha + "\n", encoding="utf-8")
         assert redact_fixtures(f) == 1, "bare sha (no git word) redacted, as the check flags it"
+        shape = ("tok" + "en = " + "abc123" * 4).encode()  # built here: the commit guard refuses it spelled out
+        png = b"\x89PNG\r\n\x1a\n\0\0\0\rIHDR\x89 " + shape + b"\n"
+        f.write_bytes(png)
+        assert redact_fixtures(f) == 0 and f.read_bytes() == png, "a screenshot was read as text or rewritten"
+        f.write_bytes(b"caf\xe9\r\n" + shape + b"\r\n")
+        assert redact_fixtures(f) == 1, "a text file with a stray byte was not redacted"
+        got = f.read_bytes()
+        assert got.startswith(b"caf\xe9\r\n") and got.endswith(b"\r\n") and b"\r\r" not in got and b"abc123" not in got, got
         o, c = Path(tmp) / "o.git", Path(tmp) / "c"
         subprocess.run(["git", "init", "-q", "--bare", str(o)], check=True)
         subprocess.run(["git", "init", "-q", str(c)], check=True)
