@@ -26,7 +26,7 @@ install or another agent (`ROSTER.md`, "Precedence").
 
 ## When something breaks
 - Stop adding. Keep the evidence and reproduce it with the narrowest command.
-- Shrink it to the smallest failing case, then ask why until you reach the cause; fix that, not the symptom.
+- Shrink it to the smallest failing case, then trace it back step by step to the cause; fix that, not the symptom.
 - Timing: add timestamps or delays, or run it many times at once. Environment: compare versions, data and a clean
   run. State: look for shared or leftover data.
 - For a regression, narrow the commit by reading history (`git log`, `git show`).

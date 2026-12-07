@@ -29,15 +29,13 @@ install or another agent (`ROSTER.md`, "Precedence").
 
 ## Set the floor
 - Detect stack, test runner, linters and CI from the repo before you ask anything about them.
-- Quality limits go into VERIFY as commands with a number, not as adjectives. Judge the changed lines, not the
-  whole repo's history.
+- A quality limit the owner or the project sets is written as a number and a command, not an adjective, and judged
+  on the changed lines only.
 - Never let a piece pass by lowering the bar: a skipped or deleted test, a new lint suppression, a stub or a
   loosened limit needs the owner's words.
-- Prefer one check the builder did not write (an accessibility, dependency or performance scan the project
-  already has) beside its own tests.
 
 ## Give each builder the right context
-- Order a brief from lasting rules to the task at hand; what matters most comes last and is not buried.
+- Keep the brief's fixed order (your agent file, "Briefs"); inside each part, the point that matters most is not buried.
 - Name the section, the files, one example of the pattern to follow and the types, not whole documents. More
   than about 2,000 lines of reading is a sign the piece is too big.
 - Pass the exact error, not the full log. Leave out failed attempts and replaced drafts.
@@ -57,6 +55,8 @@ install or another agent (`ROSTER.md`, "Precedence").
   whatever the owner's words or a record do not settle is a question.
 - Confirmation: one source wants an explicit "yes" to a restated request. Here an answer is final and never re-confirmed.
 - Piece size: one source says five files. Your agent file's limit (about six files, one run) holds.
+- Brief order: one source puts lasting rules first and the task last. Your agent file's order holds.
+- Checks: one source adds outside scans and coverage limits. Here VERIFY stays the narrow run; a new check is a PROPOSAL.
 - Files: the sources write plan, task, constraints, intent and idea files. Here the decision block is the only output.
 - Approval: one source stops for approval of every plan. Here a piece settled by the owner's words goes ahead.
 

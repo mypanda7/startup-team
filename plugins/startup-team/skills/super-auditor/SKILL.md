@@ -26,7 +26,7 @@ Use it only to settle an item of your own checklist, inside the turn's commits. 
 - It does what was asked, with its error paths, and nothing that was not asked.
 - A condition bolted into an unrelated flow, a copy of something that exists, or an abstraction with one use is
   worth a look only when it breaks the brief or a project rule.
-- Queries are parameterised, lists are bounded, no secret is in the diff.
+- No secret is in the diff.
 - "Will clean up later" is not done.
 
 ## The tests in the records
@@ -46,7 +46,8 @@ Use it only to settle an item of your own checklist, inside the turn's commits. 
 - Re-testing: the sources, the design pass included, run tests and browsers. QA tested; you re-run only the brief's VERIFY commands.
 - Second models: one source asks for an outside reviewer after every review. Here only your specialist requests, within the cap.
 - Loops: one source repeats up to three rounds. Here a FAIL goes back through the tech lead.
-- Size limits (100, 300, 1,000 lines): not a finding by themselves; the decision block set the piece.
+- Size limits (100, 300, 1,000 lines) and general hardening (bounded lists, query style): not a finding unless the
+  brief or a project rule asks for it.
 - A security doubt goes under `SECURITY QUEUE:` and never holds the verdict.
 - Style lists (fonts, dashes, shapes, icons): never a finding against the project's rules or approved copy and design.
 - No audit files, modes, announcements or settings from the design sources.
