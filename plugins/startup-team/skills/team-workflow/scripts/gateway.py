@@ -644,7 +644,7 @@ def append_review(project: Path, task_id: str, verdict: str, note: str) -> None:
 def _ask_quiet(a, text: str, job: str, model, name: str):
     """Run cmd_ask with its output kept back; pass on only the progress lines. Returns (rc, its own answered row, {} on failure)."""
     ns = argparse.Namespace(**vars(a))
-    ns.text, ns.brief, ns.terms, ns.job, ns.model, ns.name = text, "", "", job, model or "", name
+    ns.text, ns.brief, ns.job, ns.model, ns.name = text, "", job, model or "", name  # a.terms stays: every call masks it
     buf, out, stop = io.StringIO(), sys.stdout, threading.Event()
     prefix = getattr(_tls, "prefix", "")
 
@@ -993,6 +993,7 @@ def main(argv=None) -> int:
     cy.add_argument("--name", default="")
     cy.add_argument("--model", default="")
     cy.add_argument("--checker-model", default="")
+    cy.add_argument("--terms", default="")  # the anonymizer's list, masked in every executor and judge call (P98)
     cy.add_argument("--max-cycles", type=int, default=0)
     cy.add_argument("--keepalive", type=float, default=30)
     cy.add_argument("--max-brief-kb", type=float, default=200)
@@ -1498,6 +1499,14 @@ def selftest() -> int:
             assert "(doer other)" not in buf.getvalue(), "took another launch's answer"
         finally:
             globals()["cmd_ask"] = real
+        # P98: --terms is masked in every executor and judge call of a cycle
+        (project / "terms.txt").write_text("Zebulon\n", encoding="utf-8")
+        front_behaviour.update(kind="pieces")
+        mark = len(front_behaviour["bodies"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about Zebulon", "--terms",
+                  str(project / "terms.txt")) == 0
+        sent = [b.decode("utf-8") for b in front_behaviour["bodies"][mark:]]
+        assert len(sent) == 3 and not any("Zebulon" in b for b in sent), "a listed term was sent"
         # P78 audit T1: pick_checker skips the doer's model; best-scoring other model, else auto:smart
         lr = [{"id": "1", "status": "done", "model_asked": "d"}, {"kind": "review", "id": "1", "verdict": "pass"},
               {"id": "2", "status": "done", "model_asked": "m2"}, {"kind": "review", "id": "2", "verdict": "fail"},

@@ -98,8 +98,8 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    words, the records, and that the stated commits and files exist). It re-runs only the VERIFY commands the briefs
    name, never QA's tests, probes or browser passes; a coverage gap goes back to QA as "QA missed X". No separate
    same-hands audit beside it and no second independent auditor run on the same task. Where the project has a
-   gateway, the requirement check (does the output match what the brief assigned) goes to it first (`pick --job
-   audit`, then `launch` with a masked brief: the assignment and the output summary); the auditor reviews the answer
+   gateway, the requirement check (does the output match what the brief assigned) goes to it first (`cycle --job
+   audit` with a masked brief: the assignment and the output summary); the auditor reviews the answer
    against the files, records `review <id> pass|fail` and writes the verdict itself. The verdict, the VERIFY re-runs,
    file reading and anything secret stay local; with no reachable gateway the auditor checks it itself and says so.
 11. **Ship.** `devops` (the DevOps sub session when the project has one) PROPOSE for any push, merge, deploy or server change. The owner approves each.
@@ -575,8 +575,9 @@ Owner, 2026-12-01; applies to every main session, sub session, agent and sub-age
 
 ## Rules every agent and sub-agent follows
 Every agent in `agents/` and every sub-agent it runs keeps these, beside its own file's rules:
-- Delegation loop (in a project whose CLAUDE.md has a gateway section): `pick --job` -> `launch
-  --job` -> your check -> `review pass|fail`. The anonymizer and the activator never delegate;
+- Delegation loop (in a project whose CLAUDE.md has a gateway section): split the task into pieces ->
+  `cycle --job <job> --brief <one file per piece>` -> your one check of the combined output ->
+  `review pass|fail` (P96). The anonymizer and the activator never delegate;
   the messenger follows the gateway section in its own file.
 - A question for the owner goes back to the session that ran you; that session asks it in its own
   session, one at a time. Never through another session, never a batch. Your questions are yours
@@ -712,7 +713,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
 ### Delegation first (only in a project whose CLAUDE.md has a gateway section)
 - Maximum delegation (owner): every main session, sub session, agent and sub-agent sends every
   text-drafting part to the outside models first, and only what stays here is done here.
-  - One call: `gateway.py ask --job <job> --text "<brief>"` (or `--brief <file>`). It reads the base
+  - One command: `gateway.py cycle --job <job> --brief <one file per piece>` (or `--text "<brief>"`); each
+    piece runs executor and judges (below; `gateway.py ask` is the single call inside it). It reads the base
     URL and key variable name from the project's CLAUDE.md, picks the best-scoring model for the job
     (skipping one whose last call failed on the model), retries once on `auto`, writes the brief and
     answer under `.handoff/gateway/` and prints the answer.
@@ -786,8 +788,8 @@ answers are never sent. Without that section nothing here changes.
   part of your work to the outside models: drafts of code, copy, plans, test lists, reviews,
   summaries, briefs. Then CHECK each answer against the request and the project's rules, fix or
   redo it yourself when it fails, and PUT THE PARTS TOGETHER. You stay responsible for the result.
-- The loop, per part: `gateway.py ... pick --job <type>` prints the model to use, then
-  `launch --job <type> --model <picked> ...`, then your check, then ALWAYS
+- The loop, per task: split it, `gateway.py ... cycle --job <type> --brief <files>` (without `--model` it
+  takes what `pick --job <type>` prints), then your check of the combined output, then ALWAYS
   `review <id> pass|fail [--note <why>]`, also on a fail and before you redo it. Job types:
   `code-draft`, `copy`, `plan`, `test-list`, `review`, `summary`, `brief`, `general`; free text
   only when none fits. `pick` takes, among models with at least 1 reviewed answer for that job (P77),
@@ -799,7 +801,7 @@ answers are never sent. Without that section nothing here changes.
 - Everything identifying is masked before it leaves. Run the `anonymizer` agent on the brief (as a
   sub-agent where the session can; otherwise list the terms yourself, one per line): it lists the
   names, ids, addresses, hosts and other identifying strings the fixed lists won't catch. Pass
-  that list with `--terms`, then `launch`; the script masks it, the private words, emails and
+  that list with `--terms` (split work: one file with every piece's terms (P98)), then `cycle`; the script masks it, the private words, emails and
   secrets, and restores the real values in the answer. Check any `unrestored` placeholder.
 - Limits: a term nobody listed is sent as it is, and distinctive wording (a slogan, a rare
   feature) can still hint at the project. The lists and the anonymizer are a net, not a guarantee.

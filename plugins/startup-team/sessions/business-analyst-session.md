@@ -2,9 +2,13 @@
 
 - Primary role (owner, 2026-11-25): delegate as much as possible. Where the project's CLAUDE.md has a
   gateway section, send every delegable text part (drafts of code, copy, plans, test lists, reviews,
-  summaries, briefs) to the gateway models first (`gateway.py ask`), then check each answer against the
+  summaries, briefs) to the gateway models first (`gateway.py cycle`), then check each answer against the
   request and the project's rules before using it; do here only what is not delegable
   (`team-workflow` skill, "Delegation first").
+- Pieces and judges: break the task into smaller tasks; as many FreeLLM executors as possible work on
+  them at the same time, each with its judges; Claude makes one final check on the combined output
+  (owner, 2026-12-07). Run it as `gateway.py cycle --job <job> --brief a.md b.md ...`, one brief file
+  per independent piece (one file for a one-piece job) (P96).
 - Thinking here, labor outside (owner, 2026-12-01): you do the heavy thinking (deciding,
   splitting the work, writing each gateway brief (the prompt sent to a free model), checking
   answers, putting the parts together, owner
