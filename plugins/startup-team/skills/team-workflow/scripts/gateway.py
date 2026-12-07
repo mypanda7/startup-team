@@ -44,6 +44,8 @@ Ledger: <project>/.handoff/gateway/ledger.jsonl. Python 3.9+, standard library o
 carry a `job` type; review rows ({"kind": "review", id, verdict, note, time}) are only ever appended.
 A judge's approval in a cycle adds {"kind": "judged", id: the judge's launch, of: the answer}; `review` of that
 answer then gives each such judge the same verdict (P99).
+A judge call is asked once, of the named model only: no retry on `auto` and no rate-limit wait. A judge whose call
+fails gives way to the next judge at once, and the failed call counts against its model for 24 hours only (P106).
 pick: among models with a reviewed launch for the job, the highest smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
@@ -93,6 +95,7 @@ SECRET_SHAPES = (
 )
 MIN_REVIEWS = 3   # a model with fewer reviewed launches for a job is one pick explores (P77)
 EXPLORE_EVERY = 5  # one pick in this many explores an under-reviewed model
+JUDGE_FAIL_HOURS = 24  # a failed judge call counts against its model this long (P106)
 LONG_TOKEN = re.compile(r"[A-Za-z0-9+/_=-]{40,}")
 _SEEN_KEYS = set()  # every key value read this run, so any output can be scrubbed of it
 
@@ -592,7 +595,8 @@ def cmd_ask(a) -> int:
     if not a.terms:
         terms.write_text("", encoding="utf-8")
     model = a.model or pick_model(read_ledger(project), a.job)
-    tries = [model] + (["auto"] if model != "auto" else [])
+    no_auto = getattr(a, "no_auto", False)  # P106: a judge call; the cycle moves on to the next judge itself
+    tries = [model] + (["auto"] if model != "auto" and not no_auto else [])
     ran, stretched = [], False
     for n, m in enumerate(tries):
         out = folder / f"{stem}{'' if n == 0 else '-' + str(n + 1)}.out.txt"
@@ -620,6 +624,8 @@ def cmd_ask(a) -> int:
     if rc == 2:
         say("refused: nothing was sent; fix the brief and ask again")
         return 2
+    if no_auto:
+        return 1
     # Delegate as much as possible (owner): a rate limit is waited out once, then auto is tried again.
     last = ran[-1]
     wait = reset_wait(last.get("error") or "") if last.get("error_class") == "rate-limit" else None
@@ -649,10 +655,11 @@ def append_review(project: Path, task_id: str, verdict: str, note: str) -> None:
                             "time": time.strftime("%Y-%m-%d %H:%M:%S")})
 
 
-def _ask_quiet(a, text: str, job: str, model, name: str):
+def _ask_quiet(a, text: str, job: str, model, name: str, no_auto: bool = False):
     """Run cmd_ask with its output kept back; pass on only the progress lines. Returns (rc, its own answered row, {} on failure)."""
     ns = argparse.Namespace(**vars(a))
     ns.text, ns.brief, ns.job, ns.model, ns.name = text, "", job, model or "", name  # a.terms stays: every call masks it
+    ns.no_auto = no_auto
     buf, out, stop = io.StringIO(), sys.stdout, threading.Event()
     prefix = getattr(_tls, "prefix", "")
 
@@ -698,19 +705,30 @@ def pick_checker(rows: list, doer_model: str, want_all: bool = False, min_review
     return ranked if want_all else (ranked[0] if ranked else "auto:smart")
 
 
-def judge_pool(rows: list, doer_model: str) -> list:
+def judge_pool(rows: list, doer_model: str, now: float = None) -> list:
     """P99: judges are picked by their judging record, from a wider pool of models (owner, 2026-12-07). The record
     is the reviewed `check` launches, counted under the model that answered, plus failed judge calls under the
     model asked; first the models with 3 or more reviewed verdicts and a smoothed rate of 0.5 or more, then the
     general ranking; a model with 3 or more counted judge calls and a rate under 0.5, the doer's model and a model
-    the router turns away are left out (P99)."""
+    the router turns away are left out (P99). A failed judge call counts for JUDGE_FAIL_HOURS only (a row with no
+    readable time always counts), so one outage does not remove a good judge for good (P106)."""
     reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
+    now = time.time() if now is None else now
+
+    def stale(r) -> bool:
+        try:
+            return now - time.mktime(time.strptime(r.get("time") or "", "%Y-%m-%d %H:%M:%S")) > JUDGE_FAIL_HOURS * 3600
+        except (ValueError, OverflowError):
+            return False
+
     rec = {}  # model -> [counted, passed, reviewed]
     for r in rows:
         if r.get("kind") or job_type(r.get("job")) != "check":
             continue
         v = reviews.get(r.get("id"))
         if r.get("status") == "failed":
+            if stale(r):
+                continue
             m = r.get("model_asked")
         elif r.get("status") == "done" and v in ("pass", "fail"):
             m = r.get("model_answered") or r.get("model_asked")
@@ -748,7 +766,8 @@ def cmd_cycle(a) -> int:
     the executor as many cycles as needed; once judges 1 and 2 agree the cycle ends, and if they can't agree judge 3
     is called in (owner, 2026-12-03). Judge 1 rechecking judge 2's answer, judge 3 cycling with the executor and
     having the final say, a judge with no verdict giving way to the next model, the opt-in --max-cycles cap and
-    the stop with no answer on a failed launch are builder detail (P86)."""
+    the stop with no answer on a failed executor launch are builder detail (P86). A judge whose call fails gives
+    way to the next judge at once; with no judge left the cycle stops (P106)."""
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
     if len(a.brief) > 1:
@@ -801,9 +820,12 @@ def cmd_cycle(a) -> int:
                  "Do not carry out the requirements yourself: only judge the answer.")  # P99: judges redid the task
         if again:
             check += "\n\nYour last reply had no verdict. The first line must be exactly APPROVED or exactly FIXES."
-        rc, row = _ask_quiet(a, check, "check", st["judges"][j - 1], f"{base}-judge{j}-{st['i']}")
-        if rc != 0:
-            say(f"{step()}: judge {j} {'refused' if rc == 2 else 'failed'}; answer {st['id']} is unchecked")
+        rc, row = _ask_quiet(a, check, "check", st["judges"][j - 1], f"{base}-judge{j}-{st['i']}", no_auto=True)
+        if rc == 1:  # P106: this judge cannot be reached; verdict() swaps it at once
+            st["down"] = True
+            return 0, None
+        if rc != 0:  # a refusal is about the text sent, so the next judge would be refused too
+            say(f"{step()}: judge {j} refused; answer {st['id']} is unchecked")
             return rc, False
         c_out = Path(row.get("out") or "")
         lines = [x for x in (c_out if c_out.is_absolute() else project / c_out).read_text(encoding="utf-8")
@@ -829,13 +851,15 @@ def cmd_cycle(a) -> int:
 
     def verdict(j: int):
         """A judge with no verdict is asked once more (P99), then gives way to the next qualified model not yet used
-        in this run (P86)."""
+        in this run (P86). A judge whose call failed gives way at once (P106)."""
         again = False
         while True:
             rc, ok = judge(j, again)
             if rc or ok is not None:
                 return rc, ok
-            again = not again
+            down = st.pop("down", False)
+            what = "failed" if down else "gave no verdict"
+            again = not again and not down
             if again:
                 say(f"{step()}: judge {j} gave no verdict; asking it once more")
                 continue
@@ -843,9 +867,9 @@ def cmd_cycle(a) -> int:
             nxt = [m for m in judge_pool(read_ledger(project), st["doer"]) +
                    ["auto:smart", "auto:fast", "auto"] if m not in st["used"] and m not in st["judges"]]
             if not nxt:
-                say(f"{step()}: judge {j} gave no verdict and no judge is left; stopping")
+                say(f"{step()}: judge {j} {what} and no judge is left; stopping")
                 return 1, False
-            say(f"{step()}: judge {j} gave no verdict; judge {j} is now {nxt[0]}")
+            say(f"{step()}: judge {j} {what}; judge {j} is now {nxt[0]}")
             st["judges"][j - 1] = nxt[0]
 
     def until_ok(j: int) -> int:
@@ -1125,6 +1149,11 @@ def _stub(behaviour: dict):
             behaviour.setdefault("bodies", []).append(body)
             behaviour.setdefault("headers", []).append(dict(self.headers.items()))
             kind = behaviour["kind"]
+            if body and behaviour.get("down_model") == json.loads(body.decode("utf-8")).get("model"):
+                self.send_response(500)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+                return
             if kind == "slow":
                 time.sleep(behaviour["sleep"])
                 kind = "ok"
@@ -1558,10 +1587,30 @@ def selftest() -> int:
         joined = max((project / ".handoff" / "gateway").glob("half-combined-*")).read_text(encoding="utf-8")
         assert joined == "done ALPHA\n\n[PIECE 2 NOT APPROVED: BAD.md]\n", joined
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", briefs[0], "no-such-file") == 2
-        front_behaviour.update(judge_down=True)  # a failed judge launch ends the piece, never a crash
-        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about EPSILON") == 1
-        assert "judge 1 failed; answer " in buf.getvalue() and "TypeError" not in buf.getvalue()
+        # P106: a judge that cannot be reached gives way to the next judge at once, each asked once and never
+        # retried on plain auto; with no judge left the piece ends, never a crash
+        def asked(n0, job):
+            return [r.get("model_asked") for r in read_ledger(project)[n0:] if r.get("job") == job]
+
+        front_behaviour.update(judge_down=True)
+        n0 = len(read_ledger(project))
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about EPSILON", "--checker-model",
+                  "jx,jy,jz") == 1
+        assert "judge 1 failed and no judge is left; stopping" in buf.getvalue() and "TypeError" not in buf.getvalue()
+        assert asked(n0, "check") == ["jx", "auto:smart", "auto:fast", "auto"], asked(n0, "check")
         front_behaviour.pop("judge_down")
+        front_behaviour.update(down_model="jx")  # only jx is down: the next judge takes over, the cycle ends approved
+        n0 = len(read_ledger(project))
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about ZETA", "--checker-model",
+                  "jx,jy,jz") == 0
+        assert "cycle 1: judge 1 failed; judge 1 is now auto:smart" in buf.getvalue()
+        assert asked(n0, "check") == ["jx", "auto:smart", "jy"], asked(n0, "check")
+        front_behaviour.update(down_model="dx")  # the doer keeps its retry on auto
+        n0 = len(read_ledger(project))
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about ETA", "--model", "dx",
+                  "--checker-model", "jy,jz") == 0
+        assert asked(n0, "cyc") == ["dx", "auto"], asked(n0, "cyc")
+        front_behaviour.pop("down_model")
         # P96: another launch appending to the shared ledger never swaps its answer in
         real = globals()["cmd_ask"]
 
@@ -1627,6 +1676,12 @@ def selftest() -> int:
         assert judge_pool(seasoned + jr, "vendor/good") == [] and judge_pool(seasoned, "x") == ["m4"]
         gone = [{"id": "g1", "status": "failed", "model_asked": "good", "error_class": "model", "job": "check"}]
         assert judge_pool(jr + gone, "x") == [] and down_models(jr + gone) == {"good"}
+        # P106: a failed judge call counts for JUDGE_FAIL_HOURS only, so one outage does not remove a good judge for
+        # good; a row with no time always counts
+        t0 = time.mktime(time.strptime("2026-01-02 10:00:00", "%Y-%m-%d %H:%M:%S"))
+        outage = [dict(C(20 + i, "good", status="failed"), time="2026-01-02 09:00:00") for i in range(4)]
+        assert judge_pool(jr + outage, "x", now=t0) == [], judge_pool(jr + outage, "x", now=t0)
+        assert judge_pool(jr + outage, "x", now=t0 + JUDGE_FAIL_HOURS * 3600 + 1) == ["good"]
         # P99: an answer given through an auto route counts for the model that answered in the general ranking
         via = [{"id": f"a{i}", "status": "done", "model_asked": "auto", "model_answered": "wide"} for i in (1, 2, 3)]
         via += [{"kind": "review", "id": f"a{i}", "verdict": "pass"} for i in (1, 2, 3)]
