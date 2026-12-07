@@ -63,7 +63,7 @@ Everything here is for the plan you write; the developer builds it.
 
 ## Conflicts settled
 - Order of sources: one skill puts official docs first. Your agent file does: the installed source first, docs only to confirm.
-- Bad input: the sources differ on status codes. Use the project's scheme; with none, one code for all validation failures.
+- Bad input: the sources differ on status codes. Use the project's scheme; with none, it is an open question.
 - Cited links: one skill puts them in code comments. Here they go in the plan.
 - Approval stops for auth, CORS, uploads, limits or new services: here what the owner has not settled is an
   open question, and a new service or dependency is a PROPOSAL.

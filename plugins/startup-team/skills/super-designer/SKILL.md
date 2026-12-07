@@ -62,8 +62,8 @@ install or another agent (`ROSTER.md`, "Precedence").
 
 ## Conflicts settled
 - Widths: the sources name four different sets. Use the project's; with none, 375 / 768 / 1280.
-- Fonts, palette, corner shapes and icons: one source bans common fonts, pill shapes and emoji, another wants its
-  own icon style. What the project mandates is never a finding; their lists apply only where the project is silent.
+- Fonts, palette, corner shapes and icons: the sources flag common fonts, pill shapes on everything
+  and emoji as icons, or want their own icon style. What the project mandates is never a finding; their lists apply only where the project is silent.
 - Motion: one source makes micro-interactions mandatory, two want motion rare. Press and focus feedback always,
   other motion only with a purpose, no endless loops.
 - Sizes, line lengths and spacing given above apply only where the project or the approved design is silent.

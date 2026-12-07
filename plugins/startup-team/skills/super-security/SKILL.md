@@ -68,7 +68,7 @@ The OWASP part is written for any stack; the originals are for Python. Use the p
   really stopped, per address and per account; the project's number is not a finding by itself.
 - Locking an account after failures can lock out its owner: a growing delay counts as a control too.
 - Token life: the sources say 15 to 30 minutes or up to an hour. Judge it with how fast access can be revoked.
-- Passwords: at least 12 characters, and long ones (64 or more) accepted; one source's 64 limit is not a rule.
+- Passwords: at least 12 characters, and long ones accepted: a maximum, if there is one, is 64 or more.
 - 403 or 404 for another's record: what counts is that it does not reveal the record.
 - Fixing: the originals repair and re-scan. You report; each FIX line is a proposal.
 - Severity and grades: findings use your agent file's scale and LIVE, CODE, CANDIDATE; the confirmed, probable,
