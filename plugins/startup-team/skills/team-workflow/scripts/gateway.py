@@ -44,8 +44,9 @@ Ledger: <project>/.handoff/gateway/ledger.jsonl. Python 3.9+, standard library o
 carry a `job` type; review rows ({"kind": "review", id, verdict, note, time}) are only ever appended.
 A judge's approval in a cycle adds {"kind": "judged", id: the judge's launch, of: the answer}; `review` of that
 answer then gives each such judge the same verdict (P99).
-A judge call is asked once, of the named model only: no retry on `auto` and no rate-limit wait. A judge whose call
-fails gives way to the next judge at once, and the failed call counts against its model for 24 hours only (P106).
+A judge call is asked of the named model only: no retry on `auto` and no rate-limit wait; a timeout still gets its
+one longer try on that model (P77). A judge whose call fails gives way to the next judge at once, and each failed
+call counts against its model for 24 hours only (P106).
 pick: among models with a reviewed launch for the job, the highest smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
@@ -1587,8 +1588,8 @@ def selftest() -> int:
         joined = max((project / ".handoff" / "gateway").glob("half-combined-*")).read_text(encoding="utf-8")
         assert joined == "done ALPHA\n\n[PIECE 2 NOT APPROVED: BAD.md]\n", joined
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", briefs[0], "no-such-file") == 2
-        # P106: a judge that cannot be reached gives way to the next judge at once, each asked once and never
-        # retried on plain auto; with no judge left the piece ends, never a crash
+        # P106: a judge that cannot be reached gives way to the next judge at once and is never retried on plain
+        # auto; with no judge left the piece ends, never a crash
         def asked(n0, job):
             return [r.get("model_asked") for r in read_ledger(project)[n0:] if r.get("job") == job]
 
