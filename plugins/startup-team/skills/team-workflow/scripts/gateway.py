@@ -45,8 +45,8 @@ carry a `job` type; review rows ({"kind": "review", id, verdict, note, time}) ar
 A judge's approval in a cycle adds {"kind": "judged", id: the judge's launch, of: the answer}; `review` of that
 answer then gives each such judge the same verdict (P99).
 A judge call is asked of the named model only: no retry on `auto` and no rate-limit wait; a timeout still gets its
-one longer try on that model (P77). A judge whose call fails gives way to the next judge at once, and each failed
-call counts against its model for 24 hours only (P106).
+one longer try on that model (P77). A judge whose call fails, or whose name the guard on --model
+refuses, gives way to the next judge at once, and each failed call counts against its model for 24 hours only (P106).
 pick: among models with a reviewed launch for the job, the highest smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
@@ -223,6 +223,17 @@ def down_models(rows: list) -> set:
             last[r["model_asked"]] = r
     return {m for m, r in last.items() if (r.get("status") == "failed" and r.get("error_class") == "model")
             or (r.get("status") == "refused" and "--model" in str(r.get("error") or ""))}
+
+
+def model_refused(project: Path, model: str) -> bool:
+    """The guard on the --model value would turn this name away (the same check as in launch)."""
+    if model in {r.get("model_answered") for r in read_ledger(project)}:
+        return False
+    try:
+        check_text(project, model, "the --model value")
+    except Refused:
+        return True
+    return False
 
 
 def pick_model(rows: list, job: str) -> str:
@@ -822,10 +833,10 @@ def cmd_cycle(a) -> int:
         if again:
             check += "\n\nYour last reply had no verdict. The first line must be exactly APPROVED or exactly FIXES."
         rc, row = _ask_quiet(a, check, "check", st["judges"][j - 1], f"{base}-judge{j}-{st['i']}", no_auto=True)
-        if rc == 1:  # P106: this judge cannot be reached; verdict() swaps it at once
-            st["down"] = True
+        if rc == 1 or (rc == 2 and model_refused(project, st["judges"][j - 1])):
+            st["down"] = True  # P106: this judge cannot be reached, or its name is refused; verdict() swaps it at once
             return 0, None
-        if rc != 0:  # a refusal is about the text sent, so the next judge would be refused too
+        if rc != 0:  # refused for the text sent, so the next judge would be refused too
             say(f"{step()}: judge {j} refused; answer {st['id']} is unchecked")
             return rc, False
         c_out = Path(row.get("out") or "")
@@ -1612,6 +1623,11 @@ def selftest() -> int:
                   "--checker-model", "jy,jz") == 0
         assert asked(n0, "cyc") == ["dx", "auto"], asked(n0, "cyc")
         front_behaviour.pop("down_model")
+        # P106 audit T2: a judge whose model name the guard refuses gives way too; it does not end the cycle
+        n0 = len(read_ledger(project))
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about THETA", "--checker-model",
+                  "sk-abcdefghijk1,jy,jz") == 0, buf.getvalue()[-300:]
+        assert asked(n0, "check") == [None, "auto:smart", "jy"], asked(n0, "check")
         # P96: another launch appending to the shared ledger never swaps its answer in
         real = globals()["cmd_ask"]
 
