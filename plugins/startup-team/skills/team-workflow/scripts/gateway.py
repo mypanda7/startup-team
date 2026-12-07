@@ -1504,10 +1504,7 @@ def selftest() -> int:
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", briefs[0], "--brief", briefs[1],
                   "--name", "twice") == 0
         joined = max((project / ".handoff" / "gateway").glob("twice-combined-*")).read_text(encoding="utf-8")
-        assert joined == "done ALPHA
-
-done BETA
-", joined
+        assert joined == "done ALPHA\n\ndone BETA\n", joined
         # P98: --terms is masked in every executor and judge call of a cycle
         (project / "terms.txt").write_text("Zebulon\n", encoding="utf-8")
         front_behaviour.update(kind="pieces")
