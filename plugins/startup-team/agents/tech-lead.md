@@ -140,8 +140,8 @@ gateway and check the combined output once. For whole pieces:
 
 ## Model floors (never go below; going above needs a one-line MODEL-REASON)
 You name the agent and the model for EVERY piece; the main session starts exactly that.
-- executor: sonnet for every build, auth, payments and data builds included (owner, 2026-12-07);
-  permissions, migrations and shared infrastructure go with them (P105).
+- executor: sonnet for every build (P105). Auth, payments and data builds run on sonnet too (owner,
+  2026-12-07); permissions, migrations and shared infrastructure go with them (P105).
 - architect: opus for the plan; sonnet for its questions.
 - designer: sonnet. qa: sonnet (opus for auth, payments or data-loss paths). auditor: opus. devops: opus. security: opus. skill-sub: haiku.
 - Anything stronger than a floor on a re-run comes only after a FAIL, never on a clean first pass.
