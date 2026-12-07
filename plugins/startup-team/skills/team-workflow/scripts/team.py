@@ -1593,6 +1593,7 @@ def conv_selftest(_a) -> None:
 
 # --- git: the repeated git steps as one command each (owner, 2026-11-23: scripts save tokens) ---
 FIXTURE = "<redacted-fixture>"
+PICTURES = (b"\x89PNG\r\n\x1a\n", b"\xff\xd8\xff", b"GIF87a", b"GIF89a")
 
 
 def run_git(repo, *args, check=True) -> str:
@@ -1613,8 +1614,8 @@ def redact_fixtures(path: Path) -> int:
         count += 1
         return FIXTURE
     raw = path.read_bytes()
-    if b"\0" in raw[:8192]:
-        return 0  # a screenshot or other binary record: a rewrite would break it
+    if raw.startswith(PICTURES) or raw[8:12] == b"WEBP":
+        return 0  # a screenshot: a rewrite would break it. By header, never by a stray NUL, so text is still redacted
     text = raw.decode("utf-8", errors="surrogateescape")
     new = "".join(SECRET.sub(lambda m, g=bool(GIT_WORD.search(l)): swap(m, g), l) for l in text.splitlines(True))
     if count:
@@ -1880,6 +1881,8 @@ def git_selftest() -> None:
         assert redact_fixtures(f) == 1, "a text file with a stray byte was not redacted"
         got = f.read_bytes()
         assert got.startswith(b"caf\xe9\r\n") and got.endswith(b"\r\n") and b"\r\r" not in got and b"abc123" not in got, got
+        f.write_bytes(b"a\0b\n" + shape + b"\n")
+        assert redact_fixtures(f) == 1 and shape not in f.read_bytes(), "a text record with a NUL byte kept its value"
         o, c = Path(tmp) / "o.git", Path(tmp) / "c"
         subprocess.run(["git", "init", "-q", "--bare", str(o)], check=True)
         subprocess.run(["git", "init", "-q", str(c)], check=True)
