@@ -67,5 +67,4 @@ install or another agent (`ROSTER.md`, "Precedence").
 
 ## Merged from
 `planning-and-task-breakdown`, `interview-me`, `idea-refine`, `constraint-driven-development`, `context-engineering`, from agent-skills (Addy Osmani, MIT).
-Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, use the one original skill that does, the way your agent file says.
+Condensed in our own words; the originals stay the authors' work.

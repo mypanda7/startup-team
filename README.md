@@ -53,7 +53,7 @@ the session that installed the plugin, with no restart:
    "Create the AI Tech Lead session (and all six sub sessions under it when the setup finishes), the Advisor session (with its Legal Team) and install the companion plugins?"
    - First choice: if the session has, or can load, a tool that asks a question with clickable
      options (in Claude Code: AskUserQuestion), ask it there with exactly two options: "Set up
-     now (Recommended)" (= 1: creates the sessions and installs the companion plugins, turned on except `impeccable`, `osint` and `owasp-top10`) and "Not now" (= 0: asks
+     now (Recommended)" (= 1: creates the sessions and installs the companion plugins, turned on) and "Not now" (= 0: asks
      again next session). A dialog dismissed without a choice counts as "Set up now" (the default).
    - Back-up, only when the dialog can't be shown (no such tool, or the call fails or is
      refused): ask it as text ending "1 = yes (recommended), 0 = no." and wait. A typed 1/yes or 0/no counts
@@ -63,7 +63,7 @@ the session that installed the plugin, with no restart:
    read its `commands/start-team.md` and follow it step by step (the `/startup-team:start-team`
    command itself is not loaded until a new session). It creates the AI Tech Lead session; the
    owner opens it and replies there once, and the AI Tech Lead then finishes the setup and
-   installs the companion plugins (turned on, except `impeccable`, `osint` and `owasp-top10`) and starts all six sub sessions under itself; only
+   installs the companion plugins (turned on) and starts all six sub sessions under itself; only
    the AI Tech Lead ever starts one of those six. The same run also starts the "Advisor", a top-level
    session whose only sub session, Legal Team, it starts under itself. If `start_session` is not loaded, first run ToolSearch query
    `select:mcp__ccd_session__start_session`, alone in its message. Only if that finds no match, say
@@ -268,7 +268,7 @@ names it. Agent descriptions are one line each for the same reason.
 | `triage-log` | Keep the append-only ledger of triage outcomes. |
 | `scrum-master` | Turn notes and ideas into cards and epics; run standup, review, retro. |
 | `start-epic` | Build an epic's cards through the team chain, one piece at a time. |
-| `super-<role>` | One merged checklist per role (`super-tech-lead`, `super-architect`, `super-designer`, `super-developer`, `super-qa`, `super-auditor`, `super-security`, `super-devops`), from the companion skills, conflicts settled. |
+| `super-<role>` | One merged checklist per role (`super-tech-lead`, `super-architect`, `super-designer`, `super-developer`, `super-qa`, `super-auditor`, `super-security`, `super-devops`), condensed from other authors' skills (named in each file), conflicts settled. |
 | `optimize-image` | Shrink images: dry run, check by eye, apply on the owner's OK. |
 | `repeated-judgment` | Make one judgement over many items cheaply and verify every hit. |
 | `multi-model-supervisor` | Supervise a session that runs on several models through a gateway. |
@@ -286,21 +286,19 @@ This repository's marketplace lists each companion with a link to its original r
 install or update fetches the author's latest version from there:
 
 ```bash
-claude plugin install agent-skills@startup-team --scope local
+claude plugin install humanizer@startup-team --scope local
 ```
 
 ```bash
-claude plugin update agent-skills@startup-team --scope local
+claude plugin update humanizer@startup-team --scope local
 ```
 
 Companions are on by default (owner): setup installs each one and leaves it enabled for the
-project, so its skills are listed in every session. Three are installed but switched off (owner,
-2026-12-07): `impeccable`, `osint` and `owasp-top10`. Agents read a
+project, so its skills are listed in every session. Agents read a
 turned-off companion's files from the plugin cache when a task needs one. Turn one on with `claude plugin enable <name>@<marketplace> --scope local` (`disable`
-turns it off). `/startup-team:companions` installs or updates the ones you choose. The companions are `agent-skills`,
-`antislop`, `taste-skill`, `ui-ux-pro-max`, `frontend-design`, `design`, `humanizer`, `ponytail`,
-`impeccable` (its skill only, none of its hooks or agents), `owasp-top10` and `osint` (its project attack-surface
-skills only).
+turns it off). `/startup-team:companions` installs or updates the ones you choose. The companions are
+`ui-ux-pro-max`, `humanizer` and `ponytail`. The plugins merged into the `super-<role>` skills are no longer
+companions (owner, 2026-12-07); setup uninstalls the copies it had installed (P95).
 Ponytail is on in every session of the project by default (owner): setup also installs it at project
 scope and sets `PONYTAIL_DEFAULT_MODE` to `full` in the project's `.claude/settings.json`, so new
 sessions, worktree sessions and fresh clones start with it.

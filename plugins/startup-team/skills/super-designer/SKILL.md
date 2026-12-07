@@ -75,5 +75,4 @@ install or another agent (`ROSTER.md`, "Precedence").
 
 ## Merged from
 `frontend-ui-engineering`, `browser-testing-with-devtools`, `idea-refine`, `antislop-ui`, `antislop-copywriting`, `antislop-human`, `antislop-layoutmobile`, `design-taste-frontend` (taste-skill), `ui-ux-pro-max`, `design-critique`, `accessibility-review`, `design-handoff`, `frontend-design`, `impeccable`, from agent-skills (Addy Osmani, MIT), antislop (Miqdad Badjuber, MIT), taste-skill (Leonxlnx, MIT), ui-ux-pro-max (Next Level Builder, MIT), design (Anthropic, Apache 2.0), frontend-design (Anthropic, Apache 2.0) and impeccable (Paul Bakaus, Apache 2.0).
-Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, use the one original skill that does, the way your agent file says.
+Condensed in our own words; the originals stay the authors' work.

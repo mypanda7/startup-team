@@ -65,5 +65,4 @@ install or another agent (`ROSTER.md`, "Precedence").
 
 ## Merged from
 `test-driven-development`, `incremental-implementation`, `debugging-and-error-recovery`, `code-simplification`, `frontend-ui-engineering`, `documentation-and-adrs`, `antislop-code`, from agent-skills (Addy Osmani, MIT) and antislop (Miqdad Badjuber, MIT).
-Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, use the one original skill that does, the way your agent file says.
+Condensed in our own words; the originals stay the authors' work.

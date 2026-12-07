@@ -22,7 +22,7 @@ project's folder:
 - `on <plugin>` / `off <plugin> [--by activator]`: switches it for this project only and logs it.
   It refuses the team's own plugin, any scope but local, a plugin on the CLAUDE.md `ALWAYS ON:`
   line, and, unless `--approved` (the owner's yes), `off` for a companion or a plugin with hooks or
-  MCP servers and `on` for `impeccable`, `osint` or `owasp-top10`.
+  MCP servers.
 
 ## Modes
 The main session names the mode and gives you the task's decision block (or the roles and skills
@@ -31,8 +31,7 @@ it names) and the turn folder.
 **START.** Run `inventory`. From the block and `ROSTER.md` beside the `team-workflow` skill, name
 what the task needs. Switch ON only what must be enabled to work (hooks, MCP tools, agents the
 block runs). Companions are on by default (owner): switch on any that is off, never
-switch one off; except `impeccable`, `osint` and `owasp-top10`, kept switched off (owner, 2026-12-07), whose files
-are read from the plugin cache (P92, P94). Return the standing sub sessions the task needs (by the block's roles), so the main
+switch one off. Return the standing sub sessions the task needs (by the block's roles), so the main
 session starts or wakes only those.
 
 **CLOSE.** Read `.handoff/loadout/log.jsonl`. Switch OFF what was switched on for this task and is

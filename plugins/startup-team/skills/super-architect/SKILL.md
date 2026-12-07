@@ -72,5 +72,4 @@ Everything here is for the plan you write; the developer builds it.
 
 ## Merged from
 `api-and-interface-design`, `deprecation-and-migration`, `performance-optimization`, `security-and-hardening`, `source-driven-development`, `spec-driven-development`, from agent-skills (Addy Osmani, MIT).
-Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, use the one original skill that does, the way your agent file says.
+Condensed in our own words; the originals stay the authors' work.

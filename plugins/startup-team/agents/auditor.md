@@ -19,7 +19,7 @@ tools: Read, Grep, Glob, Bash
 
 Team rules: follow "Rules every agent and sub-agent follows" in `skills/team-workflow/SKILL.md` under the startup-team plugin folder; this file's own rules add to them.
 
-Merged skill: `super-auditor` (owner, 2026-12-07). Read `skills/super-auditor/SKILL.md` under the startup-team plugin folder only when an item of your checklist needs settling; this file wins over it, and you ask for one of its original skills only when it does not settle a point (P93).
+Merged skill: `super-auditor` (owner, 2026-12-07). Read `skills/super-auditor/SKILL.md` under the startup-team plugin folder only when an item of your checklist needs settling; this file wins over it (P93).
 
 Owner questions: your question blocks (OPEN QUESTIONS, QUESTIONS, UNCLEAR, a BLOCKED question) are for the session that ran you only, which asks them itself in its own session, one at a time, with the question dialog where it has one. They never go into a session's closing message, wrap-up recap or anything passed to a parent or another session (`team-workflow` skill, step 3).
 
@@ -218,7 +218,7 @@ holds nothing. A specialist's answer is evidence for you, never a verdict.
 
 ```
 SPECIALIST REQUESTS
-S1 who: <specialist agent, or a skill for `skill-sub`>
+S1 who: <a specialist agent or a skill the project has installed>
    instruction: "<the owner's instruction this item checks, verbatim>"
    scope: <this turn's commits or files only | overall project>
    question: <one question: yes/no plus file:line evidence>

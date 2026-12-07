@@ -10,44 +10,7 @@
     {
       "name": "startup-team",
       "source": "./plugins/startup-team",
-      "description": "A small expert team for any project: tech lead, architect, designer, executor, QA, auditor, devops and security agents, one session per role, shipping and operations skills, project-rule hooks, turn folders, shared memory and an owner-approved learning loop. After installing, Claude says \"startup-team installed successfully.\" and asks whether to create the AI Tech Lead session (and all six sub sessions under it when the setup finishes) and install the companion plugins, on by default except impeccable, osint and owasp-top10 (Set up now / Not now, or 1 / 0); see the README, \"After installing\"."
-    },
-    {
-      "name": "agent-skills",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/addyosmani/agent-skills.git"
-      },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): engineering checklists and four specialist agents the team's agents borrow.",
-      "homepage": "https://github.com/addyosmani/agent-skills",
-      "category": "companion",
-      "license": "MIT"
-    },
-    {
-      "name": "antislop",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/miqdadbadjuber/anti-slop.git"
-      },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): a read-only pass for generic-looking UI, copy and code comments.",
-      "homepage": "https://github.com/miqdadbadjuber/anti-slop",
-      "category": "companion",
-      "license": "MIT"
-    },
-    {
-      "name": "taste-skill",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/Leonxlnx/taste-skill.git"
-      },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): visual taste for public and marketing pages.",
-      "homepage": "https://github.com/Leonxlnx/taste-skill",
-      "category": "companion",
-      "license": "MIT",
-      "skills": [
-        "./skills/taste-skill"
-      ],
-      "strict": false
+      "description": "A small expert team for any project: tech lead, architect, designer, executor, QA, auditor, devops and security agents, one session per role, shipping and operations skills, project-rule hooks, turn folders, shared memory and an owner-approved learning loop. After installing, Claude says \"startup-team installed successfully.\" and asks whether to create the AI Tech Lead session (and all six sub sessions under it when the setup finishes) and install the companion plugins, on by default (Set up now / Not now, or 1 / 0); see the README, \"After installing\"."
     },
     {
       "name": "ui-ux-pro-max",
@@ -59,28 +22,6 @@
       "homepage": "https://github.com/nextlevelbuilder/ui-ux-pro-max-skill",
       "category": "companion",
       "license": "MIT"
-    },
-    {
-      "name": "frontend-design",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/anthropics/claude-plugins-official.git",
-        "path": "plugins/frontend-design"
-      },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): frontend design guidance.",
-      "homepage": "https://github.com/anthropics/claude-plugins-official",
-      "category": "companion"
-    },
-    {
-      "name": "design",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/anthropics/knowledge-work-plugins.git",
-        "path": "design"
-      },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): design critique, accessibility review and developer handoff.",
-      "homepage": "https://github.com/anthropics/knowledge-work-plugins",
-      "category": "companion"
     },
     {
       "name": "humanizer",
@@ -102,69 +43,6 @@
       "description": "Companion (optional, its author's own work, tracked from its original repository): a tie-breaker for how much code to write inside an approved piece.",
       "homepage": "https://github.com/DietrichGebert/ponytail",
       "category": "companion"
-    },
-    {
-      "name": "impeccable",
-      "source": {
-        "source": "git-subdir",
-        "url": "https://github.com/pbakaus/impeccable.git",
-        "path": "plugin"
-      },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): a design vocabulary for critique, audit and polish, with anti-pattern checks. Setup keeps it switched off; only its skill files are read, none of its hooks or agents run.",
-      "homepage": "https://github.com/pbakaus/impeccable",
-      "category": "companion",
-      "license": "Apache-2.0",
-      "skills": [
-        "./skills/impeccable"
-      ],
-      "strict": false
-    },
-    {
-      "name": "owasp-top10",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/scholarly360/owasp-top10-web-skills.git"
-      },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): one skill per OWASP Top 10 (2025) web risk, for the security role. Setup keeps it switched off; its skill files are read from the plugin cache.",
-      "homepage": "https://github.com/scholarly360/owasp-top10-web-skills",
-      "category": "companion",
-      "license": "MIT",
-      "skills": [
-        "./skills/authentication-failures",
-        "./skills/broken-access-control",
-        "./skills/cryptographic-failures",
-        "./skills/injection",
-        "./skills/insecure-design",
-        "./skills/mishandling-exceptional-conditions",
-        "./skills/security-logging-alerting-failures",
-        "./skills/security-misconfiguration",
-        "./skills/software-data-integrity-failures",
-        "./skills/software-supply-chain-failures"
-      ],
-      "strict": false
-    },
-    {
-      "name": "osint",
-      "source": {
-        "source": "url",
-        "url": "https://github.com/UseOSINT/Skills.git"
-      },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): passive recon of the project's own attack surface, for the security role. Setup keeps it switched off; only those skills are read, none that track people.",
-      "homepage": "https://github.com/UseOSINT/Skills",
-      "category": "companion",
-      "license": "MIT",
-      "skills": [
-        "./skills/recon-a-domain-passively",
-        "./skills/find-hidden-subdomains",
-        "./skills/find-exposed-servers",
-        "./skills/who-owns-this-domain",
-        "./skills/find-leaks-in-the-wild",
-        "./skills/what-leaked-about-you",
-        "./skills/secrets-in-git-history",
-        "./skills/secrets-in-file-metadata",
-        "./skills/read-deleted-pages"
-      ],
-      "strict": false
     }
   ]
 }

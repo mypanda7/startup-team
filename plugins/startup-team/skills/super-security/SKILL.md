@@ -76,5 +76,4 @@ The OWASP part is written for any stack; the originals are for Python. Use the p
 
 ## Merged from
 `broken-access-control`, `authentication-failures`, `cryptographic-failures`, `injection`, `insecure-design`, `mishandling-exceptional-conditions`, `security-logging-alerting-failures`, `security-misconfiguration`, `software-data-integrity-failures`, `software-supply-chain-failures`, `recon-a-domain-passively`, `find-hidden-subdomains`, `find-exposed-servers`, `who-owns-this-domain`, `find-leaks-in-the-wild`, `what-leaked-about-you`, `secrets-in-git-history`, `secrets-in-file-metadata`, `read-deleted-pages`, from owasp-top10 (OWASP Top 10 Web Skills contributors, MIT) and osint (osint-skills contributors, MIT).
-Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, use the one original skill that does, the way your agent file says.
+Condensed in our own words; the originals stay the authors' work.

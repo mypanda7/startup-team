@@ -56,5 +56,4 @@ Use it only to settle an item of your own checklist, inside the turn's commits. 
 
 ## Merged from
 `code-review-and-quality`, `test-driven-development`, `browser-testing-with-devtools`, `doubt-driven-development`, `antislop`, `design-taste-frontend` (taste-skill), from agent-skills (Addy Osmani, MIT), antislop (Miqdad Badjuber, MIT) and taste-skill (Leonxlnx, MIT).
-Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, use the one original skill that does, the way your agent file says.
+Condensed in our own words; the originals stay the authors' work.

@@ -67,5 +67,4 @@ agent file asks for: the owner's 1 for that exact proposal, or for a push their 
 
 ## Merged from
 `shipping-and-launch`, `ci-cd-and-automation`, `git-workflow-and-versioning`, `observability-and-instrumentation`, `debugging-and-error-recovery`, from agent-skills (Addy Osmani, MIT).
-Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, use the one original skill that does, the way your agent file says.
+Condensed in our own words; the originals stay the authors' work.

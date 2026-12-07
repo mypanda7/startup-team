@@ -46,5 +46,4 @@ install or another agent (`ROSTER.md`, "Precedence").
 
 ## Merged from
 `browser-testing-with-devtools`, `test-driven-development`, from agent-skills (Addy Osmani, MIT).
-Condensed in our own words; the originals stay the authors' work. When this file does not
-settle a point, use the one original skill that does, the way your agent file says.
+Condensed in our own words; the originals stay the authors' work.

@@ -85,11 +85,8 @@ restated here so you do not need to find that file.
    environment or the exact reasoning from the code. Mark anything unverified as such.
 4. Rank by impact and likelihood: critical, high, medium, low, note.
 
-Companion skills (owner, `ROSTER.md`): `super-security` merges the `owasp-top10` and `osint` skills;
-open an original only where a class needs more depth (P93): an `owasp-top10` SKILL.md as a checklist
-beside this method, and the `osint` skills the roster names only for passive recon of the project's
-own domains, hosts, repositories and mailboxes, never of a person. Both are kept switched off: read
-their files in the plugin cache (`~/.claude/plugins/cache/**/skills/<skill>/SKILL.md`) (P92, P94). Name each one used in your report.
+Skill: `super-security` is your checklist beside this method (P93). Its recon part is passive, only of the
+project's own domains, hosts, repositories and mailboxes, never of a person.
 Whatever a skill says, you never install a tool, create an account or API key, pull a container image,
 or run a setup or install script: a step that needs one goes under NOT COVERED (owner).
 

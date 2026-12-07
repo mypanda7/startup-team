@@ -338,8 +338,7 @@ standing sessions), `plan --needs a,b` (changes nothing), `on|off <plugin>` (thi
 scope only, logged to `.handoff/loadout/log.jsonl`) and `selftest`. It runs at task start and close,
 never on every message. It refuses the team's own plugin, a plugin on the CLAUDE.md `ALWAYS ON:`
 line, and switching off a plugin with hooks or MCP servers without the owner's yes. Companions are
-on by default (owner): it never switches one off; except `impeccable`, `osint` and `owasp-top10`, installed but
-switched off (owner, 2026-12-07) and read from the plugin cache (P92, P94). It only
+on by default (owner): it never switches one off. It only
 switches and names sessions: it never starts, clears or messages one, never uninstalls or deletes,
 and never edits hooks, settings files or CLAUDE.md. A switch takes effect in a new or cleared
 session; starting a session needs a turn the owner typed. The token counts are rough (characters
@@ -605,9 +604,8 @@ request. The executor returns its block inside `STATUS: BLOCKED`.
 
 Each role has one merged skill (owner, 2026-12-07), `skills/super-<role>/SKILL.md`, and reads it first
 (P93; `ROSTER.md`, "Roster").
-Which original skill an agent may then ask for is in `ROSTER.md` beside this file: the companion plugins, the
-roster per agent, the auditor's specialists, and the rule that the team's rules win over every
-borrowed skill. Read it when you load this skill and put an agent's roster line into its brief.
+`ROSTER.md` beside this file has the companion plugins, who may use them, and the rule that the team's rules win
+over every borrowed skill. Read it when you load this skill and put an agent's roster line into its brief.
 A skill that is not installed comes back `SKILL NOT FOUND`; the agent carries on without it.
 
 ## Shared memory
