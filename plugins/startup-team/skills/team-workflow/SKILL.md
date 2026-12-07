@@ -272,13 +272,14 @@ These add to the numbered steps above.
   never `settings.local.json`), so every session compresses its history at about 30% full. The
   skip check looks in both files. It applies on each session's next start. Never set it without the owner's yes.
   `start-team` asks it once in its step "Early compress" (skipped when the line is already set).
-- **Step 14, advisor mode.** Advisor mode is set up across the project (owner, 2026-12-07). On the
-  owner's yes only, the tracked `.claude/settings.json` gets `"advisorModel": "opus"`, created or
-  merged, keeping all other keys; never `settings.local.json`. With it, a session can consult Opus
-  at key moments, unless its own model is stronger than Opus: it then skips the advisor with a
-  warning. It applies at each session's next start. `start-team` asks it once in its step "Early
-  compress", unless already set. Advisor calls bill at the Opus rate, so it saves tokens only where
-  a session runs on a cheaper model (P100).
+- **Step 14, advisor mode.** Advisor mode is set up across the project, and all sessions, sub
+  sessions, agents and sub-agents use it (owner, 2026-12-07). `start-team`, in its step "Early
+  compress", writes `"advisorModel": "opus"` into the tracked `.claude/settings.json` with no
+  question, created or merged, keeping all other keys; never `settings.local.json`; a key already
+  set is left as it is. A session or sub-agent can then consult Opus at key moments, unless its
+  own model is stronger than Opus: it then skips the advisor with a warning, while its sub-agents
+  may still use it. It applies at each session's next start. Advisor calls bill at the Opus rate,
+  so it saves tokens only where a session runs on a cheaper model (P100, P101).
 
 ## Task board
 The task board is `tasks.md` in the main session's open turn folder. The main session keeps the

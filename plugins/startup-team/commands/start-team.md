@@ -253,16 +253,15 @@ dismissed state, so the step waits for the click (or a typed reply).
     merge `"env": {"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30"}` into the tracked `.claude/settings.json`
     (create it if missing; keep every other key and env entry; never `settings.local.json`), and tell me in one line that it applies at each session's
     next start. On "Not now", change nothing.
-    Advisor mode, in the same step: skip it if the project's `.claude/settings.json` or
-    `.claude/settings.local.json` already has `advisorModel`. Otherwise ask me once
-    "Let every session consult Opus at key moments (advisor mode)?" (the question dialog,
-    options "Yes (Recommended)" = 1 and "Not now" = 0, a dismissed dialog = Yes; as text
-    ending "1 = yes (recommended), 0 = no." only if no dialog can be shown). On my yes,
-    merge `"advisorModel": "opus"` into the tracked `.claude/settings.json` (create it if
-    missing; keep every other key; never `settings.local.json`), and tell me in one line
-    that it applies at each session's next start, a session whose own model is stronger
-    than Opus skips the advisor with a one-line warning, and `/advisor off` turns it off
-    in one session. On "Not now", change nothing.
+    Advisor mode, in the same step: every session, sub session, agent and sub-agent uses it
+    (owner, 2026-12-07), so there is no question (P101). If neither the project's
+    `.claude/settings.json` nor its `.claude/settings.local.json` has `advisorModel`, merge
+    `"advisorModel": "opus"` into the tracked `.claude/settings.json` (create it if missing;
+    keep every other key; never `settings.local.json`); a key already set is left as it is.
+    Then tell me in one line that it applies at each session's next start, that a session
+    whose own model is stronger than Opus skips the advisor with a one-line warning while its
+    sub-agents may still use it, and that `/advisor off` turns it off in one session. If the
+    edit is refused, tell me the line to add and carry on.
 15. Tell me in one line which sub sessions were found and which were started (with no argument:
     all six), and name any role
     still missing because its start failed or was refused, with the app's reason: running this
