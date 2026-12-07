@@ -758,14 +758,15 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     prints `keep-alive: <name> working (<s> s)` every 30 s (`--keepalive`); run the cycle in the
     background and watch its output with the Monitor tool, waking only when it has not grown for 90 s
     or the run ends (P88).
-  - Before work goes out, split the task into smaller independent tasks, one brief file each, and run
-    them all at once with `gateway.py cycle --job <job> --brief a.md b.md c.md`, so as many executors as
-    possible work simultaneously, each with its own judges (owner, 2026-12-07). Use as many models and
-    sub-agents as needed to move fast (owner, 2026-12-03). Every brief is masked before it leaves.
-  - The main session makes one final check on the combined output the command writes (owner,
-    2026-12-07), then records `gateway.py review <id> pass|fail` for each id it prints. A piece marked
-    NOT APPROVED is split smaller or redone; only a result the judges settled on and that check passed is
-    used (P96).
+  - Before work goes out, break the task into smaller tasks, so as many FreeLLM executors as possible
+    work on them at the same time, each with its judges (owner, 2026-12-07). Make the smaller tasks
+    independent, one brief file each, and run `gateway.py cycle --job <job> --brief a.md b.md c.md` (P96).
+    Use as many models and sub-agents as needed to move fast (owner, 2026-12-03). Every brief is masked
+    before it leaves.
+  - The main session makes one final check on the combined output of the smaller tasks (owner,
+    2026-12-07). The command writes that file; record `gateway.py review <id> pass|fail` for each id it
+    prints. A piece marked NOT APPROVED is split smaller or redone; only a result the judges settled on
+    and that check passed is used (P96).
 - Thinking here, labor outside (owner, 2026-12-01): the aim is to use the free models as much as
   possible and spend fewer Claude tokens.
   - Claude does the heavy thinking: understanding the request, deciding, splitting the work, writing

@@ -642,7 +642,7 @@ def append_review(project: Path, task_id: str, verdict: str, note: str) -> None:
 
 
 def _ask_quiet(a, text: str, job: str, model, name: str):
-    """Run cmd_ask with its output kept back; pass on only the progress lines. Returns (rc, last done row)."""
+    """Run cmd_ask with its output kept back; pass on only the progress lines. Returns (rc, its own answered row, {} on failure)."""
     ns = argparse.Namespace(**vars(a))
     ns.text, ns.brief, ns.terms, ns.job, ns.model, ns.name = text, "", "", job, model or "", name
     buf, out, stop = io.StringIO(), sys.stdout, threading.Event()
@@ -758,8 +758,7 @@ def cmd_cycle(a) -> int:
                  "first line FIXES, then a numbered list of each concrete problem and how to fix it. Nothing else.")
         rc, row = _ask_quiet(a, check, "check", st["judges"][j - 1], f"{base}-judge{j}-{st['i']}")
         if rc != 0:
-            say(f"{step()}: judge {j} {'refused' if rc == 2 else 'failed'}; answer {st['id']} is unchecked",
-                  flush=True)
+            say(f"{step()}: judge {j} {'refused' if rc == 2 else 'failed'}; answer {st['id']} is unchecked")
             return rc, False
         c_out = Path(row.get("out") or "")
         lines = [x for x in (c_out if c_out.is_absolute() else project / c_out).read_text(encoding="utf-8")
@@ -826,9 +825,9 @@ def cmd_cycle(a) -> int:
 
 
 def cmd_pieces(a) -> int:
-    """P96: the task, already split into one brief per smaller task, runs as one cycle per brief, all at once, each with
-    its own executor and judges; the approved answers are joined in brief order for the one final check (owner,
-    2026-12-07). No cap on how many run, the combined file and the NOT APPROVED marker are builder detail (P96)."""
+    """P96: a task broken into smaller tasks, as many FreeLLM executors as possible working on them at once with their
+    judges, and one final check by Claude on the combined output (owner, 2026-12-07). One brief file per smaller task,
+    one cycle each, joined in brief order, no cap on how many run and the NOT APPROVED marker are builder detail (P96)."""
     project = Path(a.project)
     if a.text or not all(Path(b).is_file() for b in a.brief):
         say("refused: give one existing brief file per piece, and no --text")
@@ -1092,8 +1091,14 @@ def _stub(behaviour: dict):
                 bodies[kind] = {"choices": [{"message": {"content": sent}}]}
             if kind == "pieces":
                 sent = json.loads(body.decode("utf-8"))["messages"][0]["content"]
-                if not sent.startswith("Judge a"):
-                    time.sleep(0.5)
+                judging = sent.startswith("Judge a")
+                if not judging and behaviour.get("meet"):
+                    behaviour["meet"].wait()  # breaks unless all the executors are open together
+                if judging and behaviour.get("judge_down"):
+                    self.send_response(500)
+                    self.send_header("Content-Length", "0")
+                    self.end_headers()
+                    return
                 bodies[kind] = {"choices": [{"message": {"content": "APPROVED" if sent.startswith("Judge a")
                                                          else "done " + sent.split()[-1]}}], "model": "m"}
             if kind == "fixed":
@@ -1461,11 +1466,10 @@ def selftest() -> int:
         # P96: pieces run at once, each answer stays with its piece, and they are joined in brief order
         for n in ("ALPHA", "BETA", "GAMMA"):
             (project / f"{n}.md").write_text(f"Write about {n}", encoding="utf-8")
-        front_behaviour.update(kind="pieces")
+        front_behaviour.update(kind="pieces", meet=threading.Barrier(3, timeout=5))
         briefs = [str(project / f"{n}.md") for n in ("ALPHA", "BETA", "GAMMA")]
-        t0 = time.time()
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", *briefs, "--name", "fan") == 0
-        assert time.time() - t0 < 1.4, "the pieces did not run at once"
+        front_behaviour.pop("meet")
         joined = max((project / ".handoff" / "gateway").glob("fan-combined-*")).read_text(encoding="utf-8")
         assert joined == "done ALPHA\n\ndone BETA\n\ndone GAMMA\n", joined
         assert "[2] cycle 1: judge 1 approved" in buf.getvalue() and "3 of 3 pieces approved" in buf.getvalue()
@@ -1475,6 +1479,10 @@ def selftest() -> int:
         joined = max((project / ".handoff" / "gateway").glob("half-combined-*")).read_text(encoding="utf-8")
         assert joined == "done ALPHA\n\n[PIECE 2 NOT APPROVED: BAD.md]\n", joined
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--brief", briefs[0], "no-such-file") == 2
+        front_behaviour.update(judge_down=True)  # a failed judge launch ends the piece, never a crash
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about EPSILON") == 1
+        assert "judge 1 failed; answer " in buf.getvalue() and "TypeError" not in buf.getvalue()
+        front_behaviour.pop("judge_down")
         # P96: another launch appending to the shared ledger never swaps its answer in
         real = globals()["cmd_ask"]
 
