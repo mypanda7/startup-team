@@ -256,12 +256,12 @@ dismissed state, so the step waits for the click (or a typed reply).
     Advisor mode, in the same step: every session, sub session, agent and sub-agent uses it
     (owner, 2026-12-07), so there is no question (P101). If neither the project's
     `.claude/settings.json` nor its `.claude/settings.local.json` has `advisorModel`, merge
-    `"advisorModel": "opus"` into the tracked `.claude/settings.json` (create it if missing;
+    `"advisorModel": "fable"` into the tracked `.claude/settings.json` (create it if missing;
     keep every other key; never `settings.local.json`); a key already set is left as it is.
-    Then tell me in one line that it applies at each session's next start, that a session
-    whose own model is stronger than Opus skips the advisor with a one-line warning while its
-    sub-agents may still use it, and that `/advisor off` turns it off in one session. If the
-    edit is refused, tell me the line to add and carry on.
+    The advisor is Fable (owner, 2026-12-07), so a session on any of the team's models can
+    use it (P102). Then tell me in one line that it applies at each session's next start,
+    that advisor calls bill at the Fable rate, and that `/advisor off` turns it off in one
+    session. If the edit is refused, tell me the line to add and carry on.
 15. Tell me in one line which sub sessions were found and which were started (with no argument:
     all six), and name any role
     still missing because its start failed or was refused, with the app's reason: running this
