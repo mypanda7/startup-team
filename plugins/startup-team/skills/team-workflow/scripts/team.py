@@ -397,9 +397,9 @@ def inventory(proj: Path, home: Path) -> dict:
 
 # Companions (ROSTER.md) are on by default (owner): never switched off without the owner's yes.
 COMPANIONS = {"agent-skills", "antislop", "taste-skill", "ui-ux-pro-max", "frontend-design", "design",
-              "humanizer", "ponytail", "owasp-top10"}
-# Companions kept installed but switched off (owner, 2026-12-07); their files are read from the plugin cache (P92).
-KEPT_OFF = {"impeccable", "osint"}
+              "humanizer", "ponytail"}
+# Companions kept installed but switched off (owner, 2026-12-07); their files are read from the plugin cache (P92, P94).
+KEPT_OFF = {"impeccable", "osint", "owasp-top10"}
 
 
 def always_on(proj: Path) -> set:
@@ -528,6 +528,7 @@ def lo_selftest(_a) -> None:
             "ponytail@m": [plug("ponytail", "t" * 80)],
             "osint@m": [plug("osint", "s" * 80)],
             "impeccable@m": [plug("impeccable", "r" * 80, hooks=True)],
+            "owasp-top10@m": [plug("owasp-top10", "q" * 80)],
             "elsewhere@m": [dict(plug("elsewhere", "u" * 80), projectPath=str(t / "other"))],
         }}), encoding="utf-8")
         (proj / ".claude" / "settings.local.json").write_text(json.dumps({"enabledPlugins": {"hidden@m": False, "osint@m": False}}), encoding="utf-8")
@@ -547,6 +548,7 @@ def lo_selftest(_a) -> None:
         assert switch("off", "nothere", proj, home, run=run)[0] == 2
         assert switch("off", "ponytail", proj, home, run=run)[0] == 2, "a companion was switched off"
         assert switch("on", "osint", proj, home, run=run)[0] == 2, "a kept-off companion was switched on"
+        assert switch("on", "owasp-top10", proj, home, run=run)[0] == 2, "owasp-top10 was switched on"
         assert not ran, "a refusal ran a command"
         assert switch("off", "light", proj, home, run=run)[0] == 0
         assert switch("off", "hooked", proj, home, approved=True, run=run)[0] == 0
@@ -555,8 +557,9 @@ def lo_selftest(_a) -> None:
         assert switch("off", "impeccable", proj, home, run=run)[0] == 0, "switching a kept-off companion off needs no yes"
         assert switch("on", "osint", proj, home, approved=True, run=run)[0] == 0
         assert len(read(proj / ".handoff" / "loadout" / "log.jsonl")) == 5, "log lines"
-        acts = {(act, p["name"]) for act, p, _ in plan(inv, ["hidden", "osint", "impeccable"], always_on(proj))}
-        assert acts == {("on", "hidden@m"), ("off", "light@m"), ("off", "hooked@m"), ("off", "impeccable@m")}, acts
+        acts = {(act, p["name"]) for act, p, _ in plan(inv, ["hidden", "osint", "impeccable", "owasp-top10"], always_on(proj))}
+        assert acts == {("on", "hidden@m"), ("off", "light@m"), ("off", "hooked@m"), ("off", "impeccable@m"),
+                        ("off", "owasp-top10@m")}, acts
     print("loadout selftest ok")
 
 

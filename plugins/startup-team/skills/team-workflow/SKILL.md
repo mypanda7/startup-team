@@ -338,8 +338,8 @@ standing sessions), `plan --needs a,b` (changes nothing), `on|off <plugin>` (thi
 scope only, logged to `.handoff/loadout/log.jsonl`) and `selftest`. It runs at task start and close,
 never on every message. It refuses the team's own plugin, a plugin on the CLAUDE.md `ALWAYS ON:`
 line, and switching off a plugin with hooks or MCP servers without the owner's yes. Companions are
-on by default (owner): it never switches one off; except `impeccable` and `osint`, installed but
-switched off (owner, 2026-12-07) and read from the plugin cache (P92). It only
+on by default (owner): it never switches one off; except `impeccable`, `osint` and `owasp-top10`, installed but
+switched off (owner, 2026-12-07) and read from the plugin cache (P92, P94). It only
 switches and names sessions: it never starts, clears or messages one, never uninstalls or deletes,
 and never edits hooks, settings files or CLAUDE.md. A switch takes effect in a new or cleared
 session; starting a session needs a turn the owner typed. The token counts are rough (characters

@@ -10,7 +10,7 @@
     {
       "name": "startup-team",
       "source": "./plugins/startup-team",
-      "description": "A small expert team for any project: tech lead, architect, designer, executor, QA, auditor, devops and security agents, one session per role, shipping and operations skills, project-rule hooks, turn folders, shared memory and an owner-approved learning loop. After installing, Claude says \"startup-team installed successfully.\" and asks whether to create the AI Tech Lead session (and all six sub sessions under it when the setup finishes) and install the companion plugins, on by default except impeccable and osint (Set up now / Not now, or 1 / 0); see the README, \"After installing\"."
+      "description": "A small expert team for any project: tech lead, architect, designer, executor, QA, auditor, devops and security agents, one session per role, shipping and operations skills, project-rule hooks, turn folders, shared memory and an owner-approved learning loop. After installing, Claude says \"startup-team installed successfully.\" and asks whether to create the AI Tech Lead session (and all six sub sessions under it when the setup finishes) and install the companion plugins, on by default except impeccable, osint and owasp-top10 (Set up now / Not now, or 1 / 0); see the README, \"After installing\"."
     },
     {
       "name": "agent-skills",
@@ -125,7 +125,7 @@
         "source": "url",
         "url": "https://github.com/scholarly360/owasp-top10-web-skills.git"
       },
-      "description": "Companion (optional, its author's own work, tracked from its original repository): one skill per OWASP Top 10 (2025) web risk, for the security role.",
+      "description": "Companion (optional, its author's own work, tracked from its original repository): one skill per OWASP Top 10 (2025) web risk, for the security role. Setup keeps it switched off; its skill files are read from the plugin cache.",
       "homepage": "https://github.com/scholarly360/owasp-top10-web-skills",
       "category": "companion",
       "license": "MIT",

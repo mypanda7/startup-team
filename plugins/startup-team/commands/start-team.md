@@ -131,9 +131,9 @@ dismissed state, so the step waits for the click (or a typed reply).
     only named in the project's CLAUDE.md but not installed does not count. Otherwise run
     `claude plugin install <name>@startup-team --scope local` and leave it enabled: companions are
     on by default (owner). A copy found disabled is enabled with `claude plugin enable`.
-    Exception: `impeccable` and `osint` are installed but switched off (owner, 2026-12-07): after the
+    Exception: `impeccable`, `osint` and `owasp-top10` are installed but switched off (owner, 2026-12-07): after the
     install, or when a copy is found enabled, run `claude plugin disable <name>@<its marketplace>
-    --scope local`; a disabled copy stays disabled. A "failed to load" from either is expected (P92).
+    --scope local`; a disabled copy stays disabled. A "failed to load" from `impeccable` or `osint` is expected (P92).
     Any other already-enabled copy, from any marketplace, is left as it is and reported as enabled.
     Ponytail in every session (owner, 2026-11-30): also run `claude plugin install
     ponytail@<the marketplace of the copy in use> --scope project`, which adds it to `enabledPlugins`
@@ -255,7 +255,7 @@ dismissed state, so the step waits for the click (or a typed reply).
     still missing because its start failed or was refused, with the app's reason: running this
     command again here starts just that one. Then any worktree or duplicate sessions from step 3;
     then which companions were installed (enabled) and which kept (with their state), and that they
-    are on by default, `impeccable` and `osint` kept off; I turn one off with `claude plugin disable <name>@<marketplace> --scope local`.
+    are on by default, `impeccable`, `osint` and `owasp-top10` kept off; I turn one off with `claude plugin disable <name>@<marketplace> --scope local`.
 
 | Session | Title | Name | Model | Brief | Agent file |
 |---|---|---|---|---|---|

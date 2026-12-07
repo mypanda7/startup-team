@@ -53,7 +53,7 @@ the session that installed the plugin, with no restart:
    "Create the AI Tech Lead session (and all six sub sessions under it when the setup finishes), the Advisor session (with its Legal Team) and install the companion plugins?"
    - First choice: if the session has, or can load, a tool that asks a question with clickable
      options (in Claude Code: AskUserQuestion), ask it there with exactly two options: "Set up
-     now (Recommended)" (= 1: creates the sessions and installs the companion plugins, turned on except `impeccable` and `osint`) and "Not now" (= 0: asks
+     now (Recommended)" (= 1: creates the sessions and installs the companion plugins, turned on except `impeccable`, `osint` and `owasp-top10`) and "Not now" (= 0: asks
      again next session). A dialog dismissed without a choice counts as "Set up now" (the default).
    - Back-up, only when the dialog can't be shown (no such tool, or the call fails or is
      refused): ask it as text ending "1 = yes (recommended), 0 = no." and wait. A typed 1/yes or 0/no counts
@@ -63,7 +63,7 @@ the session that installed the plugin, with no restart:
    read its `commands/start-team.md` and follow it step by step (the `/startup-team:start-team`
    command itself is not loaded until a new session). It creates the AI Tech Lead session; the
    owner opens it and replies there once, and the AI Tech Lead then finishes the setup and
-   installs the companion plugins (turned on, except `impeccable` and `osint`) and starts all six sub sessions under itself; only
+   installs the companion plugins (turned on, except `impeccable`, `osint` and `owasp-top10`) and starts all six sub sessions under itself; only
    the AI Tech Lead ever starts one of those six. The same run also starts the "Advisor", a top-level
    session whose only sub session, Legal Team, it starts under itself. If `start_session` is not loaded, first run ToolSearch query
    `select:mcp__ccd_session__start_session`, alone in its message. Only if that finds no match, say
@@ -294,8 +294,8 @@ claude plugin update agent-skills@startup-team --scope local
 ```
 
 Companions are on by default (owner): setup installs each one and leaves it enabled for the
-project, so its skills are listed in every session. Two are installed but switched off (owner,
-2026-12-07): `impeccable` and `osint`. Agents read a
+project, so its skills are listed in every session. Three are installed but switched off (owner,
+2026-12-07): `impeccable`, `osint` and `owasp-top10`. Agents read a
 turned-off companion's files from the plugin cache when a task needs one. Turn one on with `claude plugin enable <name>@<marketplace> --scope local` (`disable`
 turns it off). `/startup-team:companions` installs or updates the ones you choose. The companions are `agent-skills`,
 `antislop`, `taste-skill`, `ui-ux-pro-max`, `frontend-design`, `design`, `humanizer`, `ponytail`,
