@@ -1614,7 +1614,7 @@ def redact_fixtures(path: Path) -> int:
         count += 1
         return FIXTURE
     raw = path.read_bytes()
-    if raw.startswith(PICTURES) or raw[8:12] == b"WEBP":
+    if raw.startswith(PICTURES) or (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"):
         return 0  # a screenshot: a rewrite would break it. By header, never by a stray NUL, so text is still redacted
     text = raw.decode("utf-8", errors="surrogateescape")
     new = "".join(SECRET.sub(lambda m, g=bool(GIT_WORD.search(l)): swap(m, g), l) for l in text.splitlines(True))
@@ -1883,6 +1883,11 @@ def git_selftest() -> None:
         assert got.startswith(b"caf\xe9\r\n") and got.endswith(b"\r\n") and b"\r\r" not in got and b"abc123" not in got, got
         f.write_bytes(b"a\0b\n" + shape + b"\n")
         assert redact_fixtures(f) == 1 and shape not in f.read_bytes(), "a text record with a NUL byte kept its value"
+        f.write_bytes(b"Review: WEBP upload\n" + shape + b"\n")
+        assert redact_fixtures(f) == 1, "text with WEBP at byte 8 was taken for a picture"
+        riff = b"RIFF\0\0\0\0WEBP" + shape
+        f.write_bytes(riff)
+        assert redact_fixtures(f) == 0 and f.read_bytes() == riff, "a WEBP picture was rewritten"
         o, c = Path(tmp) / "o.git", Path(tmp) / "c"
         subprocess.run(["git", "init", "-q", "--bare", str(o)], check=True)
         subprocess.run(["git", "init", "-q", str(c)], check=True)
