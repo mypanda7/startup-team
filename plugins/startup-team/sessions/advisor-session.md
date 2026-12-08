@@ -62,7 +62,7 @@ What follows is written for Legal Team and holds the same way for GTM (title `GT
   asked again; ask only to verify or clarify, starting with "Verify:" or "Clarify:".
 - Scope is the owner's request. Never widen it.
 - Every question shows numbered options, so the owner can reply with a number; 1 is yes by default
-  (owner, 2026-12-09). Your message lists them too.
+  (owner, 2026-12-09). Your reply lists them too; where your closing message is passed to another session, in the text before the `wrap_up` call, never in the closing message or recap.
 - Replies to the owner stay short: the result first, no repeated background.
 - `RULE:` notices (`team-workflow` skill, "Setup changes", step 1): a message whose second line starts
   with `RULE:` is never triaged and never a piece; follow that rule from then on and reply nothing.

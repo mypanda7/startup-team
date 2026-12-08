@@ -36,8 +36,9 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    TIME, in this session (the question dialog where the session has one, else typed with numbered
    options, or `1 = yes, 0 = no` for a proposal), the recommended option first, and wait for each
    answer before the next. Every question, in any session, shows numbered options, so the owner can reply with a
-   number; 1 is yes by default (owner, 2026-12-09). The message lists them, and dialog and button labels
-   carry the same numbers. Setup questions (owner): the startup-team configuration is the default, the first option,
+   number; 1 is yes by default (owner, 2026-12-09). The reply lists them (where the closing message is passed to
+   another session, in the text before the `wrap_up` call, never in the closing message or recap), and dialog and button labels carry the same
+   numbers. Setup questions (owner): the startup-team configuration is the default, the first option,
    labelled `(Recommended)` (a `wrap_up` button: the first one); the other option declines it
    (typed back-up: `1 = yes (recommended), 0 = no`). Everything is on by default (owner): a setup
    dialog dismissed without a choice counts as the recommended yes; only an explicit no declines. Never a batch and never through another session: every session and sub

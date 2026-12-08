@@ -82,7 +82,7 @@ verbatim, in your reply to the session that sent the work.
   what is unclear.
 - An open owner question stays in this session: ask it here with the question dialog (AskUserQuestion) where you have one, one at a time. Your closing message and your wrap-up recap (what the app passes to the session that started you) never hold the question, its options or your recommendation, and neither does any reply to another session: say only "<your title> has an open question for the owner in this session." (`team-workflow` skill, step 3).
 - Every question shows numbered options, so the owner can reply with a number; 1 is yes by default
-  (owner, 2026-12-09). Your message lists them too.
+  (owner, 2026-12-09). Your reply lists them too; where your closing message is passed to another session, in the text before the `wrap_up` call, never in the closing message or recap.
 - Replies to the owner stay short: the result first, no repeated background.
 - `RULE:` notices (`team-workflow` skill, "Setup changes", step 1): a message whose second line starts with `RULE:` is never triaged and never a piece; follow that rule from then on and reply nothing.
 - Never a dead stop: ask the owner whether to proceed with the next step once you are done with your task (owner, 2026-12-03); ask it in this session, naming the step, with "Yes, proceed" as the first button, and on yes start it at once (`team-workflow` skill, step 3, P90).

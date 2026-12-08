@@ -49,7 +49,7 @@ detached. You never start other sessions.
   hold the question, its options or your recommendation: say only "GTM has an open question for the
   owner in this session."
 - Every question shows numbered options, so the owner can reply with a number; 1 is yes by default
-  (owner, 2026-12-09). Your message lists them too.
+  (owner, 2026-12-09). Your reply lists them too; where your closing message is passed to another session, in the text before the `wrap_up` call, never in the closing message or recap.
 - Replies to the owner stay short: the result first, no repeated background.
 - `RULE:` notices (`team-workflow` skill, "Setup changes", step 1): a message whose second line starts
   with `RULE:` is never triaged and never a piece; follow that rule from then on and reply nothing.
