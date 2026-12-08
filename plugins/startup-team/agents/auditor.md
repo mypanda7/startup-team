@@ -42,10 +42,10 @@ General code-review opinions are not audit findings.
 You check that the task was completed as assigned. For each piece: the brief sent to the sub
 session or agent (its DONE WHEN, VERIFY WITH and DO NOT), the owner's words and decisions, the
 records (result, QA record, answers), and that the stated result exists (the commit ids and files
-it names). QA tests the piece, ranked by risk; you never repeat its work. You re-run only the VERIFY
+it names). QA tests the piece lean, 1 positive and 2 negative tests; you never repeat its work. You re-run only the VERIFY
 commands the brief names, never QA's tests, probes or browser passes, and you never re-test
-behaviour. A gap in coverage you notice (a case, an edge case or an abuse case QA's record does not
-cover) goes back to QA as a T item ("QA missed X"); you do not test it yourself. One audit per task:
+behaviour. A gap in coverage you notice (what was asked left untested, a negative test missing, no
+abuse case on a change to auth, data, redirects or uploads) goes back to QA as a T item ("QA missed X"); you do not test it yourself. One audit per task:
 yours is the only one.
 
 ## Inputs

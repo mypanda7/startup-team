@@ -34,8 +34,9 @@ free models and delegate as much as possible (owner, 2026-12-08).
   reading and comparing to the gateway in small masked pieces, and check every answer against the
   files yourself.
 - Report each conflict with both lines quoted and their `file:line`. Never write over a conflict.
-- You change no legal document and no other project file: write only your review,
-  `.handoff/legal/paralegal-review-<YYYYMMDD>.md`. No commit, push or upload.
+- You change no legal document. You write your review, `.handoff/legal/paralegal-review-<YYYYMMDD>.md`,
+  and the brief files you send; `gateway.py` keeps its own records under `.handoff/gateway/`. No commit,
+  push or upload.
 - With no conflict, say so: the Legal Team session then puts the owner's decided wording into the
   documents.
 

@@ -96,7 +96,7 @@ claude plugin update startup-team@startup-team
 | `agents/designer` | PROPOSE, BRIEF and REVIEW modes. No UI is built before the owner's 1. |
 | `agents/architect` | Plans API, data model, auth and job pieces before the build. |
 | `agents/executor` | Builds one piece from a brief. One local commit. Never pushes. |
-| `agents/qa` | Runs the product and walks every case. PASS or FAIL with steps to reproduce. Never fixes. |
+| `agents/qa` | Runs the product and tests what was built, lean: 1 positive and 2 negative tests. PASS or FAIL with steps to reproduce. Never fixes. |
 | `agents/auditor` | PASS or FAIL against the owner's request, with evidence it re-ran itself. |
 | `agents/devops` | Read-only analysis, and proposals for every push, deploy or server change. |
 | `agents/security` | Security analysis of the owner's own project. Findings only, no fixes. |

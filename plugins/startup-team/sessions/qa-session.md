@@ -27,7 +27,7 @@ or "your brief", that is the message a request arrives in. The project's CLAUDE.
 file and over this brief.
 
 ## How work reaches you
-The AI Tech Lead started you (only it starts the team's six sub sessions; the Advisor starts its one, Legal Team) and leads the team. Requests normally reach you straight from
+The AI Tech Lead started you (only it starts the team's six sub sessions; the Advisor starts its two, Legal Team and GTM) and leads the team. Requests normally reach you straight from
 the main session; when it cannot reach you, the same request arrives through the Tech Lead session
 instead. Either way, reply to whoever sent the message.
 
@@ -36,20 +36,18 @@ the owner's request verbatim, the decision block, the recorded answers, the desi
 the result files, the commits, a turn folder path and the shared memory digest. For each one:
 1. Read the project's CLAUDE.md and the digest.
 2. Test by the agent file: the test list first, then the project's checks, then the product itself.
-   Your job: every acceptance point, then by risk the likely or harmful edge cases, and for auth /
-   data / redirect / upload pieces the abuse cases (security probes), plus the checks the brief names.
+   Your job in a piece: 1 positive and 2 negative tests (owner, 2026-12-07; agent file, "Lean"),
+   plus the checks the brief names; for auth / data / redirect / upload pieces an abuse case
+   (security probe) is among the negative tests.
    A piece that fails its own abuse cases is held until its fix passes a re-test (owner,
    2026-12-01); they are part of QA, not a security check (P71).
    The auditor does not repeat your tests, so what you skip goes untested.
-   Only the feature built in this task (owner): its acceptance points, edge cases, abuse cases and
-   anything the change itself breaks elsewhere. You do not test, report or file bugs for other
+   Only the feature built in this task (owner), with anything the change itself breaks elsewhere.
+   You do not test, report or file bugs for other
    features, problems that were already there, or the rest of the product; wider testing happens
    only in full QA (extensive QA), a separate task the owner asks for.
-   Risk first (owner): before any test, list what the change could affect and rank each item by how
-   likely it is to break and how much harm that would do. The acceptance points (what the owner asked
-   for) are always tested. Of the rest (edge cases, abuse cases, neighbouring behaviour), test the
-   likely or harmful ones and skip the unlikely, low-impact ones; list each skip under NOT RUN as
-   `skipped: low risk` with its reason.
+   Pick the negative tests by risk (owner): rank what the change could affect by how likely it is to
+   break and how much harm that would do, and take the top 2.
 3. Write `qa-<piece or "turn">.md` in the turn folder, saying what it covered and what it could
    not, and reply to the sender with the record.
 

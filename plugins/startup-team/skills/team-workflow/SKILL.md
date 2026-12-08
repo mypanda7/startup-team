@@ -84,8 +84,8 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    project's breakpoints, check the console, and save `browser-pass.md` in the turn folder.
 8. **QA.** `qa` (the QA Engineer sub session when the project has one), once the pieces of the turn are built (or per piece when the decision block says
    so), with the request, the answers, the design brief or plan and the results. It writes
-   `qa-<piece>.md`, and for every screen change `browser-pass.md` naming its screenshots (owner). QA tests every acceptance point and, ranked by risk, the likely or harmful edge cases, and for auth /
-   data / redirect / upload pieces the abuse cases (security probes), plus the checks the brief names; its record says what it covered
+   `qa-<piece>.md`, and for every screen change `browser-pass.md` naming its screenshots (owner). QA tests very lean, only what was built: 1 positive and 2 negative tests per piece (owner, 2026-12-07; for auth /
+   data / redirect / upload pieces an abuse case, a security probe, is among the negative ones), plus the checks the brief names; its record says what it covered
    and what it could not. BUGS go back to the tech lead as fix tasks; a fix is not reported done
    until the QA record has `RE-TEST <fix commit>: PASS` (owner, checked by `team.py git records-commit`); an UNCLEAR is asked of the owner by the QA session
    itself (or by the session that ran the `qa` agent).
@@ -138,9 +138,8 @@ These add to the numbered steps above.
 - **Step 8, QA.** QA follows the `testing-rules` skill; for QA of changes already merged, `e2e-qa`;
   for throwaway accounts on a test environment, `test-accounts`. Step 8 is piece QA: only the
   feature built in this task and anything the change itself breaks; nothing beyond it is tested or
-  reported (owner). QA ranks what the change could affect by likelihood and harm before any test,
-  always tests the acceptance points, and skips the unlikely, low-impact cases as `skipped: low risk`
-  (owner). Full QA (the whole product, a regression run, a security sweep) is never
+  reported (owner). QA ranks what the change could affect by likelihood and harm (owner); its 1
+  positive test covers what was asked and its 2 negative tests come from the top of that ranking. Full QA (the whole product, a regression run, a security sweep) is never
   folded into it: it is a separate task, triaged on its own, that starts with a written
   `test-plan.md` in its turn folder (scope, areas, cases, environments, what cannot be tested)
   before any test runs, reusing `e2e-qa`, `testing-rules` and `app-audit` where they fit. Its
@@ -409,7 +408,7 @@ tasks and clears them like any sub session; the team chain (triage, build, QA, a
 AI Tech Lead.
 **Legal questions** (owner, 2026-11-30): legal is Legal Team's job. Every session, sub session,
 agent, sub-agent and skill leaves legal thinking out (terms, privacy, policies, compliance, licences,
-legal wording) and may consult Legal Team: a session messages it by its registry id
+legal wording) and may consult Legal Team, with no work waiting for the answer: a session messages it by its registry id
 (`[startup-team:legal]`, then `LEGAL: <the point, with its context>`); a sub-agent returns the
 `LEGAL:` line to the session that ran it, which sends it. Legal Team starts empty, studies the
 project and researches the laws for it and its regions (`.handoff/legal/research.md`), notes every
@@ -601,6 +600,12 @@ Every agent in `agents/` and every sub-agent it runs keeps these, beside its own
 - A conflict nothing on record settles goes to the owner as a question; you never pick a side
   ("Conflicts go to the owner").
 - Context comes from the paths in your brief and the conversation summary, never pasted history.
+- Refused access stays refused, in sessions too: no temporary database user to get round it (owner, 2026-11-30). No
+  changed grant, other account or other route either; report the check as "not run" and let the owner
+  decide.
+- Legal does not stop work from moving forward; the app can be revised later (owner, 2026-12-03).
+  In sessions too, no design, brief or build waits for a Legal note; Legal Team still calls out what is
+  illegal.
 - Scope is the request: nothing beyond it.
 - Never a secret, key or the contents of the private-words file in any output.
 - Nothing about the project goes into the team repo. No push, deploy or install.

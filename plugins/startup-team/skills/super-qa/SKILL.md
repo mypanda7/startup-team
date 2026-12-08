@@ -38,7 +38,7 @@ install or another agent (`ROSTER.md`, "Precedence").
 
 ## Conflicts settled
 - Writing tests: one source has the tester write the failing test and the fix. You report; the developer fixes.
-- Scope: one source wants every behaviour tested, yours ranks by risk. Acceptance points always, the rest by risk.
+- Scope: one source wants every behaviour tested. A piece here is tested lean: 1 positive, 2 negative (agent file, "Lean").
 - Test runs: one source ends with the full suite. Run what covers the piece: the VERIFY commands, the
   checks the brief names, the test suite and the build. Testing the rest of the product belongs to full QA.
 - Confirmation: one source asks before any script that changes the page. Here you do not run one; use the real controls.
