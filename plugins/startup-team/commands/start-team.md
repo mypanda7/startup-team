@@ -258,10 +258,10 @@ dismissed state, so the step waits for the click (or a typed reply).
     `.claude/settings.json` nor its `.claude/settings.local.json` has `advisorModel`, merge
     `"advisorModel": "opus"` into the tracked `.claude/settings.json` (create it if missing;
     keep every other key; never `settings.local.json`); a key already set is left as it is.
-    The advisor is Opus (owner, 2026-12-08), so a session on any of the team's models can
-    use it (P109). Then tell me in one line that it applies at each session's next start,
-    that advisor calls bill at the Opus rate, and that `/advisor off` turns it off in one
-    session. If the edit is refused, tell me the line to add and carry on.
+    The advisor written here is Opus (owner, 2026-12-08), so a session on any of the team's
+    models can use it (P109). Then tell me in one line which advisor model the project has, that
+    it applies at each session's next start, that advisor calls bill at that model's rate, and
+    that `/advisor off` turns it off in one session. If the edit is refused, tell me the line to add and carry on.
 15. Tell me in one line which sub sessions were found and which were started (with no argument:
     all six), and name any role
     still missing because its start failed or was refused, with the app's reason: running this
@@ -282,7 +282,7 @@ dismissed state, so the step waits for the click (or a typed reply).
 | Security | Security | `security` | sonnet | `sessions/security-session.md` | none |
 | Legal Team (the Advisor's) | Legal Team | `legal` | sonnet | `sessions/legal-session.md` | none |
 
-Every session in the table runs on sonnet (owner, 2026-12-07), and the Opus advisor of step 14
+Every session in the table runs on sonnet (owner, 2026-12-07), and the advisor of step 14
 (advisor mode, not the Advisor session) advises it. The agent files keep their own models (P104).
 
 This command starts no session beyond the AI Tech Lead, the Advisor and AI Team Optimization (case A)

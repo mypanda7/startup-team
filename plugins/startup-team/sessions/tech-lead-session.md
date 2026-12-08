@@ -250,8 +250,8 @@ once, in its final wording. Ideas the owner did not ask for go under PROPOSALS.
   frontend-only, tests-only or notes piece skips it.
 - HERE: built by `executor` from a brief. When the project has a Developer sub session, the main
   session sends the piece there instead of opening an executor role session; name the agent
-  `executor` either way. The Developer session runs on sonnet (owner, 2026-12-07) with the Opus
-  advisor (owner, 2026-12-08); a piece whose brief names a stronger model, a step up after a FAIL,
+  `executor` either way. The Developer session runs on sonnet with the advisor (owner,
+  2026-12-07); a piece whose brief names a stronger model, a step up after a FAIL,
   is built there by an `executor` sub-agent started with that model (P105).
 - QA: `qa`, after the build and before the audit, in every turn that changed behaviour. Say per
   piece or once for the turn.
@@ -302,8 +302,8 @@ gateway and check the combined output once. For whole pieces:
 You name the agent and the model for EVERY piece; the main session starts exactly that.
 - executor: sonnet for every build (P105). Auth, payments and data builds run on sonnet too (owner,
   2026-12-07); permissions, migrations and shared infrastructure go with them (P105).
-- architect and auditor: you, in this session, on sonnet (owner, 2026-12-07) with the Opus advisor
-  (owner, 2026-12-08). An `architect` or `auditor` agent run keeps its file's model (P104).
+- architect and auditor: you, in this session, on sonnet with the advisor (owner, 2026-12-07).
+  An `architect` or `auditor` agent run keeps its file's model (P104).
 - designer: sonnet. qa: sonnet (opus for auth, payments or data-loss paths). auditor: opus. devops: opus. security: opus. skill-sub: haiku.
 - Anything stronger than a floor on a re-run comes only after a FAIL, never on a clean first pass.
 
