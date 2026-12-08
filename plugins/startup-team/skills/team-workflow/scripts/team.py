@@ -1369,6 +1369,7 @@ def rec_git_selftest() -> None:
         assert any("result-P9.md has no RED WITHOUT FIX quote" in x for x in commit_problems(r)), "empty reason refused"
         (t / "brief-audit-P1.md").unlink()
         # owner, 2026-12-08 (audit-169 W1): each RED line that claims a red run quotes it, wrapped lines included
+        res, qa = (f"{t.relative_to(r).as_posix()}/{k}-P9.md" for k in ("result", "qa"))
         for red, refused in (("at abc1234, three tests failed\nand a probe gave 7 unexpected.", True),
                              ('three tests failed.\nFILES: "x/a.py"', True),
                              ('the test "keeps the\nroom hidden" fails.', False),
@@ -1379,14 +1380,14 @@ def rec_git_selftest() -> None:
                              ("1234abc: two tests failed", True)):
             (t / "result-P9.md").write_text(f"RED WITHOUT FIX: {red}\n", encoding="utf-8")
             subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
-            got = [x for x in commit_problems(r) if "quotes no failing test" in x and "result-P9.md" in x]
-            assert bool(got) == refused, (red, got)
+            assert bool(red_problems(r, [res])) == refused, red
         (t / "result-P9.md").write_text("RED WITHOUT FIX: two tests failed\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         subprocess.run(git + ["commit", "-q", "-m", "code"], check=True)
         (t / "qa-P9.md").write_text("PASS\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
-        assert any("quotes no failing test" in x and "result-P9.md" in x for x in commit_problems(r)), "a staged QA record checks it"
+        assert red_problems(r, [qa]), "a staged QA record checks its result"
+        assert any("quotes no failing test" in x and res in x for x in commit_problems(r)), "wired into the check"
         subprocess.run(git + ["rm", "-q", "-f", str(t / "qa-P9.md")], check=True)
         (t / "result-P9.md").unlink()
         (t / "result-P1.md").write_text(keep, encoding="utf-8")
