@@ -1118,22 +1118,23 @@ def tracked(r: Path, p: str) -> bool:
 # A full git commit id (40 lowercase hex) on a line that talks about git is not a secret.
 GIT_SHA = re.compile(r"\b[0-9a-f]{40}\b")
 GIT_WORD = re.compile(r"\b(git|commit|sha|ls-remote|push|merge|rev-parse|HEAD|origin)\b", re.I)
-# The name and separator in front of a read from the environment that ends its line. JavaScript needs its "," or ";",
-# so a fallback typed on the next line still stops; the variable name stays on the line for the other shapes.
+# A line that is only a name, a password read from the environment and its "," or ";". Nothing else may stand on
+# it, so no typed value rides along; the closing mark keeps a fallback typed on the next line from continuing it.
+# Only the word and its separator are dropped, so the names stay on the line for the other shapes.
 ENV_NAME = r"[A-Z][A-Z0-9_]*"
 ENV_READ = re.compile(
-    r"(?i:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*(?="
-    rf"(?:(?:process\.env|import\.meta\.env)(?:\.{ENV_NAME}|\[(['\"]){ENV_NAME}\1\])!?[ )}}\]]*[,;]"
-    rf"|os\.(?:environ\[(['\"]){ENV_NAME}\2\]|(?:environ\.get|getenv)\((['\"]){ENV_NAME}\3\))[ )}}\]]*[,;]?)"
-    r"\s*$)")
+    r"^(\+?\s*(?:export\s+)?(?:(?:const|let|var)\s+)?[\w$.]*?)(?i:password|passwd)\s*[:=]\s*(?="
+    rf"(?:(?:process\.env|import\.meta\.env)(?:\.{ENV_NAME}|\[(['\"]){ENV_NAME}\2\])!?"
+    rf"|os\.(?:environ\[(['\"]){ENV_NAME}\3\]|(?:environ\.get|getenv)\((['\"]){ENV_NAME}\4\)))"
+    r"[,;]\s*$)")
 
 
 def shaped_secret(line: str) -> bool:
     """A secret shape in one added line, as both commit guards read it: a full git id on a git line is not one,
-    nor is a bare environment read (owner, 2026-12-09)."""
+    nor is a line that only reads a password from the environment (owner, 2026-12-09)."""
     if GIT_WORD.search(line):
         line = GIT_SHA.sub("gitsha", line)
-    return bool(SECRET.search(ENV_READ.sub("", line)))
+    return bool(SECRET.search(ENV_READ.sub(r"\1", line)))
 
 # The allowed reasons for skipping the gateway (SKILL.md "Delegation first", Record line).
 GATEWAY_NONE = re.compile(r"\s*GATEWAY:\s*none\b:?\s*(.*)$", re.I)
@@ -2055,17 +2056,19 @@ def git_selftest() -> None:
         subprocess.run(g + ["commit", "-qm", "init"], check=True)
         subprocess.run(g + ["push", "-q", "origin", "main"], capture_output=True, check=True)
         kw, read = "pass" + "word", "process.env.DB_PASSWORD"  # built here, as above
-        for ok in (f"    {kw}: {read},", f"const {kw} = {read};", f"  {kw}: {read}!,", f"db({{ {kw}: {read} }});",
-                   f"{kw} = import.meta.env['VITE_KEY'];", f'{kw} = os.environ["DB_PW"]',
-                   f"    {kw}=os.getenv('DB_PW'),", f'{kw} = os.environ.get("DB_PW")'):
+        py = 'os.getenv("DB_PW")'
+        for ok in (f"    {kw}: {read},", f"const {kw} = {read};", f"  {kw}: {read}!,", f"export const DB_{kw.upper()} = {read};",
+                   f"this.{kw} = {read};", f"{kw} = import.meta.env['VITE_KEY'];", f'    {kw}=os.environ["DB_PW"],',
+                   f"    {kw}={py},", f'    {kw}=os.environ.get("DB_PW"),'):
             assert not shaped_secret("+" + ok), ("P116 passes", ok)
         typed = "zq-typed-1"
         for bad in (f"{kw}: {read} || '{typed}',", f"{kw}: {read} ?? '{typed}';", f"{kw}: {read} + '{typed}';",
                     f"{kw}: `${{{read}}}{typed}`,", f'{kw}: "{read}",', f"{kw}: {read}", f"{kw}: {read} ||",
-                    f'{kw} = os.getenv("DB_PW", "{typed}")', f'{kw} = os.environ.get("DB_PW") or "{typed}"',
-                    f"{kw}: process.env.{'S' + 'K_' + 'A' * 20},",
-                    f"{kw}: process.env.{'A' * 40},", f"{kw}: {typed}, {kw}: {read},",
-                    f"{kw}: {read}, {kw}: '{typed}',", f"{kw}: {typed},"):
+                    f'{kw} = os.getenv("DB_PW", "{typed}"),', f'{kw} = os.environ.get("DB_PW") or "{typed}",',
+                    f"    {kw}={py}", f"const pw = '{typed}', {kw} = {read};", f"db('{typed}', {{ {kw}: {read} }});",
+                    f"{kw}: process.env.{'S' + 'K_' + 'A' * 20},", f"{kw}: process.env.{'A' * 40},",
+                    f"{kw}: {typed}, {kw}: {read},", f"{kw}: {read}, {kw}: '{typed}',", f"{kw}: {typed},",
+                    f"{'tok' + 'en'}: {read},"):
             assert shaped_secret("+" + bad), ("P116 stops", bad)
         words = Path(tmp) / "w.txt"
         words.write_text("secretbrand\n", encoding="utf-8")
