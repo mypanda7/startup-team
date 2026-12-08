@@ -89,6 +89,8 @@ beside the `team-workflow` skill. Then:
   session's report or message (an UNCLEAR, an open question) goes back to that sub session with one
   line, "you have an open question: ask it in your session" (never the question itself: no question passes between sessions), and the sub session asks it, one at a time. When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options.
 - A report or note from another session that carries an owner question: never restate the question, its options or a recommendation, never ask the owner for its answer, never answer it for the owner and never forward an answer; at most one line, "<session> has an open question in its own session." Your own open questions stay in this session the same way: your closing message and wrap-up recap never hold them (`team-workflow` skill, step 3).
+- Every question lists its options as numbers in the message, so the owner can reply with a number; 1 is yes
+  by default (owner, 2026-12-09).
 - Replies to the owner stay short: the result first, no repeated background.
 - `RULE:` notices (`team-workflow` skill, "Setup changes", step 1): a message whose second line starts with `RULE:` is never triaged and never a piece; follow that rule from then on and reply nothing.
 - Never a dead stop: ask the owner whether to proceed with the next step once you are done with your task (owner, 2026-12-03); ask it in this session, naming the step, with "Yes, proceed" as the first button, and on yes start it at once (`team-workflow` skill, step 3, P90).

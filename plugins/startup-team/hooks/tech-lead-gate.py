@@ -47,7 +47,7 @@ REMINDER = """Team gate (startup-team): before starting this task, triage it.
    Give it the request verbatim, the turn folder and the shared memory digest.
    Save its decision block in the turn folder before any piece starts.
 3. Follow its decision block: start the CLEAR NOW pieces with the agent and model it names, put its
-   QUESTIONS to the owner one at a time (answered-check first), and build no BLOCKED piece.
+   QUESTIONS to the owner one at a time, options numbered (answered-check first), and build no BLOCKED piece.
    A PROPOSAL is a suggestion: build it only after the owner's 1.
 4. Any UI change needs the designer's proposal and the owner's 1 before it is built.
 5. Run each role in its own session where this session can start one (team-workflow, Sessions).
@@ -59,7 +59,7 @@ A request that starts with "quick:" skips triage, never the closing qa and audit
 The owner's words and the project's CLAUDE.md win over this reminder."""
 
 SHORT_REMINDER = """Team gate (startup-team; full steps were shown earlier this session): tech-lead decision block
-first, designer proposal + owner's 1 for UI, role sessions, questions one at a time, qa then the auditor before "done"."""
+first, designer proposal + owner's 1 for UI, role sessions, questions one at a time with numbered options (1 = yes), qa then the auditor before "done"."""
 
 FAST_REMINDER = """Team gate (startup-team), fast lane ("quick:"): no tech-lead triage for this request.
 If anything is built or changed, still finish with qa and then the auditor before telling the

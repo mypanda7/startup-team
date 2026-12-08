@@ -35,7 +35,9 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
 3. **Questions.** Run the answered-check (below), then put each open question to the owner ONE AT A
    TIME, in this session (the question dialog where the session has one, else typed with numbered
    options, or `1 = yes, 0 = no` for a proposal), the recommended option first, and wait for each
-   answer before the next. Setup questions (owner): the startup-team configuration is the default, the first option,
+   answer before the next. Every question, in any session, lists its options as numbers in the message
+   too, so the owner can reply with a number; 1 is yes by default (owner, 2026-12-09). Dialog and button
+   labels carry the same numbers. Setup questions (owner): the startup-team configuration is the default, the first option,
    labelled `(Recommended)` (a `wrap_up` button: the first one); the other option declines it
    (typed back-up: `1 = yes (recommended), 0 = no`). Everything is on by default (owner): a setup
    dialog dismissed without a choice counts as the recommended yes; only an explicit no declines. Never a batch and never through another session: every session and sub
