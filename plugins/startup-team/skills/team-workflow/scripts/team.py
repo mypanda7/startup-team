@@ -1133,7 +1133,7 @@ ENV_READ = re.compile(
 # string then closes with a backtick (more "&x=" parameters of interpolations or up to 5 characters may come first),
 # or a dotted call chain closed on its line. Only the word and its separator are dropped, so the value stays on the
 # line for the other shapes. Not told apart from code: a typed value spelled
-# like a name or method in it, the short "&x=" parameters, and text after the closing mark and a space.
+# like a name or method in it, the short "&x=" parameters, and text after the closing mark and a space or ".name(".
 CODE_NAME = r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*"
 CODE_CALL = rf"\(\s*(?:{CODE_NAME}|\d{{1,5}})?\s*\)"
 CODE_HOLE = rf"\$\{{{CODE_NAME}(?:{CODE_CALL})?\}}"
