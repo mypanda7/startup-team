@@ -961,28 +961,31 @@ def memory_quote_problems(memory_jsonl: str, mids: list, quotes: list, n: str, n
 # A RED line's value runs on over wrapped lines, up to a blank line, a heading or the next LABEL: line.
 # "not applicable" and the like, after any commit ids, claim no red run.
 NO_RED = (r"(?:[0-9a-f]{7,40}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)[0-9a-f]{7,40})*\s*:?\s*)?"
-          r"(?:not applicable|not run|none)\s*(?:[:(.]|$)")
-RED_HEAD = re.compile(r"(?:[-*]\s+)?RED WITHOUT FIX[^:\n]*:(.*)")
+          r"(?:not applicable|not run|none)\s*(?:[:(.;,]|$)")
+# Group 1 is the label's own text ("(on <commit>)"), group 2 the value. "RED WITHOUT FIX line ..." is prose.
+RED_HEAD = re.compile(r"\s*(?:(?:[-*]|\d+[.)])\s+)?\**RED WITHOUT FIX(?!\s+lines?\b)\**([^:\n]*):\**(.*)")
 # Where a value stops: a blank line, a heading, or a line opening its own field ("...Error:" lines go on).
-RED_END = re.compile(r"\s*$|#|(?:[-*]\s+)?(?![A-Za-z]*(?:Error|Exception)\b)[A-Z][A-Za-z-]*"
+RED_END = re.compile(r"\s*$|#|(?:\s*(?:[-*]|\d+[.)])\s+)?(?![A-Za-z]*(?:Error|Exception)\b)[A-Z][A-Za-z-]*"
                      r"(?:[ ,]+[A-Za-z0-9()/'-]+){0,5}:(?:\s|$)")
 RED_ITEM = re.compile(r"(?:[-*]|\d+[.)])\s")
 
 
 def red_values(text: str) -> list:
-    """Each RED WITHOUT FIX value with the lines that wrap under it; a list item ends it unless the first
-    line ends with a colon."""
+    """(label, value) of each RED WITHOUT FIX line, the value with the lines under it. When the line is itself a
+    list item, the next item no deeper than it ends the value; otherwise bullets under it are its details."""
     lines, out = text.splitlines(), []
     for i, line in enumerate(lines):
         m = RED_HEAD.match(line)
         if not m:
             continue
-        value, opens = [m.group(1)], line.rstrip().endswith(":")
+        value, listed = [m.group(2)], RED_ITEM.match(line.lstrip())
+        depth = len(line) - len(line.lstrip())
         for nxt in lines[i + 1:]:
-            if RED_END.match(nxt) or (not opens and RED_ITEM.match(nxt)):
+            sibling = listed and RED_ITEM.match(nxt.lstrip()) and len(nxt) - len(nxt.lstrip()) <= depth
+            if RED_END.match(nxt) or RED_HEAD.match(nxt) or sibling:
                 break
             value.append(nxt)
-        out.append(" ".join(" ".join(value).split()))
+        out.append((m.group(1), " ".join(" ".join(value).split())))
     return out
 
 
@@ -996,15 +999,16 @@ def red_problems(r: Path, names: list) -> list:
         n = f"{folder}result-{piece}.md"
         text = staged_text(r, n)
         fix = re.search(r"(?m)^FIX\b", text)
-        for v in red_values(text):
+        for label, v in red_values(text):
             excused = re.match(NO_RED, v, re.I)
-            if not excused and not QUOTED.search(v):
+            seen = f"{label} {v}"  # the quote or the commit may sit in the label
+            if not excused and not QUOTED.search(seen):
                 out.append(f"RED WITHOUT FIX quotes no failing test in {n}: {v[:50]}; quote the failing test's "
                            f"name or assert, or say not applicable: <why>")
             if fix:  # after a fix only a reasoned "not applicable" excuses the commit
                 excused = re.match(r"not applicable\s*:\s*" + REAL_REASON, v, re.I)
             # a date is not a commit
-            if not excused and not any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", v)):
+            if not excused and not any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", seen)):
                 out.append(f"RED WITHOUT FIX names no commit in {n}: {v[:50]}; name the commit it ran on, "
                            f"or say not applicable: <why>")
     return out
@@ -1088,7 +1092,7 @@ def audit_brief_problems(r: Path, names: list) -> list:
                 continue
             text = staged_text(r, p)
             out += [f"{p} has no {k} line (audit brief {n})" for k in ("GATEWAY", "MODEL") if not re.search(rf"(?m)^{k}:", text)]
-            reds = red_values(text)
+            reds = [v for _, v in red_values(text)]
             if not any(QUOTED.search(v) or re.search(r"not applicable\s*:\s*" + REAL_REASON, v, re.I) for v in reds):
                 out.append(f"{p} has no RED WITHOUT FIX quote of its test failing without the fix (audit brief {n})")
             out += [f"{p} names {d}, a design brief, proposal or plan git does not track; stage it (audit brief {n})"
@@ -1429,19 +1433,28 @@ def rec_git_selftest() -> None:
                               ('RED WITHOUT FIX: "assert 1" fails.\nRED WITHOUT FIX (B1): two tests failed.', True),
                               ("- RED WITHOUT FIX: two tests failed.", True),
                               ('RED WITHOUT FIX: two tests failed.\nNotes: see "the plan".', True),
-                              ('RED WITHOUT FIX: two tests failed.\n- a "quoted" list line', True),
+                              ('RED WITHOUT FIX: 3 fail.\n- a.test.ts "keeps it hidden":\n  `expected 404`', False),
+                              ('RED WITHOUT FIX: two tests failed.\n- Notes: see "the plan".', True),
+                              ('- RED WITHOUT FIX: two tests failed.\n- a "quoted" sibling', True),
+                              ("RED WITHOUT FIX: not run; the function is new.", False),
                               ('RED WITHOUT FIX: see the run:\n- "assert 1 == 2" failed', False),
                               ("RED WITHOUT FIX: none of the three tests passed.", True),
                               ("RED WITHOUT FIX: not run here, but two tests failed.", True),
                               ("RED WITHOUT FIX: not applicable: rule text only", False),
                               ("RED WITHOUT FIX: 1234abc, 5678def, and 9abc012: not applicable: text", False),
                               ("RED WITHOUT FIX: 1234abc not applicable: text", False),
-                              ("- RED WITHOUT FIX: not run (new file).", False)):
+                              ("- RED WITHOUT FIX: not run (new file).", False),
+                              ("  - RED WITHOUT FIX: two tests failed.", True),
+                              ("1. RED WITHOUT FIX: two tests failed.", True),
+                              ("**RED WITHOUT FIX:** two tests failed.", True),
+                              ('  - RED WITHOUT FIX: two tests failed.\n  - a "quoted" sibling', True),
+                              ("- RED WITHOUT FIX lines in this piece: two", False)):
             assert red(text, "quotes no failing test") == refused, text
         for text, refused in ((f'RED WITHOUT FIX: "a test name" fails on {sha2}', False),
                               ('RED WITHOUT FIX: "a test name" fails', True),
                               (f'RED WITHOUT FIX: "a test name"\nfails on {sha2}', False),
-                              ("RED WITHOUT FIX: not run (new file)", False)):
+                              ("RED WITHOUT FIX: not run (new file)", False),
+                              (f'RED WITHOUT FIX (on {sha2}): "a test name" fails.', False)):
             assert red(text, "names no commit") == refused, text
         (t / "result-P9.md").write_text("RED WITHOUT FIX: two tests failed\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)

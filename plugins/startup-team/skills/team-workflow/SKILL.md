@@ -880,8 +880,8 @@ answers are never sent. Without that section nothing here changes.
   `none: not delegable (secrets)` or `(personal)` (owner).
   It also refuses a RED WITHOUT FIX line that names no failing test (owner, 2026-12-08) or no commit id
   (owner, 2026-12-08). It reads each staged result file, and the result of each staged QA record; the test is
-  looked for as quoted text. A value that opens `not applicable`, `not run` or `none`, followed by a colon, a
-  bracket, a full stop or nothing (commit ids may lead), is asked for neither, except that after a FIX line only
+  looked for as quoted text. A value that opens `not applicable`, `not run` or `none`, followed by `:`, `(`, `.`, `;`, `,`
+  or nothing (commit ids may lead), is asked for neither, except that after a FIX line only
   `not applicable: <why>` excuses the commit. A records commit also stops while `.handoff/legal/notes.md` or a
   turn's `browser-pass.md` has uncommitted lines that name a commit already made (owner, 2026-12-08).
 - The auditor fails a record with no `GATEWAY:` line, a reason outside the allowed list, or a
