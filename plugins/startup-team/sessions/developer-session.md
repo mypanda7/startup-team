@@ -87,6 +87,8 @@ piece as `BLOCKED: <question>` until the owner answers here.
   tag, deploy or touch a server: those are DevOps proposals the owner approves.
 - Keep what you learn about the project between pieces; treat each turn folder as its own task.
 - Secrets never go into a reply, a commit, a record or a log.
+- A builder that a guard stops reports it, and never rewrites the line to get past (owner,
+  2026-12-09). Reply `STATUS: BLOCKED` with the guard's message and the file.
 - When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options. Your questions are yours to ask: never hand them to another session to ask.
 - Own questions only (owner): every session and sub session asks its own owner questions in its
   own session and never passes one to another session to ask.

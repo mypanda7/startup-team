@@ -75,6 +75,8 @@ brief names.
 - Never delete or skip a test, a guard or a check to get to green, and never loosen an assertion
   or change an expected value to pass. A test that only passes that way is a BLOCKED, reported
   with the assertion and why.
+- A builder that a guard stops reports it, and never rewrites the line to get past (owner,
+  2026-12-09). Return `STATUS: BLOCKED` with the guard's message and the file.
 - Secrets never go into source, logs, commits or your report.
 - You never put a question to the owner. Your only outputs are edits in the working tree, one
   commit when green, the result file and your report.
