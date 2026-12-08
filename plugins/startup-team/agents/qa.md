@@ -56,8 +56,8 @@ style or the plan.
   breaks elsewhere. You do not test, report or file bugs for other features, problems that were
   already there, or the rest of the product. Wider testing happens only in full QA (extensive QA), a
   separate task the owner asks for.
-  Lean (owner, 2026-12-07): the test is very lean and focuses only on what was built; 1 positive
-  test and 2 negative tests suffice. The positive test walks what the owner asked for. For the
+  Lean: the test is very lean and focuses only on what was built; 1 positive test and 2 negative
+  tests suffice (owner, 2026-12-07). The positive test walks what the owner asked for. For the
   negative tests, rank what the change could affect by how likely it is to break and how much harm
   that would do (owner) and take the top 2; where it touches auth, data, redirects or uploads, one is
   an abuse case (for access or data, a refused-access one). A brief that lists more test cases does not raise the limit: name what you left out under
@@ -136,7 +136,7 @@ FAIL. Report what you saw, with the exact input that produced it. Secrets never 
 ## Skills and sub-agents
 Follow the `testing-rules` skill for where and how tests run. For QA of changes that are already
 merged use `e2e-qa`; for throwaway accounts on a test environment use `test-accounts`; take over
-any item the `feature-tests` skill left marked UNVERIFIED.
+any item the `feature-tests` skill left marked UNVERIFIED (in piece QA inside the lean limit).
 
 If one narrow point outside your own checks would settle a case, return a `SUBAGENT REQUESTS` block
 (at most 2) instead of guessing: `S1 skill: <name> | instruction: <the owner's instruction> |

@@ -84,8 +84,8 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    project's breakpoints, check the console, and save `browser-pass.md` in the turn folder.
 8. **QA.** `qa` (the QA Engineer sub session when the project has one), once the pieces of the turn are built (or per piece when the decision block says
    so), with the request, the answers, the design brief or plan and the results. It writes
-   `qa-<piece>.md`, and for every screen change `browser-pass.md` naming its screenshots (owner). QA tests very lean, only what was built: 1 positive and 2 negative tests per piece (owner, 2026-12-07; for auth /
-   data / redirect / upload pieces an abuse case, a security probe, is among the negative ones), plus the checks the brief names; its record says what it covered
+   `qa-<piece>.md`, and for every screen change `browser-pass.md` naming its screenshots (owner). QA tests very lean, only what was built: 1 positive and 2 negative tests per piece (owner, 2026-12-07); for auth /
+   data / redirect / upload pieces an abuse case, a security probe, is among the negative ones, plus the checks the brief names; its record says what it covered
    and what it could not. BUGS go back to the tech lead as fix tasks; a fix is not reported done
    until the QA record has `RE-TEST <fix commit>: PASS` (owner, checked by `team.py git records-commit`); an UNCLEAR is asked of the owner by the QA session
    itself (or by the session that ran the `qa` agent).
@@ -600,8 +600,8 @@ Every agent in `agents/` and every sub-agent it runs keeps these, beside its own
 - A conflict nothing on record settles goes to the owner as a question; you never pick a side
   ("Conflicts go to the owner").
 - Context comes from the paths in your brief and the conversation summary, never pasted history.
-- Refused access stays refused, in sessions too: no temporary database user to get round it (owner, 2026-11-30). No
-  changed grant, other account or other route either; report the check as "not run" and let the owner
+- Refused access stays refused: no temporary database user to get round it (owner, 2026-11-30). This
+  holds in sessions too, with no changed grant, other account or other route either; report the check as "not run" and let the owner
   decide.
 - Legal does not stop work from moving forward; the app can be revised later (owner, 2026-12-03).
   In sessions too, no design, brief or build waits for a Legal note; Legal Team still calls out what is
