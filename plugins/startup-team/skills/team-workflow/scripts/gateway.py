@@ -661,7 +661,8 @@ def brief_refused(rc: int, row: dict) -> bool:
 
 
 def cmd_launch_cli(a) -> int:
-    """P119: `launch` with no model, or an auto route, makes the same tries as `ask`."""
+    """P119: `launch` with no model, or an auto route, tries the same models in the same order as `ask`; it has no
+    timeout or rate-limit retry."""
     if not a.model.startswith("auto"):
         return cmd_launch(a)
     for model in route_tries(read_ledger(Path(a.project)), a.job, a.model):
