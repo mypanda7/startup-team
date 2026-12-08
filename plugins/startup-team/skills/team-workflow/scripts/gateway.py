@@ -47,6 +47,8 @@ answer then gives each such judge the same verdict (P99).
 A judge call is asked of the named model only: no retry on `auto` and no rate-limit wait; a timeout still gets its
 one longer try on that model (P77). A judge whose call fails, or whose name the guard on --model
 refuses, gives way to the next judge at once, and each failed call counts against its model for 24 hours only (P106).
+A 429 that names its reset (Retry-After seconds, else retryAtMs) keeps that named model out of the gateway's own picks until
+then, and does not count against it; a model with no key leaves the judge pool for 24 hours at most (P108).
 pick: among models with a reviewed launch for the job, the highest smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
@@ -97,6 +99,7 @@ SECRET_SHAPES = (
 MIN_REVIEWS = 3   # a model with fewer reviewed launches for a job is one pick explores (P77)
 EXPLORE_EVERY = 5  # one pick in this many explores an under-reviewed model
 JUDGE_FAIL_HOURS = 24  # a failed judge call counts against its model this long (P106)
+NO_KEY = "No candidate model has a configured, usable provider key"  # the router's text for a model with no key
 LONG_TOKEN = re.compile(r"[A-Za-z0-9+/_=-]{40,}")
 _SEEN_KEYS = set()  # every key value read this run, so any output can be scrubbed of it
 
@@ -106,9 +109,10 @@ class Refused(Exception):
 
 
 class Failed(Exception):
-    def __init__(self, error_class: str, text: str):
+    def __init__(self, error_class: str, text: str, reset_at: float = None):
         super().__init__(text)
         self.error_class = error_class
+        self.reset_at = reset_at  # epoch seconds, when a 429 names its reset (P108)
 
 
 class _NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -215,13 +219,33 @@ def is_timeout(e: BaseException) -> bool:
     return isinstance(reason, (TimeoutError, socket.timeout)) or "timed out" in str(reason).lower()
 
 
-def down_models(rows: list) -> set:
-    """Models whose last launch was turned away by name: by the router, or by the guard on the --model value."""
+def epoch(stamp: str):
+    """Epoch seconds of a ledger time, or None."""
+    try:
+        return time.mktime(time.strptime(stamp or "", "%Y-%m-%d %H:%M:%S"))
+    except (ValueError, OverflowError):
+        return None
+
+
+def named_reset(retry_after, body: str):
+    """Epoch seconds of the reset a 429 names: its Retry-After seconds, else retryAtMs in the body; None when it
+    names neither (P108)."""
+    if re.fullmatch(r"[0-9]{1,7}", str(retry_after or "").strip()):
+        return time.time() + int(retry_after)
+    m = re.search(r'"retryAtMs"\s*:\s*([0-9]{13})(?![0-9])', body)
+    return int(m.group(1)) / 1000 if m else None
+
+
+def down_models(rows: list, now: float = None) -> set:
+    """Models whose last launch was turned away by name (by the router, or by the guard on the --model value), and
+    named models still waiting for the reset their last 429 named (P108)."""
+    now = time.time() if now is None else now
     last = {}
     for r in rows:
         if not r.get("kind") and r.get("model_asked"):
             last[r["model_asked"]] = r
     return {m for m, r in last.items() if (r.get("status") == "failed" and r.get("error_class") == "model")
+            or (not m.startswith("auto") and (epoch(r.get("reset_at")) or 0) > now)
             or (r.get("status") == "refused" and "--model" in str(r.get("error") or ""))}
 
 
@@ -454,13 +478,15 @@ def request(base_url: str, path: str, key: str, body=None, timeout: float = 120.
         if 300 <= e.code < 400:
             raise Failed("gateway-down", f"redirect HTTP {e.code} refused; nothing was re-sent")
         try:
-            detail = scrub(e.read().decode("utf-8", "replace")[:300])
+            body_text = e.read().decode("utf-8", "replace")
         except (OSError, http.client.HTTPException):
-            detail = ""
+            body_text = ""
+        detail = scrub(body_text[:300])
         if e.code in (401, 403):
             raise Failed("auth", f"HTTP {e.code}")
         if e.code == 429:
-            raise Failed("rate-limit", f"HTTP 429 {detail}")
+            reset_at = named_reset(e.headers.get("Retry-After") if e.headers else None, body_text)
+            raise Failed("rate-limit", f"HTTP 429 {detail}", reset_at)
         if e.code < 500 and "model" in detail.lower():
             raise Failed("model", f"HTTP {e.code} {detail}")
         raise Failed("worker", f"HTTP {e.code} {detail}")
@@ -561,6 +587,8 @@ def cmd_launch(a) -> int:
         return 0
     except Failed as e:
         row.update(status="failed", error_class=e.error_class, error=scrub(str(e)))
+        if e.reset_at:
+            row["reset_at"] = time.strftime("%Y-%m-%d %H:%M:%S", time.localtime(e.reset_at))
         append_ledger(project, row)
         say(f"{task_id} failed: {e.error_class}")
         return 1
@@ -703,7 +731,8 @@ def pick_checker(rows: list, doer_model: str, want_all: bool = False, min_review
     for r in rows:
         # P99: an answer counts for the model that gave it, so models reached through an auto route are in the pool
         m = (r.get("model_answered") if r.get("status") == "done" else None) or r.get("model_asked")
-        if not r.get("kind") and r.get("status") in ("done", "failed") and isinstance(m, str) and m \
+        if not r.get("kind") and r.get("status") in ("done", "failed") and not r.get("reset_at") \
+                and isinstance(m, str) and m \
                 and not m.startswith("auto") and m.split("/")[-1] != doer_model.split("/")[-1]:
             c = cand.setdefault(m, [0, 0, 0])
             if r.get("status") == "failed":
@@ -728,10 +757,8 @@ def judge_pool(rows: list, doer_model: str, now: float = None) -> list:
     now = time.time() if now is None else now
 
     def stale(r) -> bool:
-        try:
-            return now - time.mktime(time.strptime(r.get("time") or "", "%Y-%m-%d %H:%M:%S")) > JUDGE_FAIL_HOURS * 3600
-        except (ValueError, OverflowError):
-            return False
+        at = epoch(r.get("time"))
+        return at is not None and now - at > JUDGE_FAIL_HOURS * 3600
 
     rec = {}  # model -> [counted, passed, reviewed]
     for r in rows:
@@ -739,7 +766,7 @@ def judge_pool(rows: list, doer_model: str, now: float = None) -> list:
             continue
         v = reviews.get(r.get("id"))
         if r.get("status") == "failed":
-            if stale(r):
+            if stale(r) or r.get("reset_at"):  # a rate limit that names its reset is no failure (P108)
                 continue
             m = r.get("model_asked")
         elif r.get("status") == "done" and v in ("pass", "fail"):
@@ -755,7 +782,9 @@ def judge_pool(rows: list, doer_model: str, now: float = None) -> list:
     rate = {m: smoothed_rate(c[1], c[0]) for m, c in rec.items()}
     proven = sorted((m for m, c in rec.items() if c[2] >= 3 and c[1] and rate[m] >= 0.5),
                     key=lambda m: (-rate[m], -rec[m][0], m))
-    out = {m for m, c in rec.items() if c[0] >= 3 and rate[m] < 0.5} | down_models(rows)
+    out = {m for m, c in rec.items() if c[0] >= 3 and rate[m] < 0.5} | down_models(rows, now)
+    last = {r["model_asked"]: r for r in rows if not r.get("kind") and r.get("model_asked")}
+    out |= {m for m, r in last.items() if NO_KEY in str(r.get("error") or "") and not stale(r)}  # P108
     pool = dict.fromkeys(proven + pick_checker(rows, doer_model, want_all=True, min_reviews=3))
     return [m for m in pool if m not in out and m.split("/")[-1] != doer_model.split("/")[-1]]
 
@@ -1175,6 +1204,15 @@ def _stub(behaviour: dict):
                 self.send_header("Content-Length", "0")
                 self.end_headers()
                 return
+            if kind == "limited":
+                raw = json.dumps({"error": {"message": "x" * 400, "retryAtMs": behaviour.get("retry_at_ms")}}).encode()
+                self.send_response(429)
+                if behaviour.get("retry_after"):
+                    self.send_header("Retry-After", behaviour["retry_after"])
+                self.send_header("Content-Length", str(len(raw)))
+                self.end_headers()
+                self.wfile.write(raw)
+                return
             if kind == "truncated":
                 self.send_response(200)
                 self.send_header("Content-Length", "1000")
@@ -1305,6 +1343,16 @@ def selftest() -> int:
             assert gw("launch", "--base-url", base, "--brief", str(brief), "--out", str(project / f"r{code}.txt")) == 1
         assert tcount[0] == 0, "a redirect reached the second host"
 
+        # P108: the launch row carries the reset a 429 names: Retry-After, else retryAtMs past the 300-character cut
+        in_two_hours = int((time.time() + 7200) * 1000)
+        for n, (after, at_ms, want) in enumerate((("3600", None, 3600), (None, in_two_hours, 7200), (None, None, None))):
+            front_behaviour.update(kind="limited", retry_after=after, retry_at_ms=at_ms)
+            assert gw("launch", "--base-url", base, "--brief", str(brief), "--out", str(project / f"l{n}.txt"),
+                      "--model", "limited-model") == 1
+            row = read_ledger(project)[-1]
+            got = row.get("reset_at")
+            assert row["error_class"] == "rate-limit", row
+            assert got is None if want is None else abs(epoch(got) - time.time() - want) < 30, got
         # B4: refused before sending, then odd replies fail cleanly with a ledger line
         before = fcount[0]
         front_behaviour.update(kind="ok")
@@ -1699,6 +1747,19 @@ def selftest() -> int:
         outage = [dict(C(20 + i, "good", status="failed"), time="2026-01-02 09:00:00") for i in range(4)]
         assert judge_pool(jr + outage, "x", now=t0) == [], judge_pool(jr + outage, "x", now=t0)
         assert judge_pool(jr + outage, "x", now=t0 + JUDGE_FAIL_HOURS * 3600 + 1) == ["good"]
+        # P108: a rate-limited named model sits out until its reset, without a failure on its record
+        limited = [dict(C(30 + i, "good", status="failed"), time="2026-01-02 09:00:00", error_class="rate-limit",
+                        reset_at="2026-01-02 11:00:00") for i in range(4)]
+        assert down_models(jr + limited, t0) == {"good"} and judge_pool(jr + limited, "x", now=t0) == []
+        assert down_models(jr + limited, t0 + 3601) == set()
+        assert judge_pool(jr + limited, "x", now=t0 + 3601) == ["good"]
+        assert pick_checker(jr + limited, "x", want_all=True) == pick_checker(jr, "x", want_all=True)
+        # P108: a model with no key by name leaves the judge pool for JUDGE_FAIL_HOURS, or until it answers by name
+        nokey = [dict(C(40, "good", status="failed"), time="2026-01-02 09:00:00",
+                      error="HTTP 503 No candidate model has a configured, usable provider key. Add")]
+        assert judge_pool(jr + nokey, "x", now=t0) == []
+        assert judge_pool(jr + nokey, "x", now=t0 + JUDGE_FAIL_HOURS * 3600 + 1) == ["good"]
+        assert judge_pool(jr + nokey + [C(41, "good", "good")], "x", now=t0) == ["good"]
         # P99: an answer given through an auto route counts for the model that answered in the general ranking
         via = [{"id": f"a{i}", "status": "done", "model_asked": "auto", "model_answered": "wide"} for i in (1, 2, 3)]
         via += [{"kind": "review", "id": f"a{i}", "verdict": "pass"} for i in (1, 2, 3)]

@@ -773,6 +773,12 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     on `auto` (a timeout still gets its one longer try on that model, P77); a judge whose call fails, or
     whose name the guard on `--model` refuses, gives way to the next judge at once, and with no judge left
     the cycle stops; a failed judge call counts against its model for 24 hours only (P106).
+  - A rate-limited named model sits out until its reset instead of collecting failures (owner, 2026-12-08).
+    The reset is the one the 429 names (`Retry-After` in seconds, or `retryAtMs` in its body). While the last call by
+    that name got that answer, the gateway's own picks skip the model until the reset, and that call never
+    counts against it; a 429 that names no reset counts as before. A model with no key leaves the judge pool
+    while its last call by that name got that answer, for 24 hours at most. A model you name yourself is
+    still called (P108).
   - `gateway.py cycle --job <job> --text "<requirements>"` runs that loop as many times as needed (no cap
     by default; `--max-cycles n` sets one), printing a progress line after every step (P86).
   - While FreeLLM works, do nothing on that job: keep listening to its updates, and step in only when
