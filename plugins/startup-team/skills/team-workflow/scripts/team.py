@@ -715,6 +715,7 @@ def commit_problems(r: Path) -> list:
                 out += [f"GATEWAY part done here without a launch id or an allowed reason in {fname}: {c.strip()[:60]}"
                         for c in top_clauses(line[1:]) if HERE_PART.search(c) and not HERE_REASON.search(c)]
     out += record_problems(r, [n for n in names if n])
+    out += red_problems(r, names)
     out += audit_brief_problems(r, [n for n in names if n])
     out += browser_check_problems(r, [n for n in names if n])
     return sorted(set(out))
@@ -954,6 +955,27 @@ def memory_quote_problems(memory_jsonl: str, mids: list, quotes: list, n: str, n
         return []
     return [f"owner answer not quoted in a setup-change memory entry ({n}): {q[:50]}"
             for q in quotes if not any(norm(q) in t for t in setup_texts)]
+
+
+# A RED line's value runs on over wrapped lines, up to a blank line, a heading or the next LABEL: line.
+# "not applicable" and the like, after any commit ids, claim no red run.
+NO_RED = r"(?:[0-9a-f]{7,40}(?:(?:,| and)\s*[0-9a-f]{7,40})*:\s*)?(?:not applicable|not run|none)\b"
+RED_BLOCK = re.compile(r"(?m)^RED WITHOUT FIX[^:\n]*:(.*(?:\n(?![ \t]*$|#|[A-Z][A-Z0-9 /-]+(?:\([^)\n]*\))?:).*)*)")
+
+
+def red_problems(r: Path, names: list) -> list:
+    """Owner, 2026-12-08 (audit-169 W1): a RED WITHOUT FIX line that names no failing test is refused. A staged
+    QA record checks its result file too: a result committed with the code is never staged here."""
+    out = []
+    pairs = {m.groups() for n in names for m in [re.match(r"(\.handoff/.+/)(?:result|qa)-([^/]+)\.md$", n)] if m}
+    for folder, piece in sorted(pairs):
+        n = f"{folder}result-{piece}.md"
+        for block in RED_BLOCK.findall(staged_text(r, n).replace("\r\n", "\n")):
+            v = " ".join(block.split())
+            if not QUOTED.search(v) and not re.match(NO_RED, v, re.I):
+                out.append(f"RED WITHOUT FIX quotes no failing test in {n}: {v[:50]}; quote the failing test's "
+                           f"name or assert, or say not applicable: <why>")
+    return out
 
 
 def record_problems(r: Path, names: list) -> list:
@@ -1346,6 +1368,26 @@ def rec_git_selftest() -> None:
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert any("result-P9.md has no RED WITHOUT FIX quote" in x for x in commit_problems(r)), "empty reason refused"
         (t / "brief-audit-P1.md").unlink()
+        # owner, 2026-12-08 (audit-169 W1): each RED line that claims a red run quotes it, wrapped lines included
+        for red, refused in (("at abc1234, three tests failed\nand a probe gave 7 unexpected.", True),
+                             ('three tests failed.\nFILES: "x/a.py"', True),
+                             ('the test "keeps the\nroom hidden" fails.', False),
+                             ("with the guard out,\n`assert 1 == 2` fails.", False),
+                             ('"assert 1 == 2" fails.\nRED WITHOUT FIX (B1): two tests failed.', True),
+                             ("not applicable: rule text only", False),
+                             ("1234abc, 5678def and 9abc012: not applicable: rule text only", False),
+                             ("1234abc: two tests failed", True)):
+            (t / "result-P9.md").write_text(f"RED WITHOUT FIX: {red}\n", encoding="utf-8")
+            subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+            got = [x for x in commit_problems(r) if "quotes no failing test" in x and "result-P9.md" in x]
+            assert bool(got) == refused, (red, got)
+        (t / "result-P9.md").write_text("RED WITHOUT FIX: two tests failed\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        subprocess.run(git + ["commit", "-q", "-m", "code"], check=True)
+        (t / "qa-P9.md").write_text("PASS\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        assert any("quotes no failing test" in x and "result-P9.md" in x for x in commit_problems(r)), "a staged QA record checks it"
+        subprocess.run(git + ["rm", "-q", "-f", str(t / "qa-P9.md")], check=True)
         (t / "result-P9.md").unlink()
         (t / "result-P1.md").write_text(keep, encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)

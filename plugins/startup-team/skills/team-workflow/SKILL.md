@@ -877,6 +877,9 @@ answers are never sent. Without that section nothing here changes.
   and a result whose commits add text to a rule or roster file (agents, sessions, commands, templates,
   SKILL.md, CLAUDE.md, ROSTER.md) that its GATEWAY line does not name, unless the line starts with
   `none: not delegable (secrets)` or `(personal)` (owner).
+  It also refuses a RED WITHOUT FIX line that names no failing test (owner, 2026-12-08). It reads each staged
+  result file, and the result of each staged QA record, and wants the test's name or assert quoted; a line
+  that starts `not applicable`, `not run` or `none` (commit ids may lead) passes this one check.
 - The auditor fails a record with no `GATEWAY:` line, a reason outside the allowed list, or a
   launch id with no `review` verdict. A launch that failed with no answer (for example a 502 or a
   timeout) is recorded as `<launch id> failed <error class>` and needs no review verdict; the
