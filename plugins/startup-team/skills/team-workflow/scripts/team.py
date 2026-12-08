@@ -1929,10 +1929,13 @@ def bump_patch(repo: Path):
 
 
 def own_list(repo: Path, words_file) -> bool:
-    """P121: the words file is the committed repo's own .handoff list, so its words are at home there and do not
-    stop the commit (owner, 2026-12-09). Never in the team setup repo, which holds the marketplace file."""
-    return bool(words_file) and not (repo / ".claude-plugin" / "marketplace.json").is_file() \
-        and Path(words_file).resolve() == (repo / ".handoff" / "private-words.txt").resolve()
+    """P121: the words file is the .handoff list at the committed repo's root, so it does not stop the commit
+    (owner, 2026-12-09). Never in the team setup repo, which holds the marketplace file."""
+    if not words_file:
+        return False
+    top = Path(run_git(repo, "rev-parse", "--show-toplevel").strip())  # --repo may name a subfolder
+    return not (top / ".claude-plugin" / "marketplace.json").is_file() \
+        and Path(words_file).resolve() == (top / ".handoff" / "private-words.txt").resolve()
 
 
 def git_commit_team(a) -> None:
@@ -2139,7 +2142,12 @@ def git_selftest() -> None:
         market.parent.mkdir(exist_ok=True)
         market.write_text("{}", encoding="utf-8")
         assert stopped("team.ts", "ownbrand\n", own), "P121: never in the team repo"
+        deep = c / "deep"
+        (deep / ".handoff").mkdir(parents=True)
+        assert not own_list(deep, own), "P121: never in the team repo, from a subfolder either"
         market.unlink()
+        assert own_list(deep, own), "P121: the root's list, from a subfolder too"
+        assert not own_list(deep, deep / ".handoff" / "private-words.txt"), "P121: only the root's list"
         for name in ("other.ts", "shape.ts", "team.ts"):
             (c / name).unlink()
         (c / "a.txt").write_text("hello\n", encoding="utf-8")
