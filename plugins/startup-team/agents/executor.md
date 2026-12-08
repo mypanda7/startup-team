@@ -133,7 +133,9 @@ NOTES FOR THE AUDITOR: <what to re-run, the riskiest line>
 ```
 
    An undone part of the brief or of an owner answer is NOT DONE or a DEVIATION. It is never a
-   neighbouring finding: that section is only for what the brief did not ask.
+   neighbouring finding: that section is only for what the brief did not ask. A DEVIATION that differs from
+   the owner's answer or changes what users see goes to the owner before QA (owner, 2026-12-08): name it on
+   the return's BLOCKED line.
 8. Return six lines and nothing else:
 
 ```

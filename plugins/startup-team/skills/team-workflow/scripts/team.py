@@ -716,6 +716,7 @@ def commit_problems(r: Path) -> list:
                         for c in top_clauses(line[1:]) if HERE_PART.search(c) and not HERE_REASON.search(c)]
     out += record_problems(r, [n for n in names if n])
     out += red_problems(r, names)
+    out += left_out_problems(r)
     out += audit_brief_problems(r, [n for n in names if n])
     out += browser_check_problems(r, [n for n in names if n])
     return sorted(set(out))
@@ -959,22 +960,73 @@ def memory_quote_problems(memory_jsonl: str, mids: list, quotes: list, n: str, n
 
 # A RED line's value runs on over wrapped lines, up to a blank line, a heading or the next LABEL: line.
 # "not applicable" and the like, after any commit ids, claim no red run.
-NO_RED = r"(?:[0-9a-f]{7,40}(?:(?:,| and)\s*[0-9a-f]{7,40})*:\s*)?(?:not applicable|not run|none)\b"
-RED_BLOCK = re.compile(r"(?m)^RED WITHOUT FIX[^:\n]*:(.*(?:\n(?![ \t]*$|#|[A-Z][A-Z0-9 /-]+(?:\([^)\n]*\))?:).*)*)")
+NO_RED = (r"(?:[0-9a-f]{7,40}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)[0-9a-f]{7,40})*\s*:?\s*)?"
+          r"(?:not applicable|not run|none)\s*(?:[:(.]|$)")
+RED_HEAD = re.compile(r"(?:[-*]\s+)?RED WITHOUT FIX[^:\n]*:(.*)")
+# Where a value stops: a blank line, a heading, or a line opening its own field ("...Error:" lines go on).
+RED_END = re.compile(r"\s*$|#|(?:[-*]\s+)?(?![A-Za-z]*(?:Error|Exception)\b)[A-Z][A-Za-z-]*"
+                     r"(?:[ ,]+[A-Za-z0-9()/'-]+){0,5}:(?:\s|$)")
+RED_ITEM = re.compile(r"(?:[-*]|\d+[.)])\s")
+
+
+def red_values(text: str) -> list:
+    """Each RED WITHOUT FIX value with the lines that wrap under it; a list item ends it unless the first
+    line ends with a colon."""
+    lines, out = text.splitlines(), []
+    for i, line in enumerate(lines):
+        m = RED_HEAD.match(line)
+        if not m:
+            continue
+        value, opens = [m.group(1)], line.rstrip().endswith(":")
+        for nxt in lines[i + 1:]:
+            if RED_END.match(nxt) or (not opens and RED_ITEM.match(nxt)):
+                break
+            value.append(nxt)
+        out.append(" ".join(" ".join(value).split()))
+    return out
 
 
 def red_problems(r: Path, names: list) -> list:
-    """Owner, 2026-12-08 (audit-169 W1): a RED WITHOUT FIX line that names no failing test is refused. A staged
-    QA record checks its result file too: a result committed with the code is never staged here."""
+    """A RED WITHOUT FIX line that names no failing test (owner, 2026-12-08, audit-169 W1) or no commit id
+    (owner, 2026-12-08, audit-170 W1) is refused. A staged QA record checks its result file too: a result
+    committed with the code is never staged here."""
     out = []
     pairs = {m.groups() for n in names for m in [re.match(r"(\.handoff/.+/)(?:result|qa)-([^/]+)\.md$", n)] if m}
     for folder, piece in sorted(pairs):
         n = f"{folder}result-{piece}.md"
-        for block in RED_BLOCK.findall(staged_text(r, n).replace("\r\n", "\n")):
-            v = " ".join(block.split())
-            if not QUOTED.search(v) and not re.match(NO_RED, v, re.I):
+        text = staged_text(r, n)
+        fix = re.search(r"(?m)^FIX\b", text)
+        for v in red_values(text):
+            excused = re.match(NO_RED, v, re.I)
+            if not excused and not QUOTED.search(v):
                 out.append(f"RED WITHOUT FIX quotes no failing test in {n}: {v[:50]}; quote the failing test's "
                            f"name or assert, or say not applicable: <why>")
+            if fix:  # after a fix only a reasoned "not applicable" excuses the commit
+                excused = re.match(r"not applicable\s*:\s*" + REAL_REASON, v, re.I)
+            # a date is not a commit
+            if not excused and not any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", v)):
+                out.append(f"RED WITHOUT FIX names no commit in {n}: {v[:50]}; name the commit it ran on, "
+                           f"or say not applicable: <why>")
+    return out
+
+
+def left_out_problems(r: Path) -> list:
+    """Owner, 2026-12-08 (audit-166 W1): stop while the legal notes or a turn's browser-pass.md has uncommitted
+    lines that name a commit already made."""
+    out = []
+    for p in [r / ".handoff" / "legal" / "notes.md", *sorted(r.glob(".handoff/*/browser-pass.md"))]:
+        if not p.is_file():
+            continue
+        rel = p.relative_to(r).as_posix()
+        if tracked(r, rel):
+            diff = subprocess.run(["git", "-C", str(r), "diff", "-U0", "--", rel], capture_output=True, text=True,
+                                  encoding="utf-8", errors="replace").stdout
+            new = [x[1:] for x in diff.splitlines() if x.startswith("+") and not x.startswith("+++")]
+        else:
+            new = p.read_text(encoding="utf-8", errors="replace").splitlines()
+        sha = next((s for s in re.findall(r"\b[0-9a-f]{7,40}\b", " ".join(new)) if commit_repo(r, s)), None)
+        if sha:
+            out.append(f"{rel} has uncommitted lines naming commit {sha}; stage it with this commit")
     return out
 
 
@@ -1000,13 +1052,6 @@ def record_problems(r: Path, names: list) -> list:
         qa = staged_text(r, f"{folder}qa-{piece}.md")
         if re.search(r"(?m)^FIX\b", text) and sha and not re.search(rf"RE-TEST\s+{sha.group(0)[:7]}[0-9a-f]*:\s*PASS\b", qa):
             out.append(f"FIX in {n} but qa-{piece}.md has no RE-TEST {sha.group(0)[:7]}: PASS")
-        if re.search(r"(?m)^FIX\b", text):  # owner, 2026-11-30 (audit-W4 W1): each RED line names its commit
-            for line in re.findall(r"(?m)^RED WITHOUT FIX[^:\n]*:(.*)$", text):
-                v = line.strip()
-                real = any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", v))  # a date is not a commit
-                if not real and not re.match(r"not applicable\s*:\s*" + REAL_REASON, v, re.I):
-                    out.append(f"RED WITHOUT FIX names no commit in {n}: {v[:50]}; name the commit it ran on, "
-                               f"or say not applicable: <why>")
         answers = quote_norm(staged_text(r, f"{folder}answers.md"))
         owner = field(text, "OWNER ANSWERS") or field(text, "OWNER")
         for q in owner_quotes(owner):
@@ -1043,7 +1088,7 @@ def audit_brief_problems(r: Path, names: list) -> list:
                 continue
             text = staged_text(r, p)
             out += [f"{p} has no {k} line (audit brief {n})" for k in ("GATEWAY", "MODEL") if not re.search(rf"(?m)^{k}:", text)]
-            reds = re.findall(r"(?m)^RED WITHOUT FIX[^:\n]*:(.*)$", text)
+            reds = red_values(text)
             if not any(QUOTED.search(v) or re.search(r"not applicable\s*:\s*" + REAL_REASON, v, re.I) for v in reds):
                 out.append(f"{p} has no RED WITHOUT FIX quote of its test failing without the fix (audit brief {n})")
             out += [f"{p} names {d}, a design brief, proposal or plan git does not track; stage it (audit brief {n})"
@@ -1319,7 +1364,7 @@ def rec_git_selftest() -> None:
             assert bool(hit) == refused, (red, hit)
         (t / "result-P1.md").write_text(f"COMMIT: team {sha}.\nFILES: x/a.py, x/y.md.\nRED WITHOUT FIX: (scratchpad copy)\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
-        assert not any("RED WITHOUT FIX names no commit" in x for x in commit_problems(r)), "no FIX line: not checked"
+        assert any("RED WITHOUT FIX names no commit" in x for x in commit_problems(r)), "checked with no FIX line too"
         # L0001 (owner, 2026-12-03): an audit brief's result files are tracked, with GATEWAY, MODEL and a quoted red run.
         keep = (t / "result-P1.md").read_text(encoding="utf-8")
         (t / "brief-audit-P1.md").write_text("Audit P1; also result-P9.md.\n", encoding="utf-8")
@@ -1368,19 +1413,36 @@ def rec_git_selftest() -> None:
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert any("result-P9.md has no RED WITHOUT FIX quote" in x for x in commit_problems(r)), "empty reason refused"
         (t / "brief-audit-P1.md").unlink()
-        # owner, 2026-12-08 (audit-169 W1): each RED line that claims a red run quotes it, wrapped lines included
+        # How the RED lines are read and detected (audit-169 W1, audit-170 W1; QA's B1 to B5).
         res, qa = (f"{t.relative_to(r).as_posix()}/{k}-P9.md" for k in ("result", "qa"))
-        for red, refused in (("at abc1234, three tests failed\nand a probe gave 7 unexpected.", True),
-                             ('three tests failed.\nFILES: "x/a.py"', True),
-                             ('the test "keeps the\nroom hidden" fails.', False),
-                             ("with the guard out,\n`assert 1 == 2` fails.", False),
-                             ('"assert 1 == 2" fails.\nRED WITHOUT FIX (B1): two tests failed.', True),
-                             ("not applicable: rule text only", False),
-                             ("1234abc, 5678def and 9abc012: not applicable: rule text only", False),
-                             ("1234abc: two tests failed", True)):
-            (t / "result-P9.md").write_text(f"RED WITHOUT FIX: {red}\n", encoding="utf-8")
+
+        def red(text, what):
+            (t / "result-P9.md").write_text(text + "\n", encoding="utf-8")
             subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
-            assert bool(red_problems(r, [res])) == refused, red
+            return any(what in x for x in red_problems(r, [res]))
+
+        for text, refused in (("RED WITHOUT FIX: at abc1234, three tests failed\nand a probe gave 7 unexpected.", True),
+                              ('RED WITHOUT FIX: three tests failed.\nFILES: "x/a.py"', True),
+                              ('RED WITHOUT FIX: the test "keeps the\nroom hidden" fails.', False),
+                              ("RED WITHOUT FIX: with the guard out,\n`assert 1 == 2` fails.", False),
+                              ('RED WITHOUT FIX: it fails with\nAssertionError: "wanted" missing', False),
+                              ('RED WITHOUT FIX: "assert 1" fails.\nRED WITHOUT FIX (B1): two tests failed.', True),
+                              ("- RED WITHOUT FIX: two tests failed.", True),
+                              ('RED WITHOUT FIX: two tests failed.\nNotes: see "the plan".', True),
+                              ('RED WITHOUT FIX: two tests failed.\n- a "quoted" list line', True),
+                              ('RED WITHOUT FIX: see the run:\n- "assert 1 == 2" failed', False),
+                              ("RED WITHOUT FIX: none of the three tests passed.", True),
+                              ("RED WITHOUT FIX: not run here, but two tests failed.", True),
+                              ("RED WITHOUT FIX: not applicable: rule text only", False),
+                              ("RED WITHOUT FIX: 1234abc, 5678def, and 9abc012: not applicable: text", False),
+                              ("RED WITHOUT FIX: 1234abc not applicable: text", False),
+                              ("- RED WITHOUT FIX: not run (new file).", False)):
+            assert red(text, "quotes no failing test") == refused, text
+        for text, refused in ((f'RED WITHOUT FIX: "a test name" fails on {sha2}', False),
+                              ('RED WITHOUT FIX: "a test name" fails', True),
+                              (f'RED WITHOUT FIX: "a test name"\nfails on {sha2}', False),
+                              ("RED WITHOUT FIX: not run (new file)", False)):
+            assert red(text, "names no commit") == refused, text
         (t / "result-P9.md").write_text("RED WITHOUT FIX: two tests failed\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         subprocess.run(git + ["commit", "-q", "-m", "code"], check=True)
@@ -1390,6 +1452,18 @@ def rec_git_selftest() -> None:
         assert any("quotes no failing test" in x and res in x for x in commit_problems(r)), "wired into the check"
         subprocess.run(git + ["rm", "-q", "-f", str(t / "qa-P9.md")], check=True)
         (t / "result-P9.md").unlink()
+        # audit-166 W1: uncommitted legal notes or browser-pass lines that name a commit stop the records commit
+        notes = r / ".handoff" / "legal" / "notes.md"
+        notes.parent.mkdir(exist_ok=True)
+        notes.write_text(f"approved, built in {sha2}\n", encoding="utf-8")
+        assert left_out_problems(r), "untracked notes naming a commit"
+        subprocess.run(git + ["add", "-f", ".handoff/legal/notes.md"], check=True)
+        assert not left_out_problems(r), "staged with the commit"
+        notes.write_text(f"approved, built in {sha2}\nasked on 20261208\n", encoding="utf-8")
+        assert not left_out_problems(r), "an added line naming no commit"
+        (t / "browser-pass.md").write_text(f"seen at {sha2}\n", encoding="utf-8")
+        assert any("browser-pass.md has uncommitted lines" in x for x in commit_problems(r)), "wired into the check"
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         (t / "result-P1.md").write_text(keep, encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         # Owner, 2026-11-30 (audit-W1 W1): `not delegable` is refused when a commit adds rule or brief prose.
@@ -1889,7 +1963,7 @@ def chain_setup_change(a) -> None:
     for t in tests:
         if not Path(t[0]).exists():
             continue
-        out = subprocess.run([sys.executable, *t], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=120)
+        out = subprocess.run([sys.executable, *t], capture_output=True, text=True, stdin=subprocess.DEVNULL, timeout=300)
         bad += out.returncode != 0
         print(("ok " if out.returncode == 0 else "FAIL ") + Path(t[0]).name + " " + " ".join(t[1:]))
     reg = r / ".handoff" / "team-sessions.json"

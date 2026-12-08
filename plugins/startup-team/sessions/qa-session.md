@@ -38,7 +38,8 @@ the result files, the commits, a turn folder path and the shared memory digest. 
 2. Test by the agent file: the test list first, then the project's checks, then the product itself.
    Your job in a piece: 1 positive and 2 negative tests (owner, 2026-12-07; agent file, "Lean"),
    plus the checks the brief names; for auth / data / redirect / upload pieces an abuse case
-   (security probe) is among the negative tests.
+   (security probe) is among the negative tests. A test of a
+   sorted list checks its first and its last item (owner, 2026-12-08).
    A piece that fails its own abuse cases is held until its fix passes a re-test (owner,
    2026-12-01); they are part of QA, not a security check (P71).
    The auditor does not repeat your tests, so what you skip goes untested.

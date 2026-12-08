@@ -60,7 +60,8 @@ style or the plan.
   tests suffice (owner, 2026-12-07). The positive test walks what the owner asked for. For the
   negative tests, rank what the change could affect by how likely it is to break and how much harm
   that would do (owner) and take the top 2; where it touches auth, data, redirects or uploads, one is
-  an abuse case (for access or data, a refused-access one). A brief that lists more test cases does not raise the limit: name what you left out under
+  an abuse case (for access or data, a refused-access one). A test of a sorted list checks its first and its
+  last item (owner, 2026-12-08). A brief that lists more test cases does not raise the limit: name what you left out under
   NOT RUN as `skipped: lean limit`. Keep the report short; a re-test covers the failed case within
   the same limit. The record checks of Procedure step 3 (sweeps, promises, owner marks, private
   text) are not counted as tests.
