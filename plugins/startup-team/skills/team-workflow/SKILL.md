@@ -273,12 +273,12 @@ These add to the numbered steps above.
   skip check looks in both files. It applies on each session's next start. Never set it without the owner's yes.
   `start-team` asks it once in its step "Early compress" (skipped when the line is already set).
 - **Step 14, advisor mode.** Advisor mode is set up across the project, and all sessions, sub
-  sessions, agents and sub-agents use it (owner, 2026-12-07). The advisor is Fable (owner,
-  2026-12-07), so a session or sub-agent on any of the team's models can consult it at key
-  moments (P102). `start-team`, in its step "Early compress", writes `"advisorModel": "fable"`
+  sessions, agents and sub-agents use it (owner, 2026-12-07). The advisor is Opus (owner,
+  2026-12-08), so a session or sub-agent on any of the team's models can consult it at key
+  moments (P109). `start-team`, in its step "Early compress", writes `"advisorModel": "opus"`
   into the tracked `.claude/settings.json` with no question, created or merged, keeping all other
   keys; never `settings.local.json`; a key already set is left as it is. It applies at each
-  session's next start. Advisor calls bill at the Fable rate. A session on a model stronger than
+  session's next start. Advisor calls bill at the Opus rate. A session on a model stronger than
   the advisor skips it with a warning, while its sub-agents may still use it (P100, P101).
 
 ## Task board
