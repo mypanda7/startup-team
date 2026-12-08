@@ -84,8 +84,8 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    project's breakpoints, check the console, and save `browser-pass.md` in the turn folder.
 8. **QA.** `qa` (the QA Engineer sub session when the project has one), once the pieces of the turn are built (or per piece when the decision block says
    so), with the request, the answers, the design brief or plan and the results. It writes
-   `qa-<piece>.md`, and for every screen change `browser-pass.md` naming its screenshots (owner). QA tests very lean, only what was built: 1 positive and 2 negative tests per piece (owner, 2026-12-07); for auth /
-   data / redirect / upload pieces an abuse case, a security probe, is among the negative ones, plus the checks the brief names; its record says what it covered
+   `qa-<piece>.md`, and for every screen change `browser-pass.md` naming its screenshots (owner). QA tests very lean, only what was built: 1 positive and 2 negative tests per piece (owner, 2026-12-07), plus the checks the brief names. For auth /
+   data / redirect / upload pieces an abuse case, a security probe, is among the negative ones. Its record says what it covered
    and what it could not. BUGS go back to the tech lead as fix tasks; a fix is not reported done
    until the QA record has `RE-TEST <fix commit>: PASS` (owner, checked by `team.py git records-commit`); an UNCLEAR is asked of the owner by the QA session
    itself (or by the session that ran the `qa` agent).
