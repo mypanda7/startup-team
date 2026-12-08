@@ -245,8 +245,8 @@ def last_calls(rows: list) -> dict:
 
 
 def down_models(rows: list, now: float = None) -> set:
-    """Models whose last call was turned away by name (by the router, or by the guard on the --model value), and
-    named models whose last call got a 429 naming a reset that has not passed (P108)."""
+    """Models whose last call was turned away by name (by the router, a no-key reply aside, or by the guard on the
+    --model value), and named models whose last call got a 429 naming a reset that has not passed (P108)."""
     now = time.time() if now is None else now
     return {m for m, r in last_calls(rows).items()
             if (r.get("status") == "failed" and r.get("error_class") == "model" and NO_KEY not in str(r.get("error")))
@@ -756,7 +756,8 @@ def judge_pool(rows: list, doer_model: str, now: float = None) -> list:
     is the reviewed `check` launches, counted under the model that answered, plus failed judge calls under the
     model asked; first the models with 3 or more reviewed verdicts and a smoothed rate of 0.5 or more, then the
     general ranking; a model with 3 or more counted judge calls and a rate under 0.5, the doer's model and a model
-    the router turns away are left out (P99). A failed judge call counts for JUDGE_FAIL_HOURS only (a row with no
+    the router turns away are left out (P99; a no-key reply: for 24 hours at
+    most, P108). A failed judge call counts for JUDGE_FAIL_HOURS only (a row with no
     readable time always counts), so one outage does not remove a good judge for good (P106)."""
     reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
     now = time.time() if now is None else now

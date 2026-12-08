@@ -726,8 +726,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
   - One command: `gateway.py cycle --job <job> --brief <one file per piece>` (or `--text "<brief>"`); each
     piece runs executor and judges (below; `gateway.py ask` is the single call inside it). It reads the base
     URL and key variable name from the project's CLAUDE.md, picks the best-scoring model for the job
-    (skipping one whose last call failed on the model), retries once on `auto`, writes the brief and
-    answers under `.handoff/gateway/` and prints where the answer, or the combined file, is.
+    (skipping one whose last call failed on the model, a no-key reply aside), retries once on `auto`,
+    writes the brief and answers under `.handoff/gateway/` and prints where the answer, or the combined file, is.
   - The caller checks the combined output once against the requirement and records `gateway.py review <id>
     pass|fail --note ...`, so the scores keep improving.
   - Drafts around a run are delegable too: test lists before QA runs, write-ups after, audit
