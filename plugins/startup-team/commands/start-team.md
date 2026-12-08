@@ -184,7 +184,7 @@ dismissed state, so the step waits for the click (or a typed reply).
     Otherwise ask me once, as the only question: "Set up FreeLLMAPI so the team can hand text work
     to free models?" If this session has, or can load, a question dialog, ask it there with two
     options, "Set it up (Recommended)" (= 1) and "Not now" (= 0); a dialog I dismiss counts as the recommended yes (everything is on by default). Only if
-    the dialog can't be shown, ask it as text ending "1 = yes (recommended), 0 = no." On "Not now", write
+    the dialog can't be shown, ask it as text ending "1 = yes (recommended), 0 = no." Dialog or text, your message lists the numbered choices. On "Not now", write
     `.handoff/gateway-setup-declined` (one line, today's date) and go on: this project is not asked
     again; `/startup-team:start-team gateway` asks again. On "Set it up", the sub-steps below, in
     order, each reported in one line. `<plugin folder>` is this plugin's absolute folder.
@@ -240,7 +240,7 @@ dismissed state, so the step waits for the click (or a typed reply).
     change `bypass_permissions_mode`). Not opted in: tell me in one line to opt in under the app's
     Settings, and go on. Opted in: ask me once "Switch the sub sessions to bypass permissions?" (the
     question dialog, options "Switch (Recommended)" = 1 and "Not now" = 0, a dismissed dialog = Switch; as text ending "1 = yes (recommended), 0 = no." only
-    if no dialog can be shown). On my yes, typed in this session: add the line `Sub sessions:
+    if no dialog can be shown). Dialog or text, your message lists the numbered choices. On my yes, typed in this session: add the line `Sub sessions:
     bypass` to the project's CLAUDE.md, then switch every sub session in the registry to
     `bypassPermissions`. Main sessions (AI Tech Lead, Advisor, AI Team Optimization) keep their mode; any
     change there asks me first, every time. Why: auto mode cannot pass the Remote Control switch
@@ -249,7 +249,7 @@ dismissed state, so the step waits for the click (or a typed reply).
     `.claude/settings.local.json` already has `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` under `env`, skip
     this step. Otherwise ask me once
     "Compress session histories early, at about 30% full?" (the question dialog, options "Yes (Recommended)" = 1
-    and "Not now" = 0, a dismissed dialog = Yes; as text ending "1 = yes (recommended), 0 = no." only if no dialog can be shown). On my yes,
+    and "Not now" = 0, a dismissed dialog = Yes; as text ending "1 = yes (recommended), 0 = no." only if no dialog can be shown). Dialog or text, your message lists the numbered choices. On my yes,
     merge `"env": {"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30"}` into the tracked `.claude/settings.json`
     (create it if missing; keep every other key and env entry; never `settings.local.json`), and tell me in one line that it applies at each session's
     next start. On "Not now", change nothing.

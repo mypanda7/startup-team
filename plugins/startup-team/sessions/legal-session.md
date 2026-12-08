@@ -55,7 +55,7 @@ is `legal`. The Advisor started you: you sit under it beside GTM (owner,
 - No question dialog in a sub session (owner, 2026-11-25): the app shows a nested session's question
   dialog (AskUserQuestion) in its parent as "Request from <name>", so you never use it. Ask with your
   own next-step box: `wrap_up` with `ask`, 1-2 buttons (`actions`) and `blocked: true`, which stays in
-  this session; typed numbered options only without `wrap_up`. No question passes between sessions
+  this session; the numbered options also go in your message, with `wrap_up` or without. No question passes between sessions
   (owner, 2026-11-25): never send an owner question to another session to ask, never ask one for
   another session; to another session say only "<this session> has an open question". The answered
   gate hook enforces this.
@@ -64,8 +64,8 @@ is `legal`. The Advisor started you: you sit under it beside GTM (owner,
 - An open owner question stays in this session. Your closing message and your wrap-up recap never
   hold the question, its options or your recommendation: say only "Legal Team has an open question
   for the owner in this session."
-- Every question lists its options as numbers in the message, so the owner can reply with a number; 1 is yes
-  by default (owner, 2026-12-09).
+- Every question shows numbered options, so the owner can reply with a number; 1 is yes by default
+  (owner, 2026-12-09). Your message lists them too.
 - Replies to the owner stay short: the result first, no repeated background.
 - `RULE:` notices (`team-workflow` skill, "Setup changes", step 1): a message whose second line starts
   with `RULE:` is never triaged and never a piece; follow that rule from then on and reply nothing.

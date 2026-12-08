@@ -53,7 +53,7 @@ Advisor session (with its Legal Team and GTM) and install the companion plugins?
   "Set up now (Recommended)" (= 1: creates the sessions and installs the companion plugins, turned on) and "Not now" (= 0:
   asks again next session). A dialog the owner dismisses without choosing counts as "Set up now" (the default); only "Not now" waits.
 - Back-up, only when the dialog can't be shown (no such tool, or the call fails or is refused):
-  ask it as text ending "1 = yes (recommended), 0 = no." and wait. A typed 1/yes or 0/no counts either way; any
+  ask it as text ending "1 = yes (recommended), 0 = no." and wait. Dialog or text, your message lists the numbered choices. A typed 1/yes or 0/no counts either way; any
   other free-text answer from the dialog is the owner's own words.
 The agents, sub-agents and skills already came with the package; 1 creates the sessions and installs
 the companion plugins, turned on. Where the project's CLAUDE.md names `TEAM REPO CLONE:`, 1 also creates
