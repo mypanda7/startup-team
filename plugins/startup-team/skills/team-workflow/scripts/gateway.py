@@ -50,10 +50,13 @@ refuses, gives way to the next judge at once, and each failed call counts agains
 A 429 that names its reset (Retry-After seconds, else retryAtMs) keeps that named model out of the gateway's own picks until
 then while that is its last call by that name, and does not count against it; a model with no key leaves the judge
 pool the same way, for 24 hours at most (P108).
-pick: among models with a reviewed launch for the job, the highest smoothed pass rate
+pick: a model with a good record (2 or more passes and a smoothed rate of 0.5 or more), on the job first, then over
+all jobs, never one with a poor record on the job (P119). Ranked by the smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
-deterministic) explores a model with < 3 reviews for that job instead. No data: "auto".
+deterministic) explores a model with < 3 reviews for that job instead. None with a good record: "auto".
+`ask`, `cycle`'s doer and `launch` take the pick when no model, or an auto route, is asked; the router is the last
+try. A judge is asked as named, auto routes included (P119).
 Every chat request asks the router for its answer cache (X-FreeLLM-Cache: on; a hit costs no quota) and the
 ledger keeps the provider that answered (X-Routed-Via) as routed_via (P77). A timeout is error class
 "timeout"; ask retries it once on the same model with a longer limit (twice --timeout, 300 to 600 s) (P77).
@@ -265,23 +268,42 @@ def model_refused(project: Path, model: str) -> bool:
     return False
 
 
+def good_models(rows: list, job: str) -> list:
+    """P119: the models with a good record, best first: 2 or more passes and a smoothed rate of 0.5 or more; those
+    with that record on this job, then those with it over all jobs and no poor record on this one."""
+    job = job_type(job)
+    down = down_models(rows)
+    here, ever = {}, {}
+    for (j, m), s in score_table(rows).items():
+        if m in down or m.startswith("auto"):
+            continue
+        total = ever.setdefault(m, {"reviewed": 0, "passed": 0, "tokens": []})
+        for k in total:
+            total[k] += s[k]
+        if j == job:
+            here[m] = s
+
+    def rank(table: dict) -> list:
+        good = [m for m, s in table.items() if s["passed"] >= 2 and smoothed_rate(s["passed"], s["reviewed"]) >= 0.5]
+        return sorted(good, key=lambda m: (-smoothed_rate(table[m]["passed"], table[m]["reviewed"]),
+                                           median(table[m]["tokens"]) if table[m]["tokens"] else float("inf"), m))
+
+    poor = {m for m, s in here.items() if s["reviewed"] >= 2 and smoothed_rate(s["passed"], s["reviewed"]) < 0.5}
+    return list(dict.fromkeys(rank(here) + [m for m in rank(ever) if m not in poor]))
+
+
 def pick_model(rows: list, job: str) -> str:
     job = job_type(job)
-    table = score_table(rows)
     down = down_models(rows)
-    table = {k: v for k, v in table.items() if k[1] not in down}
-    trusted = [(m, s) for (j, m), s in table.items() if j == job and s["reviewed"] >= 1]
-    best = min(trusted, key=lambda ms: (-smoothed_rate(ms[1]["passed"], ms[1]["reviewed"]),
-                                        median(ms[1]["tokens"]) if ms[1]["tokens"] else float("inf"),
-                                        ms[0]), default=(None,))[0]
+    table = {k: v for k, v in score_table(rows).items() if k[1] not in down}
     launches = sum(1 for r in rows if r.get("kind") != "review" and "status" in r and job_type(r.get("job")) == job)
     if launches % EXPLORE_EVERY == EXPLORE_EVERY - 1:
         reviewed = {m: s["reviewed"] for (j, m), s in table.items() if j == job}
-        fresh = sorted(m for m in {m for (_, m) in table} - {"auto"} if reviewed.get(m, 0) < MIN_REVIEWS)
+        fresh = sorted(m for m in {m for (_, m) in table}
+                       if not m.startswith("auto") and reviewed.get(m, 0) < MIN_REVIEWS)
         if fresh:
             return fresh[(launches // EXPLORE_EVERY) % len(fresh)]
-        return "auto"
-    return best or "auto"
+    return (good_models(rows, job) or ["auto"])[0]
 
 
 def get_key(key_env: str) -> str:
@@ -616,8 +638,21 @@ def reset_wait(error: str, cap: int = 120):
     return min(int(m.group(1)) + 2, cap) if m else None
 
 
+def cmd_launch_cli(a) -> int:
+    """P119: `launch` with no model, or an auto route, asks the pick first and the router only if that call fails."""
+    if a.model.startswith("auto"):
+        model = pick_model(read_ledger(Path(a.project)), a.job)
+        if model != "auto":
+            first = argparse.Namespace(**vars(a))
+            first.model = model
+            if cmd_launch(first) == 0:
+                return 0
+    return cmd_launch(a)
+
+
 def cmd_ask(a) -> int:
-    """One call: write the brief, pick the model from the scores, launch, retry once on `auto`, print the answer."""
+    """One call: write the brief, pick the model from the scores, launch, retry on another model with a good record
+    and then on `auto`, print the answer. P119: no --model, or an auto route, means the pick."""
     with contextlib.suppress(Exception):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")  # Windows consoles default to a code page
     project = Path(a.project)
@@ -639,9 +674,14 @@ def cmd_ask(a) -> int:
     terms = Path(a.terms) if a.terms else folder / f"{stem}.terms.txt"
     if not a.terms:
         terms.write_text("", encoding="utf-8")
-    model = a.model or pick_model(read_ledger(project), a.job)
     no_auto = getattr(a, "no_auto", False)  # P106: a judge call; the cycle moves on to the next judge itself
-    tries = [model] + (["auto"] if model != "auto" and not no_auto else [])
+    model, tries = a.model, [a.model]  # a judge is asked as named, an auto route included (P119)
+    if not no_auto:
+        rows = read_ledger(project)
+        if not model or model.startswith("auto"):
+            model = pick_model(rows, a.job)
+        others = [m for m in good_models(rows, a.job) if m != model][:1]
+        tries = [model] + ([*others, "auto"] if model != "auto" else [])
     ran, stretched = [], False
     for n, m in enumerate(tries):
         out = folder / f"{stem}{'' if n == 0 else '-' + str(n + 1)}.out.txt"
@@ -1107,7 +1147,7 @@ def main(argv=None) -> int:
     la.add_argument("--terms", default="")
     la.add_argument("--keep-maps-days", type=float, default=7)
     la.add_argument("--job", default="general")
-    ak = sub.add_parser("ask", help="one call: brief, pick, launch, retry on auto, print the answer")
+    ak = sub.add_parser("ask", help="one call: brief, pick, launch, retry, print the answer")
     ak.add_argument("--job", required=True)
     ak.add_argument("--text", default="")
     ak.add_argument("--brief", default="")
@@ -1165,7 +1205,7 @@ def main(argv=None) -> int:
             setattr(a, name, late)
     if a.cmd == "selftest":
         return selftest()
-    return {"health": cmd_health, "launch": cmd_launch, "list": cmd_list, "log": cmd_log,
+    return {"health": cmd_health, "launch": cmd_launch_cli, "list": cmd_list, "log": cmd_log,
             "mask": cmd_mask, "unmask": cmd_unmask, "review": cmd_review, "scores": cmd_scores,
             "pick": cmd_pick, "ask": cmd_ask, "cycle": cmd_cycle}[a.cmd](a)
 
@@ -1566,7 +1606,7 @@ def selftest() -> int:
         assert score_table(rows, 10) == t and gw("scores", "--last", "10") == 0
         # best: 10 copy launch rows (10 % 5 == 0, no exploration); a 75% beats b 67%; job case/space ignored
         assert pick_model(rows, " COPY ") == "a"
-        assert pick_model(rows, "never-seen") == "auto"  # no data for the job
+        assert pick_model(rows, "never-seen") == "a"  # P119: no data for the job -> the good record elsewhere
         assert pick_model([], "plan") == "auto"
         # exploration: 14 copy launch rows (14 % 5 == 4) -> c, the one model with < 3 reviews for copy
         more = rows + [L(20 + i, "copy", "a", 1, "failed") for i in range(4)]
@@ -1578,8 +1618,16 @@ def selftest() -> int:
         # exploration counts the job's own launches: 9 launches in all, only 6 for plan -> no exploring
         assert pick_model(tie + [L(30 + i, "q", "x") for i in range(3)], "plan") == "y"
         nine = tie + [L(40 + i, "plan", "x", 1, "failed") for i in range(3)]  # 9 plan launches
-        # exploring with every seen model already at 3 reviews -> "auto"
-        assert pick_model(nine, "plan") == "auto"
+        # exploring with every seen model already at 3 reviews -> the pick (P119)
+        assert pick_model(nine, "plan") == "y"
+        # P119: one pass is no good record; a model poor on the job is never taken from its record elsewhere
+        once = [L(90, "plan", "u"), R(90)]
+        assert good_models(once, "plan") == [] and pick_model(once, "plan") == "auto"
+        marks = (("plan", "p", "pass"), ("plan", "p", "pass"), ("copy", "q", "pass"), ("copy", "q", "pass"),
+                 ("plan", "w", "fail"), ("plan", "w", "fail"), ("copy", "w", "pass"), ("copy", "w", "pass"),
+                 ("copy", "w", "pass"))
+        mixed = [row for i, (j, m, v) in enumerate(marks) for row in (L(100 + i, j, m), R(100 + i, v))]
+        assert good_models(mixed, "plan") == ["p", "q"] and good_models(mixed, "copy")[:2] == ["w", "q"]
         # exploring with an under-reviewed model seen under another job -> that model
         assert pick_model(nine + [L(50, "q", "z")], "plan") == "z"
         # P86: doer + judge 1 (FIXES, then APPROVED), judge 2 approves as is -> done
@@ -1676,6 +1724,31 @@ def selftest() -> int:
                   "--checker-model", "jy,jz") == 0
         assert asked(n0, "cyc") == ["dx", "auto"], asked(n0, "cyc")
         front_behaviour.pop("down_model")
+        # P119: an auto route asks a model with a good record, then the next one, then the router
+        kept = ledger_path(project).read_bytes()  # later judge tests must not see these rows
+        for i, (m, v) in enumerate((("g1", "pass"),) * 3 + (("g2", "pass"),) * 2 + (("g2", "fail"),)):
+            append_ledger(project, {"id": f"g{i}", "status": "done", "job": "p119", "model_answered": m, "tokens": 1})
+            append_ledger(project, {"kind": "review", "id": f"g{i}", "verdict": v})
+        before = dict(front_behaviour)
+        front_behaviour.update(kind="ok")
+        line = ("--base-url", base, "--job", "p119", "--text", "Write a line.")
+        public = project / "p119.md"
+        public.write_text("Write a line.", encoding="utf-8")
+
+        def launch(out: str):
+            return gw("launch", "--base-url", base, "--job", "p119", "--brief", str(public),
+                      "--out", str(project / out))
+
+        for call, down, want in ((lambda: gw("ask", *line, "--model", "auto:smart"), None, ["g1"]),
+                                 (lambda: launch("p1.txt"), None, ["g1"]),
+                                 (lambda: gw("ask", *line, "--model", "auto:fast"), "g1", ["g1", "g2"]),
+                                 (lambda: launch("p2.txt"), "g1", ["g1", "auto"])):
+            front_behaviour.update(down_model=down)
+            n0 = len(read_ledger(project))
+            assert call() == 0 and asked(n0, "p119") == want, (want, asked(n0, "p119"), buf.getvalue()[-300:])
+        front_behaviour.clear()
+        front_behaviour.update(before)
+        ledger_path(project).write_bytes(kept)
         # P106 audit T2: a judge whose model name the guard refuses gives way too; it does not end the cycle
         n0 = len(read_ledger(project))
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write about THETA", "--checker-model",
