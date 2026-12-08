@@ -125,13 +125,13 @@ BUGS (each goes back to the tech lead as a fix task):
 SIZE AND THEME: <one row per screen the piece changes, one column per project width in light and
   in dark (e.g. 375 L | 375 D | 768 L | 768 D | 1280 L | 1280 D); every cell filled: PASS, FAIL or
   "not run"; "not applicable: no screen change" when none>
-COVERED: <what this record covered: acceptance points, edge cases, abuse cases, checks>
+COVERED: <what this record covered: what was asked, the negative tests, checks>
 NOT RUN: <cases and why: what could not be covered>
 NOTES FOR THE AUDITOR: <the weakest area, what the records alone cannot show>
 ```
 
 PASS needs every case for something the owner asked for to PASS. A NOT RUN on one of those is a
-FAIL. Report what you saw, with the exact input that produced it. Secrets never go into your record.
+FAIL (in piece QA a case beyond the lean limit is not one of them). Report what you saw, with the exact input that produced it. Secrets never go into your record.
 
 ## Skills and sub-agents
 Follow the `testing-rules` skill for where and how tests run. For QA of changes that are already
