@@ -50,7 +50,7 @@ the session that installed the plugin, with no restart:
 
 1. Say "startup-team installed successfully."
 2. Ask the owner only this, and wait for the answer:
-   "Create the AI Tech Lead session (and all six sub sessions under it when the setup finishes), the Advisor session (with its Legal Team) and install the companion plugins?"
+   "Create the AI Tech Lead session (and all six sub sessions under it when the setup finishes), the Advisor session (with its Legal Team and GTM) and install the companion plugins?"
    - First choice: if the session has, or can load, a tool that asks a question with clickable
      options (in Claude Code: AskUserQuestion), ask it there with exactly two options: "Set up
      now (Recommended)" (= 1: creates the sessions and installs the companion plugins, turned on) and "Not now" (= 0: asks
@@ -65,7 +65,7 @@ the session that installed the plugin, with no restart:
    owner opens it and replies there once, and the AI Tech Lead then finishes the setup and
    installs the companion plugins (turned on) and starts all six sub sessions under itself; only
    the AI Tech Lead ever starts one of those six. The same run also starts the "Advisor", a top-level
-   session whose only sub session, Legal Team, it starts under itself. If `start_session` is not loaded, first run ToolSearch query
+   session whose sub sessions, Legal Team and GTM, it starts under itself. If `start_session` is not loaded, first run ToolSearch query
    `select:mcp__ccd_session__start_session`, alone in its message. Only if that finds no match, say
    in one line that this session offers no session-start tool (the terminal CLI, or a desktop app
    that is older or has session tools off; suggest updating the app) and that the team keeps using
@@ -100,6 +100,7 @@ claude plugin update startup-team@startup-team
 | `agents/auditor` | PASS or FAIL against the owner's request, with evidence it re-ran itself. |
 | `agents/devops` | Read-only analysis, and proposals for every push, deploy or server change. |
 | `agents/security` | Security analysis of the owner's own project. Findings only, no fixes. |
+| `agents/paralegal` | Reads the project's legal documents for conflicts and writes a review. Changes no legal document. |
 | `agents/activator` | A cheap sub-agent that switches this project's plugins on only when a task needs them and off after, with `team.py loadout`, and names the sub sessions a task needs. Never uninstalls or edits settings. |
 | `agents/skill-sub` | A read-only helper that answers one narrow question for another agent, using one named skill. |
 | `agents/dispatcher` | Launches and watches pieces delegated to cheaper outside models through a gateway. Does nothing without one. |
@@ -180,8 +181,9 @@ AI Tech Lead (you work here)   triages, plans, audits
     ├── DevOps           proposes every push or deploy
     └── Security         analysis only
 
-Advisor                        advice; leads its one sub session
-    └── Legal Team       researches the laws, notes every legal point, calls out what is illegal
+Advisor                        advice; leads its two sub sessions
+    ├── Legal Team       researches the laws, notes every legal point, calls out what is illegal
+    └── GTM              Go To Market strategy
 
 AI Team Optimization           improves the team itself (only with TEAM REPO CLONE)
 ```
@@ -200,8 +202,9 @@ open question", in one line. A project whose CLAUDE.md says
 |---|---|---|
 | AI Tech Lead (main session) | Triages, plans backend pieces by the `architect` method and audits each turn by the `auditor` method; starts and leads the sub sessions. Never builds, edits source, commits or pushes. | Each request (a decision block), each plan and each audit. |
 | AI Team Optimization (main session for team work) | Only where the project's CLAUDE.md names `TEAM REPO CLONE:`; started beside the AI Tech Lead, never under it. Triages, plans and audits its own changes to the team (setup, sessions, agents, hooks, skills, token use, gateway, code graph), messages the sub sessions directly with no relay through the Tech Lead, and sends the Tech Lead a `HEADS-UP:` line before it uses the Developer or QA. Never does product work. | Every change to the team: built in the clone, tested, audited, pushed, installed. |
-| Advisor (top-level session) | Started at setup beside the AI Tech Lead, never under it. Takes the owner's advisory tasks and leads exactly one sub session, Legal Team, which it starts under itself; no other session starts Legal Team. Never builds, commits or pushes. | Advice; legal work through Legal Team. |
+| Advisor (top-level session) | Started at setup beside the AI Tech Lead, never under it. Takes the owner's advisory tasks and leads two sub sessions, Legal Team and GTM, which it starts under itself; no other session starts them. Never builds, commits or pushes. | Advice; legal work through Legal Team, Go To Market through GTM. |
 | Legal Team (the Advisor's sub session) | Starts empty, studies the project and researches the laws for it and its regions; notes every legal point and replies "Noted." unless something is illegal, which it calls out. Every other session and agent may consult it and leaves legal thinking to it. Drafts legal texts when asked; drafts, not legal sign-off. Asks its own questions with its `wrap_up` box. | All legal work. |
+| GTM (the Advisor's sub session) | Works on the Go To Market strategy and keeps its notes in `.handoff/gtm/`. Nothing is posted or sent outside without the owner's approval. | Go To Market work. |
 | Business Analyst | Analyses requirements, acceptance points and business rules; asks the owner its own questions one at a time and sends each answer back verbatim. Never answers or decides, never asks for another session. | Requirements analysis. |
 | Designer | Proposes, briefs and reviews UI by the `designer` agent's method. Never builds. | Every design step. |
 | Developer | Builds one piece at a time from a brief by the `executor` agent's method, with one local commit each. Never pushes or deploys. | Every build piece. |
