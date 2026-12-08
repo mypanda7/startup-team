@@ -48,7 +48,8 @@ A judge call is asked of the named model only: no retry on `auto` and no rate-li
 one longer try on that model (P77). A judge whose call fails, or whose name the guard on --model
 refuses, gives way to the next judge at once, and each failed call counts against its model for 24 hours only (P106).
 A 429 that names its reset (Retry-After seconds, else retryAtMs) keeps that named model out of the gateway's own picks until
-then, and does not count against it; a model with no key leaves the judge pool for 24 hours at most (P108).
+then while that is its last call by that name, and does not count against it; a model with no key leaves the judge
+pool the same way, for 24 hours at most (P108).
 pick: among models with a reviewed launch for the job, the highest smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
@@ -236,15 +237,19 @@ def named_reset(retry_after, body: str):
     return int(m.group(1)) / 1000 if m else None
 
 
+def last_calls(rows: list) -> dict:
+    """{model asked: its last launch row}. A launch refused by a guard sent nothing, so it is no call; a refused
+    --model value still counts, as it turns the model itself away."""
+    return {r["model_asked"]: r for r in rows if not r.get("kind") and r.get("model_asked")
+            and (r.get("status") != "refused" or "--model" in str(r.get("error") or ""))}
+
+
 def down_models(rows: list, now: float = None) -> set:
-    """Models whose last launch was turned away by name (by the router, or by the guard on the --model value), and
-    named models still waiting for the reset their last 429 named (P108)."""
+    """Models whose last call was turned away by name (by the router, or by the guard on the --model value), and
+    named models whose last call got a 429 naming a reset that has not passed (P108)."""
     now = time.time() if now is None else now
-    last = {}
-    for r in rows:
-        if not r.get("kind") and r.get("model_asked"):
-            last[r["model_asked"]] = r
-    return {m for m, r in last.items() if (r.get("status") == "failed" and r.get("error_class") == "model")
+    return {m for m, r in last_calls(rows).items()
+            if (r.get("status") == "failed" and r.get("error_class") == "model" and NO_KEY not in str(r.get("error")))
             or (not m.startswith("auto") and (epoch(r.get("reset_at")) or 0) > now)
             or (r.get("status") == "refused" and "--model" in str(r.get("error") or ""))}
 
@@ -725,7 +730,7 @@ def _ask_quiet(a, text: str, job: str, model, name: str, no_auto: bool = False):
 def pick_checker(rows: list, doer_model: str, want_all: bool = False, min_reviews: int = 1):
     """P78 audit T1: the best-scoring requestable model other than the doer's, else auto:smart (which, like a
     failed named model's fallback in ask, may route to the doer's model). A failed launch counts as a failed
-    review, and a model with no passed review is never picked (P82)."""
+    review (except a 429 that names its reset, P108), and a model with no passed review is never picked (P82)."""
     reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
     cand = {}
     for r in rows:
@@ -783,8 +788,7 @@ def judge_pool(rows: list, doer_model: str, now: float = None) -> list:
     proven = sorted((m for m, c in rec.items() if c[2] >= 3 and c[1] and rate[m] >= 0.5),
                     key=lambda m: (-rate[m], -rec[m][0], m))
     out = {m for m, c in rec.items() if c[0] >= 3 and rate[m] < 0.5} | down_models(rows, now)
-    last = {r["model_asked"]: r for r in rows if not r.get("kind") and r.get("model_asked")}
-    out |= {m for m, r in last.items() if NO_KEY in str(r.get("error") or "") and not stale(r)}  # P108
+    out |= {m for m, r in last_calls(rows).items() if NO_KEY in str(r.get("error") or "") and not stale(r)}  # P108
     pool = dict.fromkeys(proven + pick_checker(rows, doer_model, want_all=True, min_reviews=3))
     return [m for m in pool if m not in out and m.split("/")[-1] != doer_model.split("/")[-1]]
 
@@ -1760,6 +1764,12 @@ def selftest() -> int:
         assert judge_pool(jr + nokey, "x", now=t0) == []
         assert judge_pool(jr + nokey, "x", now=t0 + JUDGE_FAIL_HOURS * 3600 + 1) == ["good"]
         assert judge_pool(jr + nokey + [C(41, "good", "good")], "x", now=t0) == ["good"]
+        # P108 (QA B2, B3): a launch a guard refused sent nothing, so it ends no sit-out; the no-key text is never a
+        # refusal without a time limit
+        unsent = dict(C(42, "good", status="refused"), error="the --out file already exists; it is never overwritten")
+        assert down_models(jr + limited + [unsent], t0) == {"good"}
+        assert judge_pool(jr + nokey + [unsent], "x", now=t0) == []
+        assert down_models(jr + [dict(nokey[0], error_class="model")], t0) == set()
         # P99: an answer given through an auto route counts for the model that answered in the general ranking
         via = [{"id": f"a{i}", "status": "done", "model_asked": "auto", "model_answered": "wide"} for i in (1, 2, 3)]
         via += [{"kind": "review", "id": f"a{i}", "verdict": "pass"} for i in (1, 2, 3)]
