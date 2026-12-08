@@ -181,7 +181,9 @@ These add to the numbered steps above.
   The session still decides when each runs and reads its one-line result.
   All other git work runs as scripts too (owner): `team.py git commit-team <files> --repo <repo>
   [--words <file>] -m <msg> [--bump]` (one local commit in any repo, the team repo or the project: given files only, patch bump,
-  private words and secret shapes checked). In both commit checks, a value written as code is no secret shape (P120):
+  private words and secret shapes checked; a commit in a project's own repo skips that project's own list,
+  `.handoff/private-words.txt`, never in the team repo (owner, 2026-12-09, P121). The team repo is told by its
+  marketplace file, so any repo holding one checks the list too). In both commit checks, a value written as code is no secret shape (P120):
   one `${...}` of a name or one call that closes a template string (more `&x=` parameters may come first), or a
   dotted call chain closed on its line. Key shapes inside it are still caught. Nothing else typed is told apart
   there: not a value spelled like a name or method in the code, not up to 5 characters in an `&x=` parameter,

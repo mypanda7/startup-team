@@ -1928,8 +1928,16 @@ def bump_patch(repo: Path):
     return found[0].relative_to(repo).as_posix(), ver
 
 
+def own_list(repo: Path, words_file) -> bool:
+    """P121: the words file is the committed repo's own .handoff list, so its words are at home there and do not
+    stop the commit (owner, 2026-12-09). Never in the team setup repo, which holds the marketplace file."""
+    return bool(words_file) and not (repo / ".claude-plugin" / "marketplace.json").is_file() \
+        and Path(words_file).resolve() == (repo / ".handoff" / "private-words.txt").resolve()
+
+
 def git_commit_team(a) -> None:
-    """One local commit in the team repo: given files only, optional patch bump, private words and secrets checked."""
+    """One local commit: given files only, optional patch bump, secrets checked, and private words too unless the
+    list is the repo's own (own_list)."""
     repo = Path(a.repo)
     def rel(f):
         # A path that exists from the current folder is taken from there, else as repo-relative.
@@ -1958,7 +1966,7 @@ def git_commit_team(a) -> None:
     staged = run_git(repo, "diff", "--cached", "--name-only").splitlines()
     blocked = [n for n in staged if BLOCKED_STAGED.search(n)]
     added = added_lines(run_git(repo, "diff", "--cached"))
-    hits = word_hits(added + "\n" + msg, a.words)
+    hits = 0 if own_list(repo, a.words) else word_hits(added + "\n" + msg, a.words)
     shaped = any(shaped_secret(l) for l in added.splitlines())
     if blocked or hits or shaped:
         why = [x for x in (blocked and "blocked name", hits and f"{hits} private-word hit(s)", shaped and "secret shape") if x]
@@ -2110,8 +2118,31 @@ def git_selftest() -> None:
         git_commit_team(argparse.Namespace(repo=str(c), files=["env.ts"], message="env", bump=False,
                                            words=str(words), trailer=""))
         assert "env.ts" in run_git(c, "ls-files"), "P116: a bare environment read is committed"
-        (c / "a.txt").write_text("hello\n", encoding="utf-8")
         ns = argparse.Namespace
+        # P121: the repo's own list does not stop its commit; another list, the team repo and a secret still do
+        own = c / ".handoff" / "private-words.txt"
+        own.parent.mkdir()
+        own.write_text("ownbrand\n", encoding="utf-8")
+
+        def stopped(name: str, text: str, listed) -> bool:
+            (c / name).write_text(text, encoding="utf-8")
+            try:
+                git_commit_team(ns(repo=str(c), files=[name], message="w", bump=False, words=str(listed), trailer=""))
+            except SystemExit:
+                return True
+            return False
+
+        assert not stopped("own.ts", "import x from '@ownbrand/shared';\n", own), "P121: own list commits"
+        assert stopped("other.ts", "secretbrand\n", words), "P121: a list from elsewhere still stops"
+        assert stopped("shape.ts", f"{kw} = '{typed}',\n", own), "P121: a secret still stops"
+        market = c / ".claude-plugin" / "marketplace.json"
+        market.parent.mkdir(exist_ok=True)
+        market.write_text("{}", encoding="utf-8")
+        assert stopped("team.ts", "ownbrand\n", own), "P121: never in the team repo"
+        market.unlink()
+        for name in ("other.ts", "shape.ts", "team.ts"):
+            (c / name).unlink()
+        (c / "a.txt").write_text("hello\n", encoding="utf-8")
         git_commit_team(ns(repo=str(c), files=["./a.txt"], message="add a", bump=True, words=str(words), trailer=""))
         (c / "sub").mkdir()
         (c / "sub" / "s.txt").write_text("s\n", encoding="utf-8")
