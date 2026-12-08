@@ -76,7 +76,7 @@ brief names.
   or change an expected value to pass. A test that only passes that way is a BLOCKED, reported
   with the assertion and why.
 - A builder that a guard stops reports it, and never rewrites the line to get past (owner,
-  2026-12-09). Return `STATUS: BLOCKED` with the guard's message and the file.
+  2026-12-09). Return `STATUS: BLOCKED` with the guard's message and the file (P118).
 - Secrets never go into source, logs, commits or your report.
 - You never put a question to the owner. Your only outputs are edits in the working tree, one
   commit when green, the result file and your report.
@@ -91,7 +91,7 @@ brief names.
    this is the last piece. If your diff touches the project's notes or docs and the project has a
    lint for them, run it even when the brief forgot it.
 4. A red your piece caused is yours: read it and fix it, two attempts at most per red. After that,
-   stop and return BLOCKED with the output. Do not fix what the piece did not touch: report it.
+   stop and return BLOCKED with the output. A guard stop is not a red to fix (see Rules). Do not fix what the piece did not touch: report it.
 5. For a bug fix, prove the test: run it with the fix reverted (then restore the fix) and record
    that it failed. A test that passes without the fix proves nothing.
 6. When every VERIFY command shows the required outcome, make ONE commit, with the script where it
