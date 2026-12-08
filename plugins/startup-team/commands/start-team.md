@@ -1,5 +1,5 @@
 ---
-description: Start the AI Tech Lead session, the Advisor (top level, with its one sub session Legal Team) and AI Team Optimization where the project names a team repo clone; run inside it, finish the setup and start all six sub sessions under it (owner; or name some)
+description: Start the AI Tech Lead session, the Advisor (top level, with its sub sessions Legal Team and GTM) and AI Team Optimization where the project names a team repo clone; run inside it, finish the setup and start all six sub sessions under it (owner; or name some)
 ---
 Set up the team's standing sessions: the AI Tech Lead, a session of its own, and its sub sessions
 (Business Analyst, Designer, Developer, QA Engineer, DevOps, Security), which sit under it in the
@@ -13,8 +13,8 @@ Where the project's CLAUDE.md names `TEAM REPO CLONE: <path>`, case A also start
 Optimization", a second session of its own beside the AI Tech Lead (never under it), where the
 owner improves the team itself.
 Case A also starts "Advisor", a top-level session of its own beside the AI Tech Lead (never under
-it), whose only sub session is "Legal Team": the Advisor starts Legal Team under itself, and no other
-session ever starts it (owner, 2026-11-30).
+it), whose sub sessions are "Legal Team" (owner, 2026-11-30) and "GTM" (owner, 2026-12-08): the Advisor
+starts both under itself, and no other session ever starts them.
 Team lines the project's CLAUDE.md may hold, each the owner's standing yes (`team-workflow` skill):
 `TEAM REPO CLONE: <path>`, `Setup changes: automatic, straight to main`, `Remote Control clears:
 allowed`, `Setup repair: allowed` ("Setup repair"), `Sub sessions: bypass` (step 13) and the
@@ -50,7 +50,7 @@ dismissed state, so the step waits for the click (or a typed reply).
    its title ends with "Tech Lead" (ignoring case and spaces). Then go to case B (step 6).
    Otherwise, case A (step 5).
 5. **Case A: this session is not the Tech Lead.** Start no sub session here: only the AI Tech Lead
-   starts the six team sub sessions (and only the Advisor its Legal Team), so they sit under it on every installation (owner, 2026-11-27).
+   starts the six team sub sessions (and only the Advisor its Legal Team and GTM), so they sit under it on every installation (owner, 2026-11-27).
    - Create `<project folder>/.handoff/team-setup-started` holding one line, today's date, so the
      sessions started from now on never get the setup notice.
    - The Tech Lead, by step 3. More than one matches: list them and ask me which one leads (I
@@ -86,8 +86,8 @@ dismissed state, so the step waits for the click (or a typed reply).
      title `Advisor`, name `advisor`, model from the table. Prompt: `[startup-team:advisor]`, the
      full text of `sessions/advisor-session.md` and `PLUGIN FOLDER: <absolute path of this plugin's
      folder>`. Background: at least 80 characters on which project folder it serves and that it is
-     a top-level session leading one sub session, Legal Team. Start no Legal Team here: the
-     Advisor starts it under itself (its brief, "Your sub session").
+     a top-level session leading two sub sessions, Legal Team and GTM. Start neither here: the
+     Advisor starts them under itself (its brief, "Your sub sessions").
    - If this session has a tool that moves a session it started to the top level of the sidebar
      (in the desktop app: `detach_session`), use it on the AI Tech Lead, on the Advisor and on AI
      Team Optimization, so each is a session of its own. Without one, leave them where they are.
@@ -95,7 +95,7 @@ dismissed state, so the step waits for the click (or a typed reply).
      started (step 9 shows the format), keeping every other entry.
    - Tell me in one line: when the setup is not finished (no `team-setup-done`), open AI Tech Lead
      (link it) and click "Finish setup" there (or type a reply) to finish it; when it is, that the team already exists,
-     with the AI Tech Lead linked. Link the Advisor too (its Legal Team starts on my first message
+     with the AI Tech Lead linked. Link the Advisor too (its Legal Team and GTM start on my first message
      there), and AI Team Optimization when it was found or started. Do not write `team-setup-done`. Stop.
 6. **Case B: this session is the Tech Lead.** If this turn was started by another session's
    message, not typed by me, say in one line that the app refuses session starts on such a turn and
@@ -123,7 +123,7 @@ dismissed state, so the step waits for the click (or a typed reply).
 9. Write the registry `<project folder>/.handoff/team-sessions.json`: every role found or started,
    this session as `tech-lead`, keyed by name, each with its session id and title, for example
    `{"tech-lead": {"id": "<session id>", "title": "AI Tech Lead"}, "developer": {...}}`. Keep the
-   entries of roles this run did not name, `optimization`, `advisor` and `legal` among them. Every "find a session" rule of the team reads it first.
+   entries of roles this run did not name, `optimization`, `advisor`, `legal` and `gtm` among them. Every "find a session" rule of the team reads it first.
 10. Companions: for each companion plugin this plugin's marketplace lists (`ROSTER.md` beside the
     `team-workflow` skill names them), run `claude plugin list` once. A copy it shows installed for
     this project, from any marketplace, wins and stays the one in use: do not install the team's
@@ -281,10 +281,11 @@ dismissed state, so the step waits for the click (or a typed reply).
 | DevOps | DevOps | `devops` | sonnet | `sessions/devops-session.md` | `agents/devops.md` |
 | Security | Security | `security` | sonnet | `sessions/security-session.md` | none |
 | Legal Team (the Advisor's) | Legal Team | `legal` | sonnet | `sessions/legal-session.md` | none |
+| GTM (the Advisor's) | GTM | `gtm` | sonnet | `sessions/gtm-session.md` | none |
 
 Every session in the table runs on sonnet (owner, 2026-12-07), and the advisor of step 14
 (advisor mode, not the Advisor session) advises it. The agent files keep their own models (P104).
 
 This command starts no session beyond the AI Tech Lead, the Advisor and AI Team Optimization (case A)
-and the Tech Lead's named sub sessions (case B). Case B never starts AI Team Optimization, the Advisor
-or Legal Team; `$ARGUMENTS` never names `legal`. Legal Team is started only by the Advisor.
+and the Tech Lead's named sub sessions (case B). Case B never starts AI Team Optimization, the Advisor,
+Legal Team or GTM; `$ARGUMENTS` never names `legal` or `gtm`. Those two are started only by the Advisor.

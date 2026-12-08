@@ -40,7 +40,7 @@ REMINDER = """Team gate (startup-team): before starting this task, triage it.
    or else its title ends with "Tech Lead"), triage here by the Tech Lead brief. If it is the AI Team
    Optimization session (the `optimization` entry, or else that title), triage here by its own brief,
    with no Tech Lead step: only its HEADS-UP line before the Developer or QA. If it is the Advisor
-   (the `advisor` entry, or else that title) or its Legal Team (`legal`), work by its own brief, with
+   (the `advisor` entry, or else that title) or one of its sub sessions (`legal`, `gtm`), work by its own brief, with
    no Tech Lead step. Otherwise send the
    request to the project's Tech Lead session (see the team-workflow skill for how to find it) if
    there is one, by its session id; otherwise run the tech-lead agent.

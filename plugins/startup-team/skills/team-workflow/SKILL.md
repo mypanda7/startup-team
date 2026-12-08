@@ -401,10 +401,11 @@ owner answered the setup offer, and the sub sessions by the AI Tech Lead on a tu
 there, always with `use_worktree: false`, in the project's folder.
 **Advisor and Legal Team** (owner, 2026-11-30). Setup also starts "Advisor" (`advisor`,
 `sessions/advisor-session.md`), a top-level session of its own beside the AI Tech Lead, never
-under it. Its only sub session is "Legal Team" (`legal`, `sessions/legal-session.md`): the Advisor
-starts it under itself on the first turn the owner types there (or on the owner's click when the
-app refuses), never detached, and no other session ever starts it. The Advisor sends Legal Team its
-tasks and clears it like any sub session; the team chain (triage, build, QA, audit) stays with the
+under it. Its sub sessions are "Legal Team" (`legal`, `sessions/legal-session.md`) and "GTM" (`gtm`,
+`sessions/gtm-session.md`, owner, 2026-12-08), which helps with the Go To Market strategy: the Advisor
+starts them under itself on the first turn the owner types there (or on the owner's click when the
+app refuses), never detached, and no other session ever starts them. The Advisor sends them their
+tasks and clears them like any sub session; the team chain (triage, build, QA, audit) stays with the
 AI Tech Lead.
 **Legal questions** (owner, 2026-11-30): legal is Legal Team's job. Every session, sub session,
 agent, sub-agent and skill leaves legal thinking out (terms, privacy, policies, compliance, licences,
