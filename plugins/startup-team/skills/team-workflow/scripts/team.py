@@ -1132,7 +1132,8 @@ ENV_READ = re.compile(
 # P120: a value written as code. Either one "${...}" (a name, or one call on a name) after "=", where the template
 # string then closes with a backtick (more "&x=" parameters of interpolations or up to 5 characters may come first),
 # or a dotted call chain closed on its line. Only the word and its separator are dropped, so the value stays on the
-# line for the other shapes. A typed value spelled like a name inside the brackets is not told apart from code.
+# line for the other shapes. Not told apart from code: a typed value spelled
+# like a name or method in it, the short "&x=" parameters, and text after the closing mark and a space.
 CODE_NAME = r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*"
 CODE_CALL = rf"\(\s*(?:{CODE_NAME}|\d{{1,5}})?\s*\)"
 CODE_HOLE = rf"\$\{{{CODE_NAME}(?:{CODE_CALL})?\}}"
@@ -1145,8 +1146,8 @@ CODE_VALUE = re.compile(
 
 def shaped_secret(line: str) -> bool:
     """A secret shape in one added line, as both commit guards read it: a full git id on a git line is not one,
-    nor is a line that only reads a password from the environment (owner, 2026-12-09), nor a value that is only
-    code (P120)."""
+    nor is a line that only reads a password from the environment (owner, 2026-12-09), nor a value written as
+    code (P120, limits above CODE_VALUE)."""
     if GIT_WORD.search(line):
         line = GIT_SHA.sub("gitsha", line)
     return bool(SECRET.search(CODE_VALUE.sub(" ", ENV_READ.sub(r"\1", line))))
