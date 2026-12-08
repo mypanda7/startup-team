@@ -1129,12 +1129,23 @@ ENV_READ = re.compile(
     r"[,;]\s*$)")
 
 
+# P120: a value that is only code, closed on the same line: one "${...}" holding a name or one call on a name, after
+# "=", or a dotted call chain. Brackets hold nothing, a name or a short number: no quoted text rides along.
+CODE_NAME = r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*"
+CODE_CALL = rf"\(\s*(?:{CODE_NAME}|\d{{1,5}})?\s*\)"
+CODE_VALUE = re.compile(
+    r"((?i:password|passwd|secret|token|api[_-]?key))\s*(?:"
+    rf"=\s*\$\{{{CODE_NAME}(?:{CODE_CALL})?\}}(?=[&#),;]|[`'\"](?![\w$]))"
+    rf"|[:=]\s*(?=[\w$]+\.){CODE_NAME}{CODE_CALL}(?:\.[A-Za-z_$][\w$]*{CODE_CALL})*(?=\s*[,;)}}]))")
+
+
 def shaped_secret(line: str) -> bool:
     """A secret shape in one added line, as both commit guards read it: a full git id on a git line is not one,
-    nor is a line that only reads a password from the environment (owner, 2026-12-09)."""
+    nor is a line that only reads a password from the environment (owner, 2026-12-09), nor a value that is only
+    code (P120)."""
     if GIT_WORD.search(line):
         line = GIT_SHA.sub("gitsha", line)
-    return bool(SECRET.search(ENV_READ.sub(r"\1", line)))
+    return bool(SECRET.search(CODE_VALUE.sub(r"\1", ENV_READ.sub(r"\1", line))))
 
 # The allowed reasons for skipping the gateway (SKILL.md "Delegation first", Record line).
 GATEWAY_NONE = re.compile(r"\s*GATEWAY:\s*none\b:?\s*(.*)$", re.I)
@@ -2070,6 +2081,18 @@ def git_selftest() -> None:
                     f"{kw}: {typed}, {kw}: {read},", f"{kw}: {read}, {kw}: '{typed}',", f"{kw}: {typed},",
                     f"{'tok' + 'en'}: {read},"):
             assert shaped_secret("+" + bad), ("P116 stops", bad)
+        tk, big = "tok" + "en", "Tok" + "en"  # P120: code values pass, typed values still stop
+        for ok in (f"const via = `?some{big}=${{encodeURIComponent(code)}}`;", f"url: `/p/${{id}}?some{big}=${{code}}`, x",
+                   f"const via = `?some{big}=${{CODE}}`;", f"?a=1&{tk}=${{row.id}}&b=2",
+                   f"const q = z.object({{ some{big}: z.string().max(22).optional() }}).parse(req.query);",
+                   f"  {kw}: z.string().min(8),"):
+            assert not shaped_secret("+" + ok), ("P120 passes", ok)
+        for bad in (f"?some{big}={typed}", f"`?{tk}=${{f('{typed}')}}`", f"{tk}=${{X:-{typed}}}",
+                    f"`?{tk}=${{x||'{typed}'}}`", f"`?{tk}=${{code}}{typed}`", f"`?{tk}=${{code}}'{typed}'",
+                    f"{tk}: z.string().default('{typed}'),", f"{tk}: z.literal('{typed}'),", f"{tk}: z.string()",
+                    f"{tk}: ab.cdefgh.ijklmn,", f"{tk}: z.string(), {kw}: '{typed}',", f"{tk}: z.string(){typed},",
+                    f"{tk}: a.b(123456789),", f"API_{tk.upper()}=${{OTHER}}"):
+            assert shaped_secret("+" + bad), ("P120 stops", bad)
         words = Path(tmp) / "w.txt"
         words.write_text("secretbrand\n", encoding="utf-8")
         (c / "env.ts").write_text(f"    {kw}: {read},\n", encoding="utf-8")

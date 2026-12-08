@@ -181,9 +181,10 @@ These add to the numbered steps above.
   The session still decides when each runs and reads its one-line result.
   All other git work runs as scripts too (owner): `team.py git commit-team <files> --repo <repo>
   [--words <file>] -m <msg> [--bump]` (one local commit in any repo, the team repo or the project: given files only, patch bump,
-  private words and secret shapes checked). In both commit checks, a line that only reads a password from
-  the environment is no secret shape, and a typed-in value is still stopped (owner, 2026-12-09). Such a
-  line is just the name, the read and its closing comma or semicolon; any other line is checked as before.
+  private words and secret shapes checked). In both commit checks, a value that is only code is no secret shape:
+  one `${...}` of a name or one call, or a dotted call chain, closed on its line, with no quoted text (P120). A line
+  that only reads a password from the environment is no secret shape, and a typed-in value is still
+  stopped (owner, 2026-12-09). Such a line is just the name, the read and its closing comma or semicolon; any other line is checked as before.
   A builder that a guard stops reports it, and never rewrites the line to get past (owner, 2026-12-09).
   `team.py git push-project [sha] [--branch b] [--words
   <file>] [--dry-run]` (only after the owner's push word for that project); `team.py git status
