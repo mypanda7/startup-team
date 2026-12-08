@@ -964,9 +964,10 @@ NO_RED = (r"(?:[0-9a-f]{7,40}(?:(?:\s*,\s*(?:and\s+)?|\s+and\s+)[0-9a-f]{7,40})*
           r"(?:not applicable|not run|none)\s*(?:[:(.;,]|$)")
 # Group 1 is the label's own text ("(on <commit>)"), group 2 the value. "RED WITHOUT FIX line ..." is prose.
 RED_HEAD = re.compile(r"\s*(?:(?:[-*]|\d+[.)])\s+)?\**RED WITHOUT FIX(?!\s+lines?\b)\**([^:\n]*):\**(.*)")
-# Where a value stops: a blank line, a heading, or a line opening its own field ("...Error:" lines go on).
-RED_END = re.compile(r"\s*$|#|(?:\s*(?:[-*]|\d+[.)])\s+)?(?![A-Za-z]*(?:Error|Exception)\b)[A-Z][A-Za-z-]*"
-                     r"(?:[ ,]+[A-Za-z0-9()/'-]+){0,5}:(?:\s|$)")
+# Where a value stops: a blank line, a heading, an upper-case field (bulleted or not), or "Name:" at the left
+# margin ("...Error:" lines go on). A bulleted "- Commit:" under a RED line is one of its details.
+RED_END = re.compile(r"\s*$|#|(?:\s*(?:[-*]|\d+[.)])\s+)?[A-Z]{2,}\b[^:\n]{0,40}:(?:\s|$)"
+                     r"|(?![A-Za-z]*(?:Error|Exception)\b)[A-Z][A-Za-z-]*(?:[ ,]+[A-Za-z0-9()/'-]+){0,5}:(?:\s|$)")
 RED_ITEM = re.compile(r"(?:[-*]|\d+[.)])\s")
 
 
@@ -1434,7 +1435,8 @@ def rec_git_selftest() -> None:
                               ("- RED WITHOUT FIX: two tests failed.", True),
                               ('RED WITHOUT FIX: two tests failed.\nNotes: see "the plan".', True),
                               ('RED WITHOUT FIX: 3 fail.\n- a.test.ts "keeps it hidden":\n  `expected 404`', False),
-                              ('RED WITHOUT FIX: two tests failed.\n- Notes: see "the plan".', True),
+                              ('RED WITHOUT FIX: two tests failed.\n- NOTES: see "the plan".', True),
+                              ('RED WITHOUT FIX: yes, re-run.\n- Commit: abc\n- "assert 1 == 2" failed', False),
                               ('- RED WITHOUT FIX: two tests failed.\n- a "quoted" sibling', True),
                               ("RED WITHOUT FIX: not run; the function is new.", False),
                               ('RED WITHOUT FIX: see the run:\n- "assert 1 == 2" failed', False),
