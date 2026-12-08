@@ -1129,14 +1129,18 @@ ENV_READ = re.compile(
     r"[,;]\s*$)")
 
 
-# P120: a value that is only code, closed on the same line: one "${...}" holding a name or one call on a name, after
-# "=", or a dotted call chain. Brackets hold nothing, a name or a short number: no quoted text rides along.
+# P120: a value written as code. Either one "${...}" (a name, or one call on a name) after "=", where the template
+# string then closes with a backtick (more "&x=" parameters of interpolations or up to 5 characters may come first),
+# or a dotted call chain closed on its line. Only the word and its separator are dropped, so the value stays on the
+# line for the other shapes. A typed value spelled like a name inside the brackets is not told apart from code.
 CODE_NAME = r"[A-Za-z_$][\w$]*(?:\.[A-Za-z_$][\w$]*)*"
 CODE_CALL = rf"\(\s*(?:{CODE_NAME}|\d{{1,5}})?\s*\)"
+CODE_HOLE = rf"\$\{{{CODE_NAME}(?:{CODE_CALL})?\}}"
+CODE_END = r"[,;)\]}]+(?:\s|$|\.[a-z]+\()"  # what may follow: closing marks, then a space, the line end or ".name("
 CODE_VALUE = re.compile(
-    r"((?i:password|passwd|secret|token|api[_-]?key))\s*(?:"
-    rf"=\s*\$\{{{CODE_NAME}(?:{CODE_CALL})?\}}(?=[&#),;]|[`'\"](?![\w$]))"
-    rf"|[:=]\s*(?=[\w$]+\.){CODE_NAME}{CODE_CALL}(?:\.[A-Za-z_$][\w$]*{CODE_CALL})*(?=\s*[,;)}}]))")
+    r"(?i:password|passwd|secret|token|api[_-]?key)\s*(?:"
+    rf"=\s*(?={CODE_HOLE}(?:&[\w-]+=(?:{CODE_HOLE}|[\w-]{{0,5}}))*`\s*(?:$|{CODE_END}))"
+    rf"|[:=]\s*(?=[\w$]+\.)(?={CODE_NAME}{CODE_CALL}(?:\.[A-Za-z_$][\w$]*{CODE_CALL})*\s*{CODE_END}))")
 
 
 def shaped_secret(line: str) -> bool:
@@ -1145,7 +1149,7 @@ def shaped_secret(line: str) -> bool:
     code (P120)."""
     if GIT_WORD.search(line):
         line = GIT_SHA.sub("gitsha", line)
-    return bool(SECRET.search(CODE_VALUE.sub(r"\1", ENV_READ.sub(r"\1", line))))
+    return bool(SECRET.search(CODE_VALUE.sub(" ", ENV_READ.sub(r"\1", line))))
 
 # The allowed reasons for skipping the gateway (SKILL.md "Delegation first", Record line).
 GATEWAY_NONE = re.compile(r"\s*GATEWAY:\s*none\b:?\s*(.*)$", re.I)
@@ -2081,17 +2085,23 @@ def git_selftest() -> None:
                     f"{kw}: {typed}, {kw}: {read},", f"{kw}: {read}, {kw}: '{typed}',", f"{kw}: {typed},",
                     f"{'tok' + 'en'}: {read},"):
             assert shaped_secret("+" + bad), ("P116 stops", bad)
-        tk, big = "tok" + "en", "Tok" + "en"  # P120: code values pass, typed values still stop
-        for ok in (f"const via = `?some{big}=${{encodeURIComponent(code)}}`;", f"url: `/p/${{id}}?some{big}=${{code}}`, x",
-                   f"const via = `?some{big}=${{CODE}}`;", f"?a=1&{tk}=${{row.id}}&b=2",
-                   f"const q = z.object({{ some{big}: z.string().max(22).optional() }}).parse(req.query);",
-                   f"  {kw}: z.string().min(8),"):
+        tk, big = "tok" + "en", "Tok" + "en"  # P120: code values pass, typed values and key shapes still stop
+        for ok in (f"const u = `?my{big}=${{encodeURIComponent(value)}}`;", f"get(`/f/${{n}}?my{big}=${{value}}`, opts)",
+                   f"const q = `?{tk}=${{ID}}`;", f"const u = `?a=1&{tk}=${{row.id}}&b=2`;",
+                   f"const s = shape({{ my{big}: v.text().max(64).optional() }}).check(data);", f"  {kw}: v.text().min(8),"):
             assert not shaped_secret("+" + ok), ("P120 passes", ok)
-        for bad in (f"?some{big}={typed}", f"`?{tk}=${{f('{typed}')}}`", f"{tk}=${{X:-{typed}}}",
-                    f"`?{tk}=${{x||'{typed}'}}`", f"`?{tk}=${{code}}{typed}`", f"`?{tk}=${{code}}'{typed}'",
-                    f"{tk}: z.string().default('{typed}'),", f"{tk}: z.literal('{typed}'),", f"{tk}: z.string()",
-                    f"{tk}: ab.cdefgh.ijklmn,", f"{tk}: z.string(), {kw}: '{typed}',", f"{tk}: z.string(){typed},",
-                    f"{tk}: a.b(123456789),", f"API_{tk.upper()}=${{OTHER}}"):
+        keys = ("gh" + "p_" + "a1" * 10, "s" + "k_live_" + "a1" * 10, "AK" + "IA" + "A1B2" * 4, "ab" * 20,
+                "ey" + "J" + "a" * 12 + "." + "b" * 12 + ".c")
+        for key in keys:
+            for line in (f"`?{tk}=${{{key}}}`;", f"{tk}: v.literal({key}),", f"{tk}: {key}.x(),"):
+                assert shaped_secret("+" + line), ("P120 stops a key", line)
+        for bad in (f"?my{big}={typed}", f"`?{tk}=${{f('{typed}')}}`;", f"{tk}=${{X:-{typed}}}",
+                    f"`?{tk}=${{x||'{typed}'}}`;", f"`?{tk}=${{code}}{typed}`;", f"{tk}=${{USER}}#{typed}",
+                    f'{tk}=${{USER}}"-{typed}"', f"{tk}=${{USER}},{typed}", f"{tk}=${{USER}};{typed}",
+                    f"{tk}=${{USER}}){typed}", f"{tk}=${{USER}}&{typed}", f"`?{tk}=${{code}}&k={typed}`;",
+                    f"`?{tk}=${{code}}`{typed}", f"API_{tk.upper()}=${{OTHER}}", f"{tk}: v.text().default('{typed}'),",
+                    f"{tk}: v.literal('{typed}'),", f"{tk}: v.text()", f"{tk}: ab.cdefgh.ijklmn,",
+                    f"{tk}: v.text(), {kw}: '{typed}',", f"{tk}: v.text(),{typed}", f"{tk}: a.b(123456789),"):
             assert shaped_secret("+" + bad), ("P120 stops", bad)
         words = Path(tmp) / "w.txt"
         words.write_text("secretbrand\n", encoding="utf-8")
