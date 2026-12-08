@@ -178,7 +178,9 @@ These add to the numbered steps above.
   The session still decides when each runs and reads its one-line result.
   All other git work runs as scripts too (owner): `team.py git commit-team <files> --repo <repo>
   [--words <file>] -m <msg> [--bump]` (one local commit in any repo, the team repo or the project: given files only, patch bump,
-  private words and secret shapes checked); `team.py git push-project [sha] [--branch b] [--words
+  private words and secret shapes checked). In both commit checks, a line that only reads a password from
+  the environment is no secret shape, and a typed-in value is still stopped (owner, 2026-12-09): the read
+  ends the line, JavaScript's with its comma or semicolon, Python's with no default. `team.py git push-project [sha] [--branch b] [--words
   <file>] [--dry-run]` (only after the owner's push word for that project); `team.py git status
   [--repo]` (one line: branch, ahead/behind, changed); `team.py git sync [--repo]` (fast-forward
   only, never merge, rebase, stash or switch). A session runs git by hand only where no script fits,

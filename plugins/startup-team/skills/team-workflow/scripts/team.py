@@ -699,7 +699,7 @@ def commit_problems(r: Path) -> list:
     for line in diff.splitlines():
         if line.startswith("+++ "):
             fname = line[6:] if line.startswith("+++ b/") else line[4:]
-        elif line.startswith("+") and SECRET.search(GIT_SHA.sub("gitsha", line) if GIT_WORD.search(line) else line):
+        elif line.startswith("+") and shaped_secret(line):
             out.append(f"secret shape in {fname}")  # the value itself is never printed
         elif line.startswith("+"):
             m = GATEWAY_NONE.match(line[1:])
@@ -1118,6 +1118,22 @@ def tracked(r: Path, p: str) -> bool:
 # A full git commit id (40 lowercase hex) on a line that talks about git is not a secret.
 GIT_SHA = re.compile(r"\b[0-9a-f]{40}\b")
 GIT_WORD = re.compile(r"\b(git|commit|sha|ls-remote|push|merge|rev-parse|HEAD|origin)\b", re.I)
+# The name and separator in front of a read from the environment that ends its line. JavaScript needs its "," or ";",
+# so a fallback typed on the next line still stops; the variable name stays on the line for the other shapes.
+ENV_NAME = r"[A-Z][A-Z0-9_]*"
+ENV_READ = re.compile(
+    r"(?i:password|passwd|secret|token|api[_-]?key)\s*[:=]\s*(?="
+    rf"(?:(?:process\.env|import\.meta\.env)(?:\.{ENV_NAME}|\[(['\"]){ENV_NAME}\1\])!?[ )}}\]]*[,;]"
+    rf"|os\.(?:environ\[(['\"]){ENV_NAME}\2\]|(?:environ\.get|getenv)\((['\"]){ENV_NAME}\3\))[ )}}\]]*[,;]?)"
+    r"\s*$)")
+
+
+def shaped_secret(line: str) -> bool:
+    """A secret shape in one added line, as both commit guards read it: a full git id on a git line is not one,
+    nor is a bare environment read (owner, 2026-12-09)."""
+    if GIT_WORD.search(line):
+        line = GIT_SHA.sub("gitsha", line)
+    return bool(SECRET.search(ENV_READ.sub("", line)))
 
 # The allowed reasons for skipping the gateway (SKILL.md "Delegation first", Record line).
 GATEWAY_NONE = re.compile(r"\s*GATEWAY:\s*none\b:?\s*(.*)$", re.I)
@@ -1283,6 +1299,13 @@ def rec_git_selftest() -> None:
         assert "secret shape in .handoff/f.md" not in probs, probs
         assert "secret shape in .handoff/g.md" in probs, "a bare 40-hex with no git word still counts"
         assert "secret shape in .handoff/h.md" in probs, "token = <value> still counts on a git line"
+        kw = "pass" + "word"  # built here: the commit guard refuses these shapes spelled out
+        (r / ".handoff" / "i.md").write_text(f"    {kw}: process.env.DB_PASSWORD,\n", encoding="utf-8")
+        (r / ".handoff" / "j.md").write_text(f"    {kw}: process.env.DB_PASSWORD || 'zq-typed',\n", encoding="utf-8")
+        subprocess.run(git + ["add", "-f", ".handoff"], check=True)
+        probs = commit_problems(r)
+        assert "secret shape in .handoff/i.md" not in probs, ("P116", probs)
+        assert "secret shape in .handoff/j.md" in probs, ("P116: a typed fallback still counts", probs)
         # Owner, 2026-11-27: FILES vs commit, MEMORY committed, FIX re-tested, owner quotes on record, ledger ids.
         subprocess.run(git + ["reset", "-q"], check=True)
         for f in ("b.md", "c.md", "d.md", "e.md", "e2.md", "e3.md", "f.md", "g.md", "h.md"):
@@ -1919,7 +1942,7 @@ def git_commit_team(a) -> None:
     blocked = [n for n in staged if BLOCKED_STAGED.search(n)]
     added = added_lines(run_git(repo, "diff", "--cached"))
     hits = word_hits(added + "\n" + msg, a.words)
-    shaped = any(SECRET.search(GIT_SHA.sub("gitsha", l) if GIT_WORD.search(l) else l) for l in added.splitlines())
+    shaped = any(shaped_secret(l) for l in added.splitlines())
     if blocked or hits or shaped:
         why = [x for x in (blocked and "blocked name", hits and f"{hits} private-word hit(s)", shaped and "secret shape") if x]
         run_git(repo, "reset", "-q", "--", *files, check=False)
@@ -2031,8 +2054,25 @@ def git_selftest() -> None:
         subprocess.run(g + ["add", "."], check=True)
         subprocess.run(g + ["commit", "-qm", "init"], check=True)
         subprocess.run(g + ["push", "-q", "origin", "main"], capture_output=True, check=True)
+        kw, read = "pass" + "word", "process.env.DB_PASSWORD"  # built here, as above
+        for ok in (f"    {kw}: {read},", f"const {kw} = {read};", f"  {kw}: {read}!,", f"db({{ {kw}: {read} }});",
+                   f"{kw} = import.meta.env['VITE_KEY'];", f'{kw} = os.environ["DB_PW"]',
+                   f"    {kw}=os.getenv('DB_PW'),", f'{kw} = os.environ.get("DB_PW")'):
+            assert not shaped_secret("+" + ok), ("P116 passes", ok)
+        typed = "zq-typed-1"
+        for bad in (f"{kw}: {read} || '{typed}',", f"{kw}: {read} ?? '{typed}';", f"{kw}: {read} + '{typed}';",
+                    f"{kw}: `${{{read}}}{typed}`,", f'{kw}: "{read}",', f"{kw}: {read}", f"{kw}: {read} ||",
+                    f'{kw} = os.getenv("DB_PW", "{typed}")', f'{kw} = os.environ.get("DB_PW") or "{typed}"',
+                    f"{kw}: process.env.{'S' + 'K_' + 'A' * 20},",
+                    f"{kw}: process.env.{'A' * 40},", f"{kw}: {typed}, {kw}: {read},",
+                    f"{kw}: {read}, {kw}: '{typed}',", f"{kw}: {typed},"):
+            assert shaped_secret("+" + bad), ("P116 stops", bad)
         words = Path(tmp) / "w.txt"
         words.write_text("secretbrand\n", encoding="utf-8")
+        (c / "env.ts").write_text(f"    {kw}: {read},\n", encoding="utf-8")
+        git_commit_team(argparse.Namespace(repo=str(c), files=["env.ts"], message="env", bump=False,
+                                           words=str(words), trailer=""))
+        assert "env.ts" in run_git(c, "ls-files"), "P116: a bare environment read is committed"
         (c / "a.txt").write_text("hello\n", encoding="utf-8")
         ns = argparse.Namespace
         git_commit_team(ns(repo=str(c), files=["./a.txt"], message="add a", bump=True, words=str(words), trailer=""))
