@@ -742,8 +742,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
   - One command: `gateway.py cycle --job <job> --brief <one file per piece>` (or `--text "<brief>"`); each
     piece runs executor and judges (below; `gateway.py ask` is the single call inside it). It reads the base
     URL and key variable name from the project's CLAUDE.md, picks a model with a good record for the job
-    (skipping one whose last call failed on the model, a no-key reply aside), retries on another such model
-    and then on `auto` (P119),
+    (about one pick in five tries a newer one; skipping one whose last call failed on the model, a no-key reply
+    aside), retries on another good one and then on the router (the auto route asked for, else `auto`) (P119),
     writes the brief and answers under `.handoff/gateway/` and prints where the answer, or the combined file, is.
   - The caller checks the combined output once against the requirement and records `gateway.py review <id>
     pass|fail --note ...`, so the scores keep improving.
@@ -839,9 +839,9 @@ answers are never sent. Without that section nothing here changes.
   (passed+1)/(reviewed+2) of 0.5 or more, on that job first, then over all jobs, never one with a poor record
   on that job (P119). It ranks by that rate (P77), giving low-review models a fair chance (owner,
   2026-12-03); ties go to the fewer tokens; about one pick in five tries a model with fewer than 3
-  reviews; with no good record it says `auto` (the router chooses, and the ledger records who answered).
-  `ask`, `cycle` and `launch` take the pick too when you ask for an `auto` route, so the router answers only
-  as the last try; judges are asked as named (P119).
+  reviews on that job, never a poor one; with no good record and no such try it says `auto` (the router
+  chooses, and the ledger records who answered). `ask`, `cycle` and `launch` take the pick too when you ask for
+  an `auto` route, and send the route you asked for as the last try; judges are asked as named (P119).
 - Write each brief self-contained, since the model sees nothing else: the task, the exact input,
   the rules that apply, the output format.
 - Everything identifying is masked before it leaves. Run the `anonymizer` agent on the brief (as a

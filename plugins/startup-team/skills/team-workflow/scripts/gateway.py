@@ -54,9 +54,10 @@ pick: a model with a good record (2 or more passes and a smoothed rate of 0.5 or
 all jobs, never one with a poor record on the job (P119). Ranked by the smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
 ties -> the lower median tokens of passed answers. About 1 pick in 5 (from that job's own launch count, so it is
-deterministic) explores a model with < 3 reviews for that job instead. None with a good record: "auto".
-`ask`, `cycle`'s doer and `launch` take the pick when no model, or an auto route, is asked; the router is the last
-try. A judge is asked as named, auto routes included (P119).
+deterministic) tries a model with < 3 reviews for that job instead, never one poor on it. With no good record and
+no such turn: "auto". `ask`, `cycle`'s doer and `launch` try the pick when no model, or an auto route, is asked, then
+one more model with a good record, then the router (the auto route asked for, else `auto`). A judge is asked as
+named, auto routes included (P119).
 Every chat request asks the router for its answer cache (X-FreeLLM-Cache: on; a hit costs no quota) and the
 ledger keeps the provider that answered (X-Routed-Via) as routed_via (P77). A timeout is error class
 "timeout"; ask retries it once on the same model with a longer limit (twice --timeout, 300 to 600 s) (P77).
@@ -268,6 +269,10 @@ def model_refused(project: Path, model: str) -> bool:
     return False
 
 
+def is_poor(s: dict) -> bool:
+    return s["reviewed"] >= 2 and smoothed_rate(s["passed"], s["reviewed"]) < 0.5
+
+
 def good_models(rows: list, job: str) -> list:
     """P119: the models with a good record, best first: 2 or more passes and a smoothed rate of 0.5 or more; those
     with that record on this job, then those with it over all jobs and no poor record on this one."""
@@ -288,7 +293,7 @@ def good_models(rows: list, job: str) -> list:
         return sorted(good, key=lambda m: (-smoothed_rate(table[m]["passed"], table[m]["reviewed"]),
                                            median(table[m]["tokens"]) if table[m]["tokens"] else float("inf"), m))
 
-    poor = {m for m, s in here.items() if s["reviewed"] >= 2 and smoothed_rate(s["passed"], s["reviewed"]) < 0.5}
+    poor = {m for m, s in here.items() if is_poor(s)}
     return list(dict.fromkeys(rank(here) + [m for m in rank(ever) if m not in poor]))
 
 
@@ -299,7 +304,8 @@ def pick_model(rows: list, job: str) -> str:
     launches = sum(1 for r in rows if r.get("kind") != "review" and "status" in r and job_type(r.get("job")) == job)
     if launches % EXPLORE_EVERY == EXPLORE_EVERY - 1:
         reviewed = {m: s["reviewed"] for (j, m), s in table.items() if j == job}
-        fresh = sorted(m for m in {m for (_, m) in table}
+        poor = {m for (j, m), s in table.items() if j == job and is_poor(s)}
+        fresh = sorted(m for m in {m for (_, m) in table} - poor
                        if not m.startswith("auto") and reviewed.get(m, 0) < MIN_REVIEWS)
         if fresh:
             return fresh[(launches // EXPLORE_EVERY) % len(fresh)]
@@ -638,16 +644,33 @@ def reset_wait(error: str, cap: int = 120):
     return min(int(m.group(1)) + 2, cap) if m else None
 
 
+def route_tries(rows: list, job: str, asked: str) -> list:
+    """P119: the models one call tries, in order: the named model, or the pick when none or an auto route is asked;
+    one more with a good record; then the router: the auto route asked for, else `auto`."""
+    routed = not asked or asked.startswith("auto")
+    route = asked if routed and asked else "auto"
+    model = pick_model(rows, job) if routed else asked
+    if model == "auto":
+        return [route]
+    return [model] + [m for m in good_models(rows, job) if m != model][:1] + [route]
+
+
+def brief_refused(rc: int, row: dict) -> bool:
+    """The guard turned the brief itself away, not the model's name: another model would get the same."""
+    return rc == 2 and "--model" not in str(row.get("error") or "")
+
+
 def cmd_launch_cli(a) -> int:
-    """P119: `launch` with no model, or an auto route, asks the pick first and the router only if that call fails."""
-    if a.model.startswith("auto"):
-        model = pick_model(read_ledger(Path(a.project)), a.job)
-        if model != "auto":
-            first = argparse.Namespace(**vars(a))
-            first.model = model
-            if cmd_launch(first) == 0:
-                return 0
-    return cmd_launch(a)
+    """P119: `launch` with no model, or an auto route, makes the same tries as `ask`."""
+    if not a.model.startswith("auto"):
+        return cmd_launch(a)
+    for model in route_tries(read_ledger(Path(a.project)), a.job, a.model):
+        la = argparse.Namespace(**vars(a))
+        la.model = model
+        rc = cmd_launch(la)
+        if rc == 0 or brief_refused(rc, la.row):
+            break
+    return rc
 
 
 def cmd_ask(a) -> int:
@@ -675,13 +698,8 @@ def cmd_ask(a) -> int:
     if not a.terms:
         terms.write_text("", encoding="utf-8")
     no_auto = getattr(a, "no_auto", False)  # P106: a judge call; the cycle moves on to the next judge itself
-    model, tries = a.model, [a.model]  # a judge is asked as named, an auto route included (P119)
-    if not no_auto:
-        rows = read_ledger(project)
-        if not model or model.startswith("auto"):
-            model = pick_model(rows, a.job)
-        others = [m for m in good_models(rows, a.job) if m != model][:1]
-        tries = [model] + ([*others, "auto"] if model != "auto" else [])
+    # a judge is asked as named, an auto route included (P119)
+    tries = [a.model] if no_auto else route_tries(read_ledger(project), a.job, a.model)
     ran, stretched = [], False
     for n, m in enumerate(tries):
         out = folder / f"{stem}{'' if n == 0 else '-' + str(n + 1)}.out.txt"
@@ -704,8 +722,9 @@ def cmd_ask(a) -> int:
             say(out.read_text(encoding="utf-8"))
             say("--- review it: gateway.py review <id> pass|fail --note ...")
             return 0
-        # A guard refusal of the picked model id (some ids look secret-shaped) is retried on auto too;
-        # any other refusal refuses again on auto with nothing sent.
+        # A guard refusal of the picked model id (some ids look secret-shaped) goes on to the next try.
+        if brief_refused(rc, la.row):
+            break
     if rc == 2:
         say("refused: nothing was sent; fix the brief and ask again")
         return 2
@@ -715,11 +734,11 @@ def cmd_ask(a) -> int:
     last = ran[-1]
     wait = reset_wait(last.get("error") or "") if last.get("error_class") == "rate-limit" else None
     if wait is not None:
-        say(f"rate-limited: waiting {wait} s for the router's reset, then one more try on auto")
+        say(f"rate-limited: waiting {wait} s for the router's reset, then one more try on {tries[-1]}")
         time.sleep(wait)
         out = folder / f"{stem}-{len(tries) + 1}.out.txt"
         la = argparse.Namespace(**vars(a))
-        la.brief, la.out, la.model, la.terms = str(brief), str(out), "auto", str(terms)
+        la.brief, la.out, la.model, la.terms = str(brief), str(out), tries[-1], str(terms)
         rc = cmd_launch(la)
         ran.append(la.row)
         if rc == 0:
@@ -1628,6 +1647,10 @@ def selftest() -> int:
                  ("copy", "w", "pass"))
         mixed = [row for i, (j, m, v) in enumerate(marks) for row in (L(100 + i, j, m), R(100 + i, v))]
         assert good_models(mixed, "plan") == ["p", "q"] and good_models(mixed, "copy")[:2] == ["w", "q"]
+        bad = [row for i, v in enumerate(("pass",) * 3 + ("fail",) * 2)
+               for row in (L(200 + i, "j", "g" if i < 3 else "w"), R(200 + i, v))]
+        bad += [L(210 + i, "j", "g", 1, "failed") for i in range(4)]  # 9 launches: a trying turn
+        assert pick_model(bad, "j") == "g"
         # exploring with an under-reviewed model seen under another job -> that model
         assert pick_model(nine + [L(50, "q", "z")], "plan") == "z"
         # P86: doer + judge 1 (FIXES, then APPROVED), judge 2 approves as is -> done
@@ -1742,10 +1765,19 @@ def selftest() -> int:
         for call, down, want in ((lambda: gw("ask", *line, "--model", "auto:smart"), None, ["g1"]),
                                  (lambda: launch("p1.txt"), None, ["g1"]),
                                  (lambda: gw("ask", *line, "--model", "auto:fast"), "g1", ["g1", "g2"]),
-                                 (lambda: launch("p2.txt"), "g1", ["g1", "auto"])):
+                                 (lambda: launch("p2.txt"), "g1", ["g1", "g2"])):
             front_behaviour.update(down_model=down)
             n0 = len(read_ledger(project))
             assert call() == 0 and asked(n0, "p119") == want, (want, asked(n0, "p119"), buf.getvalue()[-300:])
+        front_behaviour.clear()
+        front_behaviour.update(before, kind="ok")
+        for args in (("ask", "--base-url", base, "--job", "p119", "--text", "  "),
+                     ("launch", "--base-url", base, "--job", "p119", "--brief", str(project / "BAD.md"),
+                      "--out", str(project / "p3.txt"))):
+            n0 = len(read_ledger(project))
+            assert gw(*args) == 2 and len(read_ledger(project)) == n0 + 1, args  # a refused brief is tried once
+        ledger_path(project).write_bytes(b"")  # no record at all: the asked route is the one sent
+        assert gw("ask", *line, "--model", "auto:smart") == 0 and asked(0, "p119") == ["auto:smart"]
         front_behaviour.clear()
         front_behaviour.update(before)
         ledger_path(project).write_bytes(kept)
