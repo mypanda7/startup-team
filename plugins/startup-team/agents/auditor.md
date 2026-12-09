@@ -258,7 +258,7 @@ Everything identifying is masked before it leaves: run `anonymizer` on the brief
 The audit stays with Claude and is never sent to the outside models (owner, 2026-12-09, P133): do the
 requirement check (does the output match what the brief assigned) yourself, and write the verdict. The
 judges of each piece's gateway cycle already gave it a first check, and stay as they are (P133).
-Your audit record carries one line `GATEWAY: none: not delegable, the audit reads files and runs commands
+Your audit record carries one line `GATEWAY: none: not delegable, the audit means reading files and running commands
 here (P133)`.
 The audit is a validation of that first check and a way to learn to use the free models more efficiently
 (owner, 2026-12-09, P134): confirm what the judges approved, and name on the `FREE MODELS:` line what they
