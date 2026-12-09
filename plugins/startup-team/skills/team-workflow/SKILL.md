@@ -823,7 +823,7 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     still called (P108).
   - `gateway.py cycle --job <job> --text "<requirements>"` runs that loop for at most 3 doer rounds
     (owner, 2026-12-09, P131); when 3 is not enough, run it again with a higher `--max-cycles n` (owner,
-    2026-12-09, P131; `0` means no cap, P131), printing a progress line after every step (P86).
+    2026-12-09, P131); `0` means no cap (P131). It prints a progress line after every step (P86).
   - While FreeLLM works, do nothing on that job: keep listening to its updates, and step in only when
     keep-alives from the judge or executor keep going missing (owner, 2026-12-03). Each open launch
     prints `keep-alive: <name> working (<s> s)` every 30 s (`--keepalive`); run the cycle in the
