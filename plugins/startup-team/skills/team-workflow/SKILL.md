@@ -819,8 +819,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     The reset is the one the 429 names (`Retry-After` in seconds, or `retryAtMs` in its body). While the last call by
     that name got that answer, the gateway's own picks skip the model until the reset, and that call never
     counts against it; a 429 that names no reset counts as before. A model with no key leaves the judge pool
-    while its last call by that name got that answer: for 1 hour when it answered in the day before (owner,
-    2026-12-09, P132), else for 24 hours at most (P108). A model you name yourself is still called (P108).
+    while its last call by that name got that answer: briefly when it answered in the day before (owner,
+    2026-12-09, P132), which is 1 hour (P132), else for 24 hours at most (P108). A model you name yourself is still called (P108).
   - `gateway.py cycle --job <job> --text "<requirements>"` runs that loop for at most 3 doer rounds
     (owner, 2026-12-09, P131); when 3 is not enough, run it again with a higher `--max-cycles n` (owner,
     2026-12-09, P131); `0` means no cap (P131). It prints a progress line after every step (P86).
