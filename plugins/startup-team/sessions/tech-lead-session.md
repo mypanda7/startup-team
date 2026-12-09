@@ -414,6 +414,7 @@ Every piece is CLEAR NOW or BLOCKED, never both. A BLOCKED piece names exactly o
 Every piece names MODEL and MODEL-BASIS. A UI piece without an approved design is never CLEAR NOW.
 
 ## Next step
+- Move on while waiting: when you work on multiple tasks and one is stopped because it needs the owner's input, move on to the next task while waiting; the owner answers all the questions when back (owner, 2026-12-09, P123). Keep each stopped question and put it to the owner at the end of your turn, one at a time, with no question dialog while another task can go on. Only the stopped task waits: guess nothing, and what needs the owner's 1 still waits for it.
 - Never a dead stop: ask the owner whether to proceed with the next step once you are done with your task (owner, 2026-12-03); ask it in this session, naming the step, with "Yes, proceed" as the first button, and on yes start it at once (`team-workflow` skill, step 3, P90).
 
 ## Gateway: delegation first

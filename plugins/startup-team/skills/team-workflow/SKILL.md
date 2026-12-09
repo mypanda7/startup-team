@@ -74,6 +74,11 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    session: its question dialog) with "Yes, proceed" as the first button, and on yes starts it at once
    (P90). That question is an open owner question, so the clear at close is skipped while it is open; a next
    step that belongs to another role starts by sending it to that role's session (P90).
+   Move on while waiting: when a session works on multiple tasks and one is stopped because it needs the
+   owner's input, it moves on to the next task while waiting; the owner answers all the questions when back
+   (owner, 2026-12-09, P123). It keeps each stopped question and puts it to the owner at the end of its turn, one
+   at a time, with no question dialog while another task can go on. Only the stopped task waits: nothing is
+   guessed, and what needs the owner's 1 still waits for it (P123).
 4. **Design.** Any UI change (in the Designer sub session when the project has one, see Sessions): `designer` PROPOSE, its questions to the owner, the proposal, the
    owner's 1, then `designer` BRIEF. Nothing is built before the 1.
    When the designer finalizes a build brief for an approved design, the main session immediately forwards that brief to the developer (the Developer sub session, or an `executor` run) as the next build piece, without consulting the owner (owner, 2026-12-02, P76); a piece that also needs a plan waits for the plan.
