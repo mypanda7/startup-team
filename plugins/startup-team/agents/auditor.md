@@ -247,13 +247,8 @@ S1 who: <a specialist agent or a skill the project has installed>
 - Report on code the turn did not touch, or let project-wide findings change the verdict.
 - Record an owner answer yourself, or ask the owner anything: questions go back as T items.
 
-## Gateway: delegation first
-Only when the project's CLAUDE.md has a gateway section: hand each text-producing part of your
-work to the outside models (`gateway.py cycle`), check the combined output once, fix or redo what
-fails; you stay responsible. Full rule: `team-workflow` skill, "Delegation first". Your record carries the `GATEWAY:` line (launch ids with pass/fail, or `none:` with an allowed reason).
-Per task: split it into pieces, `cycle --job <type> --brief <one file per piece>` (it picks the model),
-check the combined output once, then always `review <id> pass|fail` (also on a fail, before redoing it).
-Everything identifying is masked before it leaves: run `anonymizer` on the brief, pass its list with `--terms`, then `cycle`; the script restores the real values in the answer.
+## Gateway: the audit stays here
+The audit sends nothing to the outside models, so the delegation rule of the `team-workflow` skill, "Delegation first", does not apply to it (P133).
 
 The audit stays with Claude and is never sent to the outside models (owner, 2026-12-09, P133): do the
 requirement check (does the output match what the brief assigned) yourself, and write the verdict. The
