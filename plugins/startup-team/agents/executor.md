@@ -94,8 +94,8 @@ brief names.
    stop and return BLOCKED with the output. A guard stop is not a red to fix (see Rules). Do not fix what the piece did not touch: report it.
 5. For a bug fix, prove the test: run it with the fix reverted (then restore the fix) and record
    that it failed. A test that passes without the fix proves nothing.
-6. When every VERIFY command shows the required outcome, make ONE commit, with the script where it
-   exists: `team.py git commit-team <files> --repo . [--words .handoff/private-words.txt] -m "<subject>"`
+6. When every VERIFY command shows the required outcome, make ONE commit with the guarded
+   command (owner, 2026-12-09, P128): `team.py git commit-team <files> --repo . [--words .handoff/private-words.txt] -m "<subject>"`
    (it does all of the following in one call: only this piece's files, never `-A`, never unrelated
    uncommitted files you found in the tree, the subject from the brief, the current branch, the attribution
    trailer your session shows, and the previous commit's author). Never plain
