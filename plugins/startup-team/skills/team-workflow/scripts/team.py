@@ -1853,12 +1853,6 @@ def redact_fixtures(path: Path, values=()) -> int:
     A full git commit id on a line that talks about git stays, as in commit_problems. On a line with a shape, any
     of `values` (the settings values) and any key format on it are replaced too."""
     count = 0
-    def swap(m, git_line):
-        nonlocal count
-        if git_line and GIT_SHA.fullmatch(m.group(0)):
-            return m.group(0)
-        count += 1
-        return FIXTURE
     raw = path.read_bytes()
     if raw.startswith(PICTURES) or (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"):
         return 0  # a screenshot: a rewrite would break it. By header, never by a stray NUL, so text is still redacted
@@ -1868,13 +1862,18 @@ def redact_fixtures(path: Path, values=()) -> int:
         git_line = bool(GIT_WORD.search(line))
         if not SECRET.search(GIT_SHA.sub("gitsha", line) if git_line else line):
             return line
-        # whole values first: a shape can end inside one (a value with a space, a word before the key)
-        for v in sorted(values, key=len, reverse=True):
-            if v in line:
+        # Spans taken from the whole line, then joined: a shape can end inside a settings value (one with a space),
+        # and a value can hold the word that made the line a shape.
+        spans = [m.span() for rx in (SECRET, KEY_FORMAT) for m in rx.finditer(line)
+                 if not (git_line and GIT_SHA.fullmatch(m.group(0)))]
+        spans += [m.span() for v in values for m in re.finditer(re.escape(v), line)]
+        out, at = "", 0
+        for a, b in sorted(spans):
+            if a >= at:
                 count += 1
-                line = line.replace(v, FIXTURE)
-        keep = lambda m: swap(m, git_line)
-        return KEY_FORMAT.sub(keep, SECRET.sub(keep, line))
+                out += line[at:a] + FIXTURE
+            at = max(at, b)
+        return out + line[at:]
 
     new = "".join(clean(l) for l in text.splitlines(True))
     if count:
@@ -2237,6 +2236,9 @@ def git_selftest() -> None:
         redact_fixtures(r3, {spaced_value})
         left = r3.read_text(encoding="utf-8")
         assert gkey not in left and "two-words" not in left, "qa-P124 B9, B10: nothing of a key or value stays"
+        r3.write_text(f"{kw}: zq-typed-value-4\n", encoding="utf-8")
+        redact_fixtures(r3, {kw})  # qa-P124 B13: a setting whose value is the keyword itself
+        assert "zq-typed-value-4" not in r3.read_text(encoding="utf-8"), "qa-P124 B13: the typed value goes too"
         (c / "s" / ".private" / "api.key").write_text("zqbarevalue\n", encoding="utf-8")
         (c / "s" / ".private" / "list.txt").write_text("# ids\nzq-bare-id-6\nreturn\n", encoding="utf-8")
         settings_values.cache_clear()
