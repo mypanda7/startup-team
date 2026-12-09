@@ -23,6 +23,7 @@ Usage:
 """
 import argparse
 import datetime
+import functools
 import json
 import os
 import re
@@ -38,6 +39,18 @@ SECRET = re.compile(
     r"|\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\."
     r"|(password|passwd|secret|token|api[_-]?key)\s*[:=]\s*\S{6,}"
     r"|\b[A-Fa-f0-9]{40,}\b)",
+    re.I,
+)
+# P124: the real key formats that still stop where a made-up value may stand.
+# shortcut: SECRET's key patterns are written again here, merge the two when SECRET is next changed.
+KEY_FORMAT = re.compile(
+    r"-----BEGIN [A-Z ]*PRIVATE KEY-----"
+    r"|\b(sk|pk|rk|ghp|gho|ghs|github_pat|xox[abprs])[-_][A-Za-z0-9_\-]{16,}"
+    r"|\bAKIA[0-9A-Z]{16}\b"
+    r"|\beyJ[A-Za-z0-9_\-]{10,}\.[A-Za-z0-9_\-]{10,}\."
+    r"|\b[A-Fa-f0-9]{40,}\b"
+    r"|\bAIza[0-9A-Za-z_\-]{30,}"
+    r"|\bGOCSPX-[A-Za-z0-9_\-]{16,}",
     re.I,
 )
 EMAIL = re.compile(r"[\w.+-]+@[\w-]+\.[\w.-]+")
@@ -695,13 +708,10 @@ def commit_problems(r: Path) -> list:
         elif BLOCKED_STAGED.search(n):
             out.append(f"blocked name: {n}")
     diff = subprocess.run(git + ["diff", "--cached", "-U0"], capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
-    fname = ""
-    for line in diff.splitlines():
-        if line.startswith("+++ "):
-            fname = line[6:] if line.startswith("+++ b/") else line[4:]
-        elif line.startswith("+") and shaped_secret(line):
+    for fname, line in added_by_file(diff):
+        if shaped_secret(line, fname, r):
             out.append(f"secret shape in {fname}")  # the value itself is never printed
-        elif line.startswith("+"):
+        else:
             m = GATEWAY_NONE.match(line[1:])
             if m and not m.group(1).lower().startswith(GATEWAY_REASONS):
                 out.append(f"GATEWAY reason not allowed in {fname}: {m.group(1)[:60] or '(none)'}")
@@ -1144,13 +1154,74 @@ CODE_VALUE = re.compile(
     rf"|[:=]\s*(?=[\w$]+\.)(?={CODE_NAME}{CODE_CALL}(?:\.[A-Za-z_$][\w$]*{CODE_CALL})*\s*{CODE_END}))")
 
 
-def shaped_secret(line: str) -> bool:
+# P124: where a made-up value may stand: test-named files, and the .md notes in a task's records folder but never
+# answers.md, which holds the owner's own words.
+MADE_UP_OK = re.compile(
+    r"\.(?:test|spec)\.[cm]?[jt]sx?$|(?:^|/)test_[^/]+\.py$|_test\.(?:py|go)$"
+    r"|^\.handoff/\d{8}-\d{6}[^/]*/(?!(?:.*/)?answers\.md$)(?:[^/]+/)*[^/]+\.md$")
+SETTINGS_FILES = (".env", ".env.*", "settings.local.json", ".private/**")
+
+
+def setting_values(text: str) -> set:
+    """The values of 6 or more characters in one settings file: NAME=value and NAME: value lines, quoted strings
+    that are not keys, and the password inside a URL."""
+    out = []
+    for v in re.findall(r"""(?m)^[ \t]*(?:export[ \t]+|-[ \t]+)?["']?[A-Za-z_][\w.\-]*["']?[ \t]*(?:=|:(?=[ \t]))[ \t]*(.*)$""",
+                        text):
+        v = v.strip()
+        out.append(v[1:-1] if len(v) > 1 and v[0] == v[-1] and v[0] in "\"'" else re.split(r"\s+#", v)[0])
+    for m in re.finditer(r"""(["'])((?:\\.|(?!\1)[^\\\n])*)\1""", text):
+        if not re.match(r"\s*(?::|=>)", text[m.end():m.end() + 20]):
+            out.append(m.group(2))
+    out += [p for v in out for p in re.findall(r"://[^/\s:@]*:([^/\s@]+)@", v)]
+    return {v for v in out if len(v) >= 6}
+
+
+@functools.lru_cache(maxsize=None)
+def settings_values(repo: str) -> frozenset:
+    """The values in the repo's secret settings files: its untracked or ignored SETTINGS_FILES, in this checkout
+    and in the main one behind a worktree. Only ever used to stop a line; never printed."""
+    top = Path(run_git(repo, "rev-parse", "--show-toplevel").strip())
+    common = Path(run_git(top, "rev-parse", "--path-format=absolute", "--git-common-dir").strip())
+    found = set()
+    for base in {top, common.parent if common.name == ".git" else top}:
+        names = run_git(base, "ls-files", "-o", "-z", "--", *(f":(glob)**/{p}" for p in SETTINGS_FILES),
+                        ":(exclude,glob)**/node_modules/**")
+        for n in filter(None, names.split("\0")):
+            raw = (base / n).read_bytes()
+            utf16 = raw[:2] in (b"\xff\xfe", b"\xfe\xff")
+            found |= setting_values(raw.decode("utf-16" if utf16 else "utf-8-sig", errors="replace"))
+    return frozenset(found)
+
+
+def added_by_file(diff: str):
+    """(file, added line) pairs of a git diff. A "+++" line names a file only before that file's first hunk, so an
+    added line cannot pass itself off as another file."""
+    name, header = "", True
+    for line in diff.split("\n"):
+        if line.startswith("diff --git "):
+            name, header = "", True
+        elif line.startswith("@@"):
+            header = False
+        elif header and line.startswith("+++ "):
+            name = (line[6:] if line.startswith("+++ b/") else line[4:]).rstrip("\t\r")
+        elif not header and line.startswith("+"):
+            yield name, line
+
+
+def shaped_secret(line: str, path: str = "", repo=None) -> bool:
     """A secret shape in one added line, as both commit guards read it: a full git id on a git line is not one,
     nor is a line that only reads a password from the environment (owner, 2026-12-09), nor a value written as
-    code (P120, limits above CODE_VALUE)."""
+    code (P120, limits above CODE_VALUE). Where a made-up value may stand (MADE_UP_OK, with the repo given), such
+    a line is one only if it holds a real key format or a value from the repo's secret settings files
+    (owner, 2026-12-09, P124)."""
     if GIT_WORD.search(line):
         line = GIT_SHA.sub("gitsha", line)
-    return bool(SECRET.search(CODE_VALUE.sub(" ", ENV_READ.sub(r"\1", line))))
+    if not SECRET.search(CODE_VALUE.sub(" ", ENV_READ.sub(r"\1", line))):
+        return False
+    if repo is None or not MADE_UP_OK.search(path):
+        return True
+    return bool(KEY_FORMAT.search(line)) or any(v in line for v in settings_values(str(repo)))
 
 # The allowed reasons for skipping the gateway (SKILL.md "Delegation first", Record line).
 GATEWAY_NONE = re.compile(r"\s*GATEWAY:\s*none\b:?\s*(.*)$", re.I)
@@ -1775,9 +1846,10 @@ def run_git(repo, *args, check=True) -> str:
     return out.stdout
 
 
-def redact_fixtures(path: Path) -> int:
+def redact_fixtures(path: Path, values=()) -> int:
     """Replace secret shapes in one record file with a placeholder; returns the count (values never printed).
-    A full git commit id on a line that talks about git stays, as in commit_problems."""
+    A full git commit id on a line that talks about git stays, as in commit_problems. On a line where a shape was
+    replaced, any of `values` (the settings values) left on it is replaced too."""
     count = 0
     def swap(m, git_line):
         nonlocal count
@@ -1789,7 +1861,16 @@ def redact_fixtures(path: Path) -> int:
     if raw.startswith(PICTURES) or (raw[:4] == b"RIFF" and raw[8:12] == b"WEBP"):
         return 0  # a screenshot: a rewrite would break it. By header, never by a stray NUL, so text is still redacted
     text = raw.decode("utf-8", errors="surrogateescape")
-    new = "".join(SECRET.sub(lambda m, g=bool(GIT_WORD.search(l)): swap(m, g), l) for l in text.splitlines(True))
+    def clean(line):
+        nonlocal count
+        out = SECRET.sub(lambda m, g=bool(GIT_WORD.search(line)): swap(m, g), line)
+        for v in sorted(values, key=len, reverse=True) if out != line else ():
+            if v in out:
+                count += 1
+                out = out.replace(v, FIXTURE)
+        return out
+
+    new = "".join(clean(l) for l in text.splitlines(True))
     if count:
         path.write_bytes(new.encode("utf-8", errors="surrogateescape"))  # line endings stay as they were
     return count
@@ -1838,7 +1919,7 @@ def git_records_commit(a) -> None:
         for n in filter(None, run_git(r, "diff", "--cached", "--name-only").splitlines()):
             f = r / n
             if n.startswith(".handoff/") and f.is_file():
-                c = redact_fixtures(f)
+                c = redact_fixtures(f, settings_values(str(r)))
                 if c:
                     print(f"redacted {c} secret shape(s) in {n}")
                     run_git(r, "add", "--", n)
@@ -1971,9 +2052,9 @@ def git_commit_team(a) -> None:
         run_git(repo, "add", "--", pj)
     staged = run_git(repo, "diff", "--cached", "--name-only").splitlines()
     blocked = [n for n in staged if BLOCKED_STAGED.search(n)]
-    added = added_lines(run_git(repo, "diff", "--cached"))
-    hits = 0 if own_list(repo, a.words) else word_hits(added + "\n" + msg, a.words)
-    shaped = any(shaped_secret(l) for l in added.splitlines())
+    diff = run_git(repo, "diff", "--cached")
+    hits = 0 if own_list(repo, a.words) else word_hits(added_lines(diff) + "\n" + msg, a.words)
+    shaped = any(shaped_secret(l[1:], n, repo) for n, l in added_by_file(diff))
     if blocked or hits or shaped:
         why = [x for x in (blocked and "blocked name", hits and f"{hits} private-word hit(s)", shaped and "secret shape") if x]
         run_git(repo, "reset", "-q", "--", *files, check=False)
@@ -2120,6 +2201,39 @@ def git_selftest() -> None:
                     f"{tk}: v.literal('{typed}'),", f"{tk}: v.text()", f"{tk}: ab.cdefgh.ijklmn,",
                     f"{tk}: v.text(), {kw}: '{typed}',", f"{tk}: v.text(),{typed}", f"{tk}: a.b(123456789),"):
             assert shaped_secret("+" + bad), ("P120 stops", bad)
+        # P124: in test files and task notes a made-up value passes; key formats and settings values still stop
+        note = ".handoff/20260101-000000-a/result-P1.md"
+        fake, real, inurl, quoted = f"{kw}: 'zq-made-up-1',", "zq-real-9x7", "zq-url-pw-3", "zq-php-pw-5"
+        (c / ".env").write_text(f"PORT=3000\nDB_PW={real}  # local\nDB_URL=db://u:{inurl}@h/d\n", encoding="utf-8")
+        (c / "s" / ".private").mkdir(parents=True)
+        (c / "s" / ".private" / "c.php").write_text(f"<?php return ['db_{kw}_key' => '{quoted}'];\n", encoding="utf-8")
+        for path in ("a.test.ts", "s/b.spec.jsx", "test_a.py", "s/a_test.go", note,
+                     ".handoff/20260101-000000-a/sub/qa.md"):
+            assert not shaped_secret(fake, path, c), ("P124 passes", path)
+        for path in ("a.ts", "tests/a.ts", "docs/a.md", ".handoff/memory/a.md", ".handoff/conversations/a.md",
+                     ".handoff/20260101-000000-a/answers.md", ".handoff/20260101-000000-a/a.txt", '"b/a.test.ts"', ""):
+            assert shaped_secret(fake, path, c), ("P124 stops elsewhere", path)
+        assert shaped_secret(fake, "a.test.ts"), "P124: with no repo given nothing is relaxed"
+        spaced = "diff --git a/m y b/m y\n+++ b/my login.test.ts\t\n@@ -0 +1 @@\n+v\n"
+        assert [n for n, _ in added_by_file(spaced)] == ["my login.test.ts"], "qa-P124 B6: a space in the name"
+        (c / ".env.bom").write_bytes(b"\xef\xbb\xbfFIRST=zq-bom-pw-2\n")
+        (c / ".env.wide").write_bytes("FIRST=zq-wide-pw-4\n".encode("utf-16"))
+        (c / "s" / ".private" / "c.yml").write_text("db_pw: zq-yaml-pw-8\n", encoding="utf-8")
+        settings_values.cache_clear()  # one run of the check reads the files once
+        for value in ("zq-bom-pw-2", "zq-wide-pw-4", "zq-yaml-pw-8"):  # qa-P124 B1, B2
+            assert shaped_secret(f"{kw}: '{value}',", "a.test.ts", c), ("P124: read from the settings files", value)
+        r3 = Path(tmp) / "r3.md"
+        r3.write_text(f"{'tok' + 'en'}: Bearer {real}\nplain {real}\n", encoding="utf-8")
+        assert redact_fixtures(r3, {real}) == 2 and r3.read_text(encoding="utf-8").count(real) == 1, \
+            "qa-P124 B3: the settings value goes with the shape, and only from that line"
+        for value in (real, inurl, quoted):
+            assert shaped_secret(f"{kw}: '{value}',", "a.test.ts", c), "P124: a settings value stops"
+        assert not shaped_secret(f"{kw}: 'zq-3000-db_{kw}_key',", "a.test.ts", c), "P124: short values and keys do not stop"
+        for key in keys + ("AI" + "za" + "a1" * 18, "GOC" + "SPX-" + "a1" * 10, "-----BEGIN " + "RSA PRIVATE KEY-----"):
+            assert shaped_secret(f"{kw}: '{key}',", "a.test.ts", c), "P124: a key format stops"
+        assert [n for n, _ in added_by_file("diff --git a/x b/x\n+++ b/x\n@@ -0 +1 @@\n+++ b/a.test.ts\n+v\n")] == ["x", "x"], \
+            "P124: an added line cannot name a file"
+
         words = Path(tmp) / "w.txt"
         words.write_text("secretbrand\n", encoding="utf-8")
         (c / "env.ts").write_text(f"    {kw}: {read},\n", encoding="utf-8")
@@ -2143,6 +2257,11 @@ def git_selftest() -> None:
         assert not stopped("own.ts", "import x from '@ownbrand/shared';\n", own), "P121: own list commits"
         assert stopped("other.ts", "secretbrand\n", words), "P121: a list from elsewhere still stops"
         assert stopped("shape.ts", f"{kw} = '{typed}',\n", own), "P121: a secret still stops"
+        assert not stopped("made.test.ts", f"{fake}\n", own), "P124: a made-up value in a test file is committed"
+        said = io.StringIO()
+        with contextlib.redirect_stdout(said):
+            assert stopped("real.test.ts", f"{kw}: '{real}',\n", own), "P124: a settings value is not committed"
+        assert "secret shape" in said.getvalue() and real not in said.getvalue(), "P124: the value is never printed"
         market = c / ".claude-plugin" / "marketplace.json"
         market.parent.mkdir(exist_ok=True)
         market.write_text("{}", encoding="utf-8")
@@ -2303,7 +2422,7 @@ def main() -> None:
     rc.add_parser("selftest").set_defaults(fn=rec_selftest)
 
     g = sub.add_parser("git").add_subparsers(dest="cmd", required=True)
-    gr = g.add_parser("records-commit", help="stage, check (placeholders for quoted test values), commit locally")
+    gr = g.add_parser("records-commit", help="stage, check (placeholders for what the check stops), commit locally")
     gr.add_argument("files", nargs="+")
     gr.add_argument("--message", "-m", required=True)
     gr.add_argument("--trailer", default="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")
