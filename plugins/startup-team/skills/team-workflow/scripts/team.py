@@ -733,24 +733,29 @@ def commit_problems(r: Path) -> list:
     return sorted(set(out))
 
 
-BOARD_OPEN = {"qa": re.compile(r"\bQA open\b|\bwaits? for QA\b", re.I),
-              "result": re.compile(r"\bwaits? for (the )?result\b|\bresult open\b", re.I)}
+STATE = r"(?:open|pending|queued)\b"
+GAP = r"[\s:\-]+(?:(?!(?:pass|fail|done)\b)\w+\s+){0,2}"  # up to two words between, none of them a result word (P139)
+BOARD_OPEN = {"qa": re.compile(rf"\bQA{GAP}{STATE}|\bwaits? for QA\b", re.I),
+              "result": re.compile(rf"\bresult{GAP}{STATE}|\bwaits? for (the )?result\b", re.I),
+              "audit": re.compile(rf"\baudit(?:-[\w-]+)?{GAP}{STATE}|\bwaits? for audit\b", re.I)}
 
 
 def board_open_problems(r: Path) -> list:
     """P139: a records commit is refused while a task-board row still shows an item open; it is checked when the
-    commit adds a QA or result file and the turn folder's tasks.md row naming that piece uses one of these phrases only."""
+    commit adds a QA, result or audit file and the turn folder's tasks.md row naming that piece uses one of these
+    phrases only (P139)."""
     out = []
     added = subprocess.run(["git", "-C", str(r), "diff", "--cached", "--name-only", "--diff-filter=A"],
                            capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.splitlines()
     for n in added:
-        m = re.match(r"(\.handoff/.+/)(qa|result)-([^/]+)\.md$", n)
+        m = re.match(r"(\.handoff/.+/)(qa|result|audit)-([^/]+)\.md$", n)
         if not m:
             continue
-        piece = re.compile(rf"(?<![\w-]){re.escape(m.group(3))}(?![\w-])")
+        name = f"audit-{m.group(3)}" if m.group(2) == "audit" else m.group(3)  # P139: an audit row names audit-<x>
+        piece = re.compile(rf"(?<![\w-]){re.escape(name)}(?![\w-])")
         for row in staged_text(r, m.group(1) + "tasks.md").splitlines():
             if row.startswith("|") and piece.search(row) and BOARD_OPEN[m.group(2)].search(row):
-                out.append(f"{m.group(1)}tasks.md row for {m.group(3)} still shows it open, but this commit adds {n}: "
+                out.append(f"{m.group(1)}tasks.md row for {name} still shows it open, but this commit adds {n}: "
                            "update the row in this commit")
     return out
 
@@ -1516,7 +1521,15 @@ def rec_git_selftest() -> None:
                                     ("| 7 | piece P7 | QA PASS (qa-P7.md) |", "qa-P7.md", False),
                                     ("| 7 | piece P7 | QA open |", "result-P7.md", False),
                                     ("| 7 | piece P70 | QA open |", "qa-P7.md", False),
-                                    ("| 7 | piece P7 | waits for the result |", "result-P7.md", True)):
+                                    ("| 7 | piece P7 | waits for the result |", "result-P7.md", True),
+                                    ("| 7 | piece P7 | QA pending |", "qa-P7.md", True),
+                                    ("| 7 | piece P7 | QA round 2 open |", "qa-P7.md", True),
+                                    ("| 7 | piece P7 | QA PASS, audit open |", "qa-P7.md", False),
+                                    ("| 7 | piece P7 | QA pending |", "result-P7.md", False),
+                                    ("| 181 | audit-181 open |", "audit-181.md", True),
+                                    ("| 7 | piece P7 | QA: open |", "qa-P7.md", True),
+                                    ("| 7 | piece P7 | QA PASS audit open |", "qa-P7.md", False),
+                                    ("| 181 | audit-181 PASS |", "audit-181.md", False)):
             board.write_text("# board\n" + row + "\n", encoding="utf-8")
             (t / fname).write_text(f"COMMIT: team {sha}.\n", encoding="utf-8")
             subprocess.run(git + ["add", "-f", ".handoff/t1/tasks.md", f".handoff/t1/{fname}"], check=True)
