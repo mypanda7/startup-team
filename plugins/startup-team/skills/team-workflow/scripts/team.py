@@ -1066,7 +1066,7 @@ def record_problems(r: Path, names: list) -> list:
         # P137: a result file with no commit id is refused; the id is on its COMMIT line or in its first 8 lines.
         # A date or a plain number is no id: it needs a letter and a digit, or to be a commit on this machine.
         head = field(text, "COMMIT") + " " + "\n".join(text.splitlines()[:8])
-        # P138: `COMMIT: not applicable: <why>` passes for a piece that builds nothing; the reason must have words
+        # P138: `COMMIT: not applicable: <why>` passes for a piece that builds nothing; the reason needs at least 4 characters, no word count is checked
         na = re.match(r"not applicable:\s*\w[^\n]{3,}", field(text, "COMMIT"), re.I)
         if not na and not any(re.search(r"[a-f]", s) and re.search(r"\d", s) or commit_repo(r, s)
                               for s in re.findall(r"\b[0-9a-f]{7,40}\b", head)):
