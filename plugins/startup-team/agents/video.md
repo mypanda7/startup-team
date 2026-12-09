@@ -40,6 +40,8 @@ are made. Reuse them before writing new ones.
 - Two renderers and the brief names neither: prefer the timeline-based one for cuts with footage,
   captions and a voice track; the HTML-based one for kinetic type, title cards and short stings.
   Say which you chose under "Assumed".
+- ffmpeg is a command-line encoder on the renderer list (owner, 2026-12-10, P142); it counts as
+  installed when `ffmpeg -version` runs (P142).
 
 ## Where you write
 Only inside the video working folder the brief or the project's CLAUDE.md names, and its asset
