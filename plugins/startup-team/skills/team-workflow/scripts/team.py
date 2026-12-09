@@ -1164,8 +1164,10 @@ SETTINGS_FILES = (".env", ".env.*", "settings.local.json", ".private/**")
 
 def setting_values(text: str) -> set:
     """The values of 6 or more characters in one settings file: NAME=value and NAME: value lines, quoted strings
-    that are not keys, and the password inside a URL."""
-    out = []
+    that are not keys, the password inside a URL, and a bare value: the file's only line, or a line with no space
+    and a digit in it."""
+    lines = [x.strip() for x in text.splitlines() if x.strip()]
+    out = [x for x in lines if len(lines) == 1 or (" " not in x and any(c.isdigit() for c in x))]
     for v in re.findall(r"""(?m)^[ \t]*(?:export[ \t]+|-[ \t]+)?["']?[A-Za-z_][\w.\-]*["']?[ \t]*(?:=|:(?=[ \t]))[ \t]*(.*)$""",
                         text):
         v = v.strip()
@@ -1848,8 +1850,8 @@ def run_git(repo, *args, check=True) -> str:
 
 def redact_fixtures(path: Path, values=()) -> int:
     """Replace secret shapes in one record file with a placeholder; returns the count (values never printed).
-    A full git commit id on a line that talks about git stays, as in commit_problems. On a line where a shape was
-    replaced, any of `values` (the settings values) left on it is replaced too."""
+    A full git commit id on a line that talks about git stays, as in commit_problems. On a line with a shape, any
+    of `values` (the settings values) and any key format on it are replaced too."""
     count = 0
     def swap(m, git_line):
         nonlocal count
@@ -1863,12 +1865,16 @@ def redact_fixtures(path: Path, values=()) -> int:
     text = raw.decode("utf-8", errors="surrogateescape")
     def clean(line):
         nonlocal count
-        out = SECRET.sub(lambda m, g=bool(GIT_WORD.search(line)): swap(m, g), line)
-        for v in sorted(values, key=len, reverse=True) if out != line else ():
-            if v in out:
+        git_line = bool(GIT_WORD.search(line))
+        if not SECRET.search(GIT_SHA.sub("gitsha", line) if git_line else line):
+            return line
+        # whole values first: a shape can end inside one (a value with a space, a word before the key)
+        for v in sorted(values, key=len, reverse=True):
+            if v in line:
                 count += 1
-                out = out.replace(v, FIXTURE)
-        return out
+                line = line.replace(v, FIXTURE)
+        keep = lambda m: swap(m, git_line)
+        return KEY_FORMAT.sub(keep, SECRET.sub(keep, line))
 
     new = "".join(clean(l) for l in text.splitlines(True))
     if count:
@@ -2226,6 +2232,17 @@ def git_selftest() -> None:
         r3.write_text(f"{'tok' + 'en'}: Bearer {real}\nplain {real}\n", encoding="utf-8")
         assert redact_fixtures(r3, {real}) == 2 and r3.read_text(encoding="utf-8").count(real) == 1, \
             "qa-P124 B3: the settings value goes with the shape, and only from that line"
+        gkey, spaced_value = "AI" + "za" + "a1" * 18, "zqfirst7 two-words-7"
+        r3.write_text(f"{'tok' + 'en'}: Bearer {gkey}\n{kw}: {spaced_value}\n", encoding="utf-8")
+        redact_fixtures(r3, {spaced_value})
+        left = r3.read_text(encoding="utf-8")
+        assert gkey not in left and "two-words" not in left, "qa-P124 B9, B10: nothing of a key or value stays"
+        (c / "s" / ".private" / "api.key").write_text("zqbarevalue\n", encoding="utf-8")
+        (c / "s" / ".private" / "list.txt").write_text("# ids\nzq-bare-id-6\nreturn\n", encoding="utf-8")
+        settings_values.cache_clear()
+        for value in ("zqbarevalue", "zq-bare-id-6"):  # qa-P124 B11
+            assert shaped_secret(f"{kw}: '{value}',", "a.test.ts", c), ("P124: a bare value is read", value)
+        assert not shaped_secret(f"{kw}: 'return',", "a.test.ts", c), "P124: a bare word is no value"
         for value in (real, inurl, quoted):
             assert shaped_secret(f"{kw}: '{value}',", "a.test.ts", c), "P124: a settings value stops"
         assert not shaped_secret(f"{kw}: 'zq-3000-db_{kw}_key',", "a.test.ts", c), "P124: short values and keys do not stop"
@@ -2422,7 +2439,7 @@ def main() -> None:
     rc.add_parser("selftest").set_defaults(fn=rec_selftest)
 
     g = sub.add_parser("git").add_subparsers(dest="cmd", required=True)
-    gr = g.add_parser("records-commit", help="stage, check (placeholders for what the check stops), commit locally")
+    gr = g.add_parser("records-commit", help="stage, check (placeholders for secret shapes), commit locally")
     gr.add_argument("files", nargs="+")
     gr.add_argument("--message", "-m", required=True)
     gr.add_argument("--trailer", default="Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>")

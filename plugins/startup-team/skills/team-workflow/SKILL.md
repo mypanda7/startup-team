@@ -176,8 +176,8 @@ These add to the numbered steps above.
   staged diff: then commit nothing, unstage (`git restore --staged -- .handoff`) and tell the owner.
   Scripts first (owner): `team.py git records-commit <files> -m "Team records: <task>"` does the
   stage, check and commit in one call; when its check finds a problem it puts `<redacted-fixture>` in
-  place of each secret shape in the staged `.handoff/` records, and of any settings value left on the same line,
-  and prints the count, never the value. A records commit carries only its own
+  place of each secret shape in the staged `.handoff/` records, and of any settings value or key format on the
+  same line, and prints the count, never the value. A records commit carries only its own
   piece's lines, or its title names every piece whose lines it carries (owner, 2026-12-01); the
   script stops when a staged answers.md or memory line names a piece (`P<n>`) the title leaves out
   (P70). `team.py git push-team <sha> --repo
@@ -202,8 +202,10 @@ These add to the numbered steps above.
   as before (P124). Here a test file is `*.test.*` or
   `*.spec.*` (JavaScript, TypeScript), `test_*.py`, `*_test.py` or `*_test.go`; notes are the `.md` files in a task
   folder `.handoff/<date>-<time>-.../`, except `answers.md`; the settings files are the untracked `.env`, `.env.*`,
-  `settings.local.json` and `.private/` files, read for values of 6 or more characters. The check cannot tell
-  made-up from real: there, a typed value with no key format that is in none of those files passes (P124).
+  `settings.local.json` and `.private/` files. Read from them, at 6 or more characters: `name=value` and
+  `name: value` lines, quoted strings, a URL's password, and a bare value (the file's only line, or a line with a
+  digit and no space); anything else in them is not recognised. The check cannot tell
+  made-up from real: there, a typed value with no key format that is not one of the values read passes (P124).
   A builder that a guard stops reports it, and never rewrites the line to get past (owner, 2026-12-09).
   `team.py git push-project [sha] [--branch b] [--words
   <file>] [--dry-run]` (only after the owner's push word for that project; a push of a project's own repo skips
