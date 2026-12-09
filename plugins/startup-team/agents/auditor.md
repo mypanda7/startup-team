@@ -254,13 +254,11 @@ Per task: split it into pieces, `cycle --job <type> --brief <one file per piece>
 check the combined output once, then always `review <id> pass|fail` (also on a fail, before redoing it).
 Everything identifying is masked before it leaves: run `anonymizer` on the brief, pass its list with `--terms`, then `cycle`; the script restores the real values in the answer.
 
-The requirement check (does the output match what the brief assigned) is delegable text work and
-goes to the gateway first: `cycle --job audit`, with a
-masked brief holding the assignment (the brief text, its DONE WHEN, the owner's words) and the
-output summary (the result file, the diff stat, the QA record). Review the answer against the
-files yourself, record `review <id> pass|fail`, and write the verdict. The PASS/FAIL verdict,
-re-running the VERIFY commands, reading files and anything secret stay here, never delegated.
-Without a reachable gateway, do the check yourself and say so in one line of the audit record.
+The audit stays with Claude and is never sent to the outside models (owner, 2026-12-09, P133): do the
+requirement check (does the output match what the brief assigned) yourself, and write the verdict. The
+judges of each piece's gateway cycle already gave it a first check, and stay as they are (P133).
+Your audit record carries one line `GATEWAY: none: not delegable, the audit reads files and runs commands
+here (P133)`.
 
 ## Code graph
 When the project has `graphify-out/graph.json`, ask it first (`graphify query`, `path`, `explain`)

@@ -772,8 +772,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     writes the brief and answers under `.handoff/gateway/` and prints where the answer, or the combined file, is.
   - The caller checks the combined output once against the requirement and records `gateway.py review <id>
     pass|fail --note ...`, so the scores keep improving.
-  - Drafts around a run are delegable too: test lists before QA runs, write-ups after, audit
-    checklists, summaries, briefs, copy and code drafts.
+  - Drafts around a run are delegable too: test lists before QA runs, write-ups after,
+    summaries, briefs, copy and code drafts. An audit is not sent to them (owner, 2026-12-09, P133).
   - Skipping it needs `GATEWAY: none: <reason>` naming what stays here (one list with "Not
     delegable" below): auth, permissions, payments, database, secrets, personal data, reading or
     writing files, running commands or tests, browsers, an owner question, an approval, a push or
