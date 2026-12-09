@@ -1063,6 +1063,10 @@ def record_problems(r: Path, names: list) -> list:
             continue
         folder, piece = m.groups()
         text = staged_text(r, n)
+        # P137: a result file with no commit id is refused; the id may sit in its first lines
+        head = "\n".join(text.splitlines()[:8])
+        if not re.search(r"\b(?=[0-9a-f]*\d)[0-9a-f]{7,40}\b", field(text, "COMMIT") or head):
+            out.append(f"no commit id in {n}: add a line COMMIT: <id>, or name the id in its first lines")
         out += files_problems(r, text, n)
         out += prose_problems(r, text, n)
         out += late_problems(r, text, n)
@@ -1428,6 +1432,7 @@ def rec_git_selftest() -> None:
         subprocess.run(git + ["add", "-f", ".handoff"], check=True)
         probs = commit_problems(r)
         n = ".handoff/t1/result-P1.md"
+        assert not any("no commit id" in x for x in probs), probs  # P137: a COMMIT line with an id passes
         assert f"FILES misses x/y.md (in {sha}) in {n}" in probs, probs
         assert f"FILES names x/b.py, not in {sha}, in {n}" in probs, probs
         assert not any("zz.py" in x or "x/a.py" in x for x in probs), "parenthesised names and matches pass"
@@ -1464,6 +1469,16 @@ def rec_git_selftest() -> None:
         assert any(bp in x for x in commit_problems(r)), "unstaged edits to the browser-check file"
         subprocess.run(git + ["add", "-f", ".handoff/t1/browser-pass.md"], check=True)
         assert not any("browser" in x for x in commit_problems(r))
+        # P137: a result file with no commit id is refused; the id in the first lines is enough.
+        keep137 = (t / "result-P1.md").read_text(encoding="utf-8")
+        for body, refused in (("MODEL: x\nGATEWAY: none: y\n", True), ("COMMIT: none, nothing built.\n", True),
+                              (f"MODEL: x\nBuilt in team {sha}.\n", False)):
+            (t / "result-P1.md").write_text(body, encoding="utf-8")
+            subprocess.run(git + ["add", "-f", ".handoff"], check=True)
+            got = [x for x in commit_problems(r) if "no commit id in" in x]
+            assert bool(got) == refused, (body, got)
+        (t / "result-P1.md").write_text(keep137, encoding="utf-8")
+        subprocess.run(git + ["add", "-f", ".handoff"], check=True)
         # Audit W T1: FILES is checked against every commit on the COMMIT line together.
         (r / "x" / "c.py").write_text("c\n", encoding="utf-8")
         subprocess.run(git + ["add", "x/c.py"], check=True)
