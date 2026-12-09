@@ -774,7 +774,7 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     pass|fail --note ...`, so the scores keep improving.
   - A brief the judges check carries the owner's recorded answer, the record pattern and the whole changed
     file (owner, 2026-12-09, P135). The answer goes in word for word, the pattern is the one a record line
-    must match, and the file, not the diff alone, goes in when they are asked whether anything contradicts (P135).
+    must match, and the file goes in whole, not the diff alone (P135).
   - Drafts around a run are delegable too: test lists before QA runs, write-ups after,
     summaries, briefs, copy and code drafts. An audit is not sent to them (owner, 2026-12-09, P133).
   - Skipping it needs `GATEWAY: none: <reason>` naming what stays here (one list with "Not
