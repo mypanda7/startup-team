@@ -145,7 +145,8 @@ These add to the numbered steps above.
   `feature-tests` skill. To prove a branch before its pull request, use `dev-feature-test`.
   A video piece goes to the `video` agent.
 - **Step 8, QA.** QA follows the `testing-rules` skill; for QA of changes already merged, `e2e-qa`;
-  for throwaway accounts on a test environment, `test-accounts`. Step 8 is piece QA: only the
+  for test accounts, the project's regular test accounts first (owner, 2026-12-10, P141), and `test-accounts`
+  for a new one (P141). Step 8 is piece QA: only the
   feature built in this task and anything the change itself breaks; nothing beyond it is tested or
   reported (owner). QA ranks what the change could affect by likelihood and harm (owner); its 1
   positive test covers what was asked and its 2 negative tests come from the top of that ranking. Full QA (the whole product, a regression run, a security sweep) is never

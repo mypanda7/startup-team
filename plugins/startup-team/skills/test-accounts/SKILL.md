@@ -10,6 +10,17 @@ Delegation: where the project's CLAUDE.md has a gateway section, any step of thi
 
 Fresh accounts on demand, in the exact state a test needs, and gone again afterwards.
 
+## Standing accounts first
+QA uses a set of regular test accounts instead of creating new ones for every test, unless a new
+one is absolutely necessary to test a feature (owner, 2026-12-10, P141).
+- The set is a list the project's CLAUDE.md names: address, role and state of each, test values
+  only (P141).
+- A test takes the standing account in the state it needs. It mints a stamped account only when
+  the feature cannot be tested on a standing one (a sign-up, a first run, an invitation not yet
+  opened), and the QA file says which and why (P141).
+- A test that changes a standing account puts it back, and no delete removes one (P141).
+- The project names no list: say so in the QA file and mint as below (P141).
+
 ## The project must say (in its CLAUDE.md)
 - The test environment(s) this may run on, how production is recognised, and how each is reached.
 - The seed script or supported interface that creates and deletes users. This skill does not
@@ -53,8 +64,9 @@ within this skill. Anything on another environment needs the owner's 1 through `
 - **create**: mint a new stamped set and print the addresses, their states and the stamp.
 - **list**: show the test accounts that exist, by the reserved pattern.
 - **delete `<stamp>`**: purge one run.
-- **delete** (no stamp): purge EVERY account matching the reserved pattern. Print the count
-  first and confirm it is only the reserved pattern before running.
+- **delete** (no stamp): purge EVERY stamped account matching the reserved pattern, never a
+  standing one (P141). Print the count first and confirm it is only the reserved pattern before
+  running.
 
 ## Deleting safely
 - Match only the reserved pattern. Never a wider filter, never a real domain.

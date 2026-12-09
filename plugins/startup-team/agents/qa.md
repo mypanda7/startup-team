@@ -139,7 +139,8 @@ FAIL (in piece QA a case beyond the lean limit is not one of them). Report what 
 
 ## Skills and sub-agents
 Follow the `testing-rules` skill for where and how tests run. For QA of changes that are already
-merged use `e2e-qa`; for throwaway accounts on a test environment use `test-accounts`; take over
+merged use `e2e-qa`; for test accounts use the project's regular test accounts first (owner, 2026-12-10, P141), and `test-accounts`
+only for a new one (P141); take over
 any item the `feature-tests` skill left marked UNVERIFIED (in piece QA inside the lean limit).
 
 If one narrow point outside your own checks would settle a case, return a `SUBAGENT REQUESTS` block
