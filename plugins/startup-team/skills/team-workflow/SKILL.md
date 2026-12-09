@@ -916,7 +916,8 @@ answers are never sent. Without that section nothing here changes.
   (owner, 2026-12-08). It reads each staged result file, and the result of each staged QA record; the test is
   looked for as quoted text. A value that opens `not applicable`, `not run` or `none`, followed by `:`, `(`, `.`, `;`, `,`
   or nothing (commit ids may lead), is asked for neither, except that after a FIX line only
-  `not applicable: <why>` excuses the commit. A records commit also stops while `.handoff/legal/notes.md` or a
+  `not applicable: <why>` excuses the commit. A staged audit brief gets the same two rules on every RED
+  WITHOUT FIX line of each result file it names, not on one of them (owner, 2026-12-09, P125). A records commit also stops while `.handoff/legal/notes.md` or a
   turn's `browser-pass.md` has uncommitted lines that name a commit already made (owner, 2026-12-08).
 - The auditor fails a record with no `GATEWAY:` line, a reason outside the allowed list, or a
   launch id with no `review` verdict. A launch that failed with no answer (for example a 502 or a

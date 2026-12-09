@@ -1008,20 +1008,27 @@ def red_problems(r: Path, names: list) -> list:
     pairs = {m.groups() for n in names for m in [re.match(r"(\.handoff/.+/)(?:result|qa)-([^/]+)\.md$", n)] if m}
     for folder, piece in sorted(pairs):
         n = f"{folder}result-{piece}.md"
-        text = staged_text(r, n)
-        fix = re.search(r"(?m)^FIX\b", text)
-        for label, v in red_values(text):
-            excused = re.match(NO_RED, v, re.I)
-            seen = f"{label} {v}"  # the quote or the commit may sit in the label
-            if not excused and not QUOTED.search(seen):
-                out.append(f"RED WITHOUT FIX quotes no failing test in {n}: {v[:50]}; quote the failing test's "
-                           f"name or assert, or say not applicable: <why>")
-            if fix:  # after a fix only a reasoned "not applicable" excuses the commit
-                excused = re.match(r"not applicable\s*:\s*" + REAL_REASON, v, re.I)
-            # a date is not a commit
-            if not excused and not any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", seen)):
-                out.append(f"RED WITHOUT FIX names no commit in {n}: {v[:50]}; name the commit it ran on, "
-                           f"or say not applicable: <why>")
+        out += red_line_problems(r, n, staged_text(r, n))
+    return out
+
+
+def red_line_problems(r: Path, n: str, text: str) -> list:
+    """The problems of each RED WITHOUT FIX line in one result file's text, for the records commit and the audit
+    brief (P125)."""
+    out = []
+    fix = re.search(r"(?m)^FIX\b", text)
+    for label, v in red_values(text):
+        excused = re.match(NO_RED, v, re.I)
+        seen = f"{label} {v}"  # the quote or the commit may sit in the label
+        if not excused and not QUOTED.search(seen):
+            out.append(f"RED WITHOUT FIX quotes no failing test in {n}: {v[:50]}; quote the failing test's "
+                       f"name or assert, or say not applicable: <why>")
+        if fix:  # after a fix only a reasoned "not applicable" excuses the commit
+            excused = re.match(r"not applicable\s*:\s*" + REAL_REASON, v, re.I)
+        # a date is not a commit
+        if not excused and not any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", seen)):
+            out.append(f"RED WITHOUT FIX names no commit in {n}: {v[:50]}; name the commit it ran on, "
+                       f"or say not applicable: <why>")
     return out
 
 
@@ -1106,6 +1113,7 @@ def audit_brief_problems(r: Path, names: list) -> list:
             reds = [v for _, v in red_values(text)]
             if not any(QUOTED.search(v) or re.search(r"not applicable\s*:\s*" + REAL_REASON, v, re.I) for v in reds):
                 out.append(f"{p} has no RED WITHOUT FIX quote of its test failing without the fix (audit brief {n})")
+            out += [f"{x} (audit brief {n})" for x in red_line_problems(r, p, text)]  # P125: every line, not one
             out += [f"{p} names {d}, a design brief, proposal or plan git does not track; stage it (audit brief {n})"
                     for d in named_design_files(folder, text) if (r / d).is_file() and not tracked(r, d)]
     return out
@@ -1500,13 +1508,22 @@ def rec_git_selftest() -> None:
         assert len(got) == 2 and {x.split("(")[1].split(")")[0] for x in got} == {"result-P1/2/3", "result-P1.md, -2, -3"}, got
         (t / "brief-audit-P1.md").write_text("Audit P1; also result-P9.md.\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
-        (t / "result-P1.md").write_text(keep + 'MODEL: x\nGATEWAY: none: failed twice\nRED WITHOUT FIX: "assert 1 == 2" failed\n',
+        (t / "result-P1.md").write_text(keep.replace("RED WITHOUT FIX: (scratchpad copy)\n", "") + f'MODEL: x\nGATEWAY: none: failed twice\nRED WITHOUT FIX: "assert 1 == 2" failed on {sha}\n',
                                         encoding="utf-8")
         (t / "result-P9.md").write_text("MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: not applicable: rule text only\n", encoding="utf-8")
         assert any("result-P9.md, which is untracked" in x for x in commit_problems(r)), "untracked result refused"
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         got = [x for x in commit_problems(r) if "audit brief" in x]
         assert not got, got
+        # P125: each RED line of a result the audit brief names is read, not one of them
+        (t / "result-P9.md").write_text('MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: "a test" failed on the old file\n'
+                                        'RED WITHOUT FIX: not applicable: rule text only\n', encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        got = [x for x in commit_problems(r) if "(audit brief" in x]
+        assert len(got) == 1 and "names no commit in" in got[0] and "result-P9.md" in got[0], ("P125", got)
+        (t / "result-P9.md").write_text(f'MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: "a test" failed on {sha}\n', encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        assert not [x for x in commit_problems(r) if "(audit brief" in x], "P125: a full line passes"
         # L0007 (owner, 2026-12-03): a design brief, proposal or plan a result names is tracked.
         (t / "result-P9.md").write_text("MODEL: x\nGATEWAY: y\nRED WITHOUT FIX: not applicable: rule text only\n"
                                         "From design/x-brief.md, ./design/x-proposal.md and plan-x.md; see `*-brief.md`"
