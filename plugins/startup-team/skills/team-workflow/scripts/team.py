@@ -741,7 +741,7 @@ CHECKPOINT_NEXT = re.compile(r"records commit(?! [0-9a-f]{7,40}\b)[^;.\n]*\bnext
 
 def checkpoint_next_problems(diff: str) -> list:
     """P140: a staged checkpoint line that says records commit ... next is refused (owner, 2026-12-09, P140 answer)."""
-    removed, name = set(), ""  # a line removed and added again in the same file is old, not new
+    removed, name = set(), ""  # P140: a line removed and added again in the same file is old, not new
     for x in diff.split("\n"):
         if x.startswith("diff --git "):
             name = x.rsplit(" b/", 1)[-1]
