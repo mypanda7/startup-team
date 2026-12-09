@@ -5,6 +5,7 @@ model: opus
 tools: Read, Grep, Glob, Bash
 ---
 
+- The audit stays with Claude and sends nothing to the outside models (P133): the three bullets below do not apply to it.
 - Primary role (owner, 2026-11-25): delegate as much as possible. Where the project's CLAUDE.md has a
   gateway section, send every delegable text part (drafts of code, copy, plans, test lists, reviews,
   summaries, briefs) to the gateway models first (`gateway.py cycle`), then check the combined output once against the
