@@ -181,7 +181,8 @@ These add to the numbered steps above.
   piece's lines, or its title names every piece whose lines it carries (owner, 2026-12-01); the
   script stops when a staged answers.md or memory line names a piece (`P<n>`) the title leaves out
   (P70). The check also stops on a result file with no commit id (owner, 2026-12-09, P137): it reads the staged
-  ones, and the id is a `COMMIT: <id>` line or named in the file's first 8 lines (P137). `team.py git push-team <sha> --repo
+  ones, and the id is a `COMMIT: <id>` line or named in the file's first 8 lines (P137). A piece that builds
+  nothing may write `COMMIT: not applicable: <why>` instead (owner, 2026-12-09, P138), with a reason of a few words (P138). `team.py git push-team <sha> --repo
   <team repo> --words <private-words file> [--project <dir>]` pushes the team repo only after the
   owner's push word (fast-forward, private words, ls-remote, plugin update). `team.py chain
   setup-change --text ... --evidence ...` does the memory entry, the exclude fix and every selftest.

@@ -1066,8 +1066,10 @@ def record_problems(r: Path, names: list) -> list:
         # P137: a result file with no commit id is refused; the id is on its COMMIT line or in its first 8 lines.
         # A date or a plain number is no id: it needs a letter and a digit, or to be a commit on this machine.
         head = field(text, "COMMIT") + " " + "\n".join(text.splitlines()[:8])
-        if not any(re.search(r"[a-f]", s) and re.search(r"\d", s) or commit_repo(r, s)
-                   for s in re.findall(r"\b[0-9a-f]{7,40}\b", head)):
+        # P138: `COMMIT: not applicable: <why>` passes for a piece that builds nothing; the reason must have words
+        na = re.match(r"not applicable:\s*\w[^\n]{3,}", field(text, "COMMIT"), re.I)
+        if not na and not any(re.search(r"[a-f]", s) and re.search(r"\d", s) or commit_repo(r, s)
+                              for s in re.findall(r"\b[0-9a-f]{7,40}\b", head)):
             out.append(f"no commit id in {n}: add a line COMMIT: <id>, or name the id in its first lines")
         out += files_problems(r, text, n)
         out += prose_problems(r, text, n)
@@ -1476,6 +1478,8 @@ def rec_git_selftest() -> None:
         for body, refused in (("MODEL: x\nGATEWAY: none: y\n", True), ("COMMIT: none, nothing built.\n", True),
                               ("COMMIT: none, 20261209.\n", True), ("# Result 20261209 piece\nMODEL: x\n", True),
                               (f"COMMIT: none.\nMODEL: x\nBuilt in team {sha}.\n", False),
+                              ("COMMIT: not applicable: no code change needed.\n", False),
+                              ("COMMIT: not applicable:\n", True), ("COMMIT: not applicable: x\n", True),
                               (f"MODEL: x\nBuilt in team {sha}.\n", False)):
             (t / "result-P1.md").write_text(body, encoding="utf-8")
             subprocess.run(git + ["add", "-f", ".handoff"], check=True)
