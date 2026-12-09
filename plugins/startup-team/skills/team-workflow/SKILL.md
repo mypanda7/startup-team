@@ -775,7 +775,7 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
   - A brief the judges check carries the owner's recorded answer, the record pattern and the whole changed
     file (owner, 2026-12-09, P135). The answer goes in word for word, the pattern is the one a record line
     must match, and the file goes in whole, not the diff alone (P135).
-  - A brief the judges check for rule text also asks them whether any tagged clause limits an owner item
+  - A brief the judges check also asks them whether any tagged clause limits an owner item
     (owner, 2026-12-09, P136).
   - Drafts around a run are delegable too: test lists before QA runs, write-ups after,
     summaries, briefs, copy and code drafts. An audit is not sent to them (owner, 2026-12-09, P133).
