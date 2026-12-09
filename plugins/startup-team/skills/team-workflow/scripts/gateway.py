@@ -11,7 +11,7 @@
   gateway.py unmask --map <task id | file> --in <file> --out <file>  (sends nothing)
   gateway.py cycle --job <type> --text <requirements> | --brief <file> [--model <doer>] [--checker-model <m>[,<m>...], the first judges; the rest: the models with the best judging
                    record (3+ reviewed verdicts), then the best-scoring other models with 3+ reviews, else auto
-                   routes: P99]  [--max-cycles n, default 0: no cap]   (--brief a b c: one piece per file, all at once, each
+                   routes: P99]  [--max-cycles n, default 3; 0 or less: no cap: P131]   (--brief a b c: one piece per file, all at once, each
                    with its own judges; one combined file; exit 1 if a piece is not approved: P96)   (doer + judge 1, then judge 2, judge 3
                    on a split; a progress line per step; exit 0 approved, 1 failed, 2 refused, 3 not approved
                    within --max-cycles: P78, P86)  [--keepalive s, default 30: a keep-alive line while a
@@ -889,12 +889,12 @@ def cmd_cycle(a) -> int:
     if not reqs or not reqs.strip():
         say("refused: give --text or --brief")
         return 2
-    base, total = a.name or job_type(a.job), max(0, a.max_cycles)  # 0 or less = no cap
+    base, total = a.name or job_type(a.job), max(0, a.max_cycles)  # 0 or less = no cap; the default is 3 (owner, 2026-12-09, P131)
     given = [m.strip() for m in a.checker_model.split(",") if m.strip()]
     st = {"answer": "", "fixes": "", "id": None, "out": None, "i": 0, "judges": None, "doer": "", "used": set()}
 
     def step() -> str:
-        return f"cycle {st['i']}" + (f"/{total}" if total else "")
+        return f"cycle {st['i']}"
 
     def do() -> int:
         if total and st["i"] >= total:
@@ -1005,7 +1005,8 @@ def cmd_cycle(a) -> int:
         say(f"approved after {st['i']} cycle(s): {st['out']} (doer {st['id']}); verify it, then: "
               f"gateway.py review {st['id']} pass|fail")
     elif rc == 3:
-        say(f"not approved after {total} cycle(s); last answer {st['out']} (doer {st['id']})")
+        say(f"not approved after {total} cycle(s); last answer {st['out']} (doer {st['id']}); "
+            f"if {total} is not enough, run it again with --max-cycles {total * 2} (P131)")
     return rc
 
 
@@ -1184,7 +1185,7 @@ def main(argv=None) -> int:
     cy.add_argument("--model", default="")
     cy.add_argument("--checker-model", default="")
     cy.add_argument("--terms", default="")  # the anonymizer's list, masked in every executor and judge call (P98)
-    cy.add_argument("--max-cycles", type=int, default=0)
+    cy.add_argument("--max-cycles", type=int, default=3)
     cy.add_argument("--keepalive", type=float, default=30)
     cy.add_argument("--max-brief-kb", type=float, default=200)
     cy.add_argument("--keep-maps-days", type=float, default=7)
@@ -1695,6 +1696,10 @@ def selftest() -> int:
         front_behaviour.update(kind="seq", answers=["only draft", "FIXES\n1. wrong"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1") == 3
         assert "not approved after 1 cycle(s)" in buf.getvalue()
+        # P131: the default cap is 3 doer rounds, and the stop line says how to raise it
+        front_behaviour.update(kind="seq", answers=["d1", "FIXES\n1. a", "d2", "FIXES\n1. b", "d3", "FIXES\n1. c"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 3
+        assert "not approved after 3 cycle(s)" in buf.getvalue() and "--max-cycles 6" in buf.getvalue()
         front_behaviour.update(kind="seq", answers=["d", "APPROVED", "APPROVED"])  # -1 = no cap
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "-1") == 0
         # P99: the reminder alone can settle it; the final check then scores both judges that approved the answer

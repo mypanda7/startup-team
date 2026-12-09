@@ -803,7 +803,7 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     final say; a judge with no verdict gives way to the next model (P86). Judges need 3 or more reviewed
     answers (owner, 2026-12-03, P85). They are the best-scoring ledger models other than the doer's, padded
     with `auto:smart`, `auto:fast` and `auto`, which may route to the doer's model; `--checker-model a,b`
-    names the first judges; a failed executor launch, a refused launch, or a set `--max-cycles`, stops it
+    names the first judges; a failed executor launch, a refused launch, or the `--max-cycles` cap, stops it
     with no answer (P86).
   - Judges are picked by their judging record, from a wider pool of models (owner, 2026-12-07). The final
     check, `gateway.py review <id> pass|fail`, gives every judge that approved that answer the same verdict; a
@@ -821,8 +821,9 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     counts against it; a 429 that names no reset counts as before. A model with no key leaves the judge pool
     while its last call by that name got that answer, for 24 hours at most. A model you name yourself is
     still called (P108).
-  - `gateway.py cycle --job <job> --text "<requirements>"` runs that loop as many times as needed (no cap
-    by default; `--max-cycles n` sets one), printing a progress line after every step (P86).
+  - `gateway.py cycle --job <job> --text "<requirements>"` runs that loop for at most 3 doer rounds
+    (owner, 2026-12-09, P131); when 3 is not enough, run it again with a higher `--max-cycles n` (owner,
+    2026-12-09, P131; `0` means no cap, P131), printing a progress line after every step (P86).
   - While FreeLLM works, do nothing on that job: keep listening to its updates, and step in only when
     keep-alives from the judge or executor keep going missing (owner, 2026-12-03). Each open launch
     prints `keep-alive: <name> working (<s> s)` every 30 s (`--keepalive`); run the cycle in the
