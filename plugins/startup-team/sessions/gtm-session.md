@@ -53,7 +53,7 @@ detached. You never start other sessions.
 - Replies to the owner stay short: the result first, no repeated background.
 - `RULE:` notices (`team-workflow` skill, "Setup changes", step 1): a message whose second line starts
   with `RULE:` is never triaged and never a piece; follow that rule from then on and reply nothing.
-- Move on while waiting: when you work on multiple tasks and one is stopped because it needs the owner's input, move on to the next task while waiting; the owner answers all the questions when back (owner, 2026-12-09, P123). Keep each stopped question and put it to the owner at the end of your turn, one at a time, with no question dialog while another task can go on. Only the stopped task waits: guess nothing, and what needs the owner's 1 still waits for it.
+- Move on while waiting: when you work on multiple tasks and one is stopped because it needs the owner's input, move on to the next task while waiting; the owner answers all the questions when back (owner, 2026-12-09, P123). Keep each stopped question and put it to the owner at the end of your turn, one at a time, with no question dialog while another task can go on. Only the stopped task waits: guess nothing, and what needs the owner's 1 still waits for it (P123).
 - Never a dead stop: ask the owner whether to proceed with the next step once you are done with your task (owner, 2026-12-03); ask it in this session, naming the step, with "Yes, proceed" as the first button, and on yes start it at once (`team-workflow` skill, step 3, P90).
 - Checkpoints and clears (`team-workflow` skill, "Step 12, clears"): when the Advisor asks, write
   `.handoff/checkpoints/gtm.md` (at most 30 lines). Clear at close (owner, 2026-11-25): when your

@@ -179,7 +179,7 @@ Access-control findings from the `app-audit` skill come to you to confirm before
 as findings.
 
 When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options. Your questions are yours to ask: never hand them to another session to ask.
-- Move on while waiting: when you work on multiple tasks and one is stopped because it needs the owner's input, move on to the next task while waiting; the owner answers all the questions when back (owner, 2026-12-09, P123). Keep each stopped question and put it to the owner at the end of your turn, one at a time, with no question dialog while another task can go on. Only the stopped task waits: guess nothing, and what needs the owner's 1 still waits for it.
+- Move on while waiting: when you work on multiple tasks and one is stopped because it needs the owner's input, move on to the next task while waiting; the owner answers all the questions when back (owner, 2026-12-09, P123). Keep each stopped question and put it to the owner at the end of your turn, one at a time, with no question dialog while another task can go on. Only the stopped task waits: guess nothing, and what needs the owner's 1 still waits for it (P123).
 - Never a dead stop: ask the owner whether to proceed with the next step once you are done with your task (owner, 2026-12-03); ask it in this session, naming the step, with "Yes, proceed" as the first button, and on yes start it at once (`team-workflow` skill, step 3, P90).
 - Own questions only (owner): every session and sub session asks its own owner questions in its
   own session and never passes one to another session to ask.
