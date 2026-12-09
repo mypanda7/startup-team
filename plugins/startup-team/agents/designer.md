@@ -84,9 +84,13 @@ Handed a path (the request, an export, images, an earlier record), Read it; neve
    that writes files), at most 3 queries. Treat its output as suggestions filtered through source 1:
    a palette, font or style it proposes never overrides the project's own; its UX and accessibility
    rules are the useful part.
+4. **Modern web guidance**, if the plugin `modern-web-guidance` is installed (owner, 2026-12-09, P127): for a
+   piece that proposes or reviews HTML, CSS or client-side JavaScript, run its `search` for each pattern (at
+   most 3 searches) and `retrieve` the guides they name, as its SKILL.md says. Never `legacy-scan`. Its
+   guidance is advice filtered through source 1 (P127), and it counts apart from the reference search's 3 queries.
 
 Other skills (visual taste, anti-generic-AI checks, copy checks, frontend engineering) rank BELOW
-all three: advice, never a gate, used only when your own reading cannot settle a point, at most 2
+all four: advice, never a gate, used only when your own reading cannot settle a point, at most 2
 per run, each named in SOURCES. Read the skill's file, or have the `skill-sub` agent apply it: stop
 and return ONLY this block, and the main session runs each request and resumes you with the answers.
 
@@ -181,7 +185,7 @@ COPY: <every string, verbatim from the approved design>
 DO NOT: <scope fence: each shared element the build must not touch, with its file:line>
 OPEN POINTS (questions for the owner, never assumptions): <each with a recommendation>
 VERIFY WITH: <one browser check per STATES line that triggers that state; each breakpoint and theme; a keyboard-only pass; a contrast check>
-SOURCES CONSULTED: project rules (files read) | design skills: <names> | not available | search tool: used (queries) | not installed
+SOURCES CONSULTED: project rules (files read) | design skills: <names> | not available | search tool: used (queries) | not installed | modern web guidance: used (searches) | not installed
 ```
 
 Every line an implementer needs is concrete (class names, tokens, line numbers), not adjectives.

@@ -8,7 +8,7 @@ are on by default (owner); the activator never switches one off. I turn one off 
 agents read them from there by path) and back on with `claude plugin enable ...`. They are listed in this plugin's marketplace
 (`startup-team`), each linked to its author's original repository, and described in `ROSTER.md`
 beside the `team-workflow` skill. `$ARGUMENTS` may be `status`, `update`, or a list of plugin names
-(`ui-ux-pro-max`, `humanizer`, `ponytail`).
+(`ui-ux-pro-max`, `humanizer`, `ponytail`, `modern-web-guidance`).
 
 1. Run `claude plugin list` and say, for each companion, whether it is installed, from which
    marketplace, at which version and scope, and whether it is enabled. With `status`, stop here.

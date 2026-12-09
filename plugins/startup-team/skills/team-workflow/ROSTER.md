@@ -40,6 +40,7 @@ before updating if you depend on its behaviour, and check this roster still name
 | `ui-ux-pro-max` | github.com/nextlevelbuilder/ui-ux-pro-max-skill | The designer's design-reference search and logo search |
 | `humanizer` | github.com/blader/humanizer | Plain, human wording for owner-facing and customer-facing copy |
 | `ponytail` | github.com/DietrichGebert/ponytail | A tie-breaker for how much code to write inside an approved piece |
+| `modern-web-guidance` | github.com/googlechrome/modern-web-guidance | The designer's modern web platform guidance (owner, 2026-12-09, P127) |
 
 A companion already installed from its author's own marketplace works just as well: the roster goes
 by the plugin's name, not by where it was installed from.
@@ -61,6 +62,7 @@ impeccable, owasp-top10 and osint (P95). What is not merged stays with its compa
 |---|---|---|
 | `designer` | the design-reference search, read-only, within its query limit | ui-ux-pro-max |
 | `designer` | the logo search and brief of the `design` skill (its local `scripts/logo/search.py`: logo styles, colours and industries, and `--design-brief`), run read-only as advice and counted in the design-reference query limit; never its AI logo generation (`scripts/logo/generate.py`) or any outside image service | ui-ux-pro-max |
+| `designer` | the `search` and `retrieve` commands of its skill, run read-only, within its own query limit of 3 searches; never `legacy-scan` (P127) | modern-web-guidance |
 | main session | humanizer (owner-facing and customer-facing copy) | humanizer |
 
 ### Auditor specialists
