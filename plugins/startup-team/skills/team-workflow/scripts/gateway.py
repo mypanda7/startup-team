@@ -49,7 +49,7 @@ one longer try on that model (P77). A judge whose call fails, or whose name the 
 refuses, gives way to the next judge at once, and each failed call counts against its model for 24 hours only (P106).
 A 429 that names its reset (Retry-After seconds, else retryAtMs) keeps that named model out of the gateway's own picks until
 then while that is its last call by that name, and does not count against it; a model with no key leaves the judge
-pool the same way, for 24 hours at most (P108).
+pool the same way: for 1 hour when it answered in the day before, else for 24 hours at most (P108, P132).
 pick: a model with a good record (2 or more passes and a smoothed rate of 0.5 or more), on the job first, then over
 all jobs, never one with a poor record on the job (P119). Ranked by the smoothed pass rate
 ((passed + 1) / (reviewed + 2), P77), so a model with few reviews still gets a fair chance (owner, 2026-12-03),
@@ -104,6 +104,7 @@ SECRET_SHAPES = (
 MIN_REVIEWS = 3   # a model with fewer reviewed launches for a job is one pick explores (P77)
 EXPLORE_EVERY = 5  # one pick in this many explores an under-reviewed model
 JUDGE_FAIL_HOURS = 24  # a failed judge call counts against its model this long (P106)
+NO_KEY_SKIP_HOURS = 1  # a no-key reply skips a model that answered in the day before it only this long (P132)
 NO_KEY = "No candidate model has a configured, usable provider key"  # the router's text for a model with no key
 LONG_TOKEN = re.compile(r"[A-Za-z0-9+/_=-]{40,}")
 _SEEN_KEYS = set()  # every key value read this run, so any output can be scrubbed of it
@@ -817,7 +818,7 @@ def judge_pool(rows: list, doer_model: str, now: float = None) -> list:
     model asked; first the models with 3 or more reviewed verdicts and a smoothed rate of 0.5 or more, then the
     general ranking; a model with 3 or more counted judge calls and a rate under 0.5, the doer's model and a model
     the router turns away are left out (P99; a no-key reply: for 24 hours at
-    most, P108). A failed judge call counts for JUDGE_FAIL_HOURS only (a row with no
+    most, P108; 1 hour for a model that answered in the day before, P132). A failed judge call counts for JUDGE_FAIL_HOURS only (a row with no
     readable time always counts), so one outage does not remove a good judge for good (P106)."""
     reviews = {r["id"]: r["verdict"] for r in rows if r.get("kind") == "review" and "id" in r and "verdict" in r}
     now = time.time() if now is None else now
@@ -849,7 +850,18 @@ def judge_pool(rows: list, doer_model: str, now: float = None) -> list:
     proven = sorted((m for m, c in rec.items() if c[2] >= 3 and c[1] and rate[m] >= 0.5),
                     key=lambda m: (-rate[m], -rec[m][0], m))
     out = {m for m, c in rec.items() if c[0] >= 3 and rate[m] < 0.5} | down_models(rows, now)
-    out |= {m for m, r in last_calls(rows).items() if NO_KEY in str(r.get("error") or "") and not stale(r)}  # P108
+
+    def nokey_out(m, r) -> bool:
+        """P132: a no-key reply skips a model that answered in the 24 hours before it for NO_KEY_SKIP_HOURS (a
+        rate-limited key looks the same); one that did not, or a reply with no readable time, for JUDGE_FAIL_HOURS."""
+        at = epoch(r.get("time"))
+        if at is None:
+            return True
+        ok = any(x.get("status") == "done" and m in (x.get("model_asked"), x.get("model_answered"))
+                 and (epoch(x.get("time")) or 0) and 0 <= at - epoch(x.get("time")) <= 24 * 3600 for x in rows)
+        return now - at <= (NO_KEY_SKIP_HOURS if ok else JUDGE_FAIL_HOURS) * 3600
+
+    out |= {m for m, r in last_calls(rows).items() if NO_KEY in str(r.get("error") or "") and nokey_out(m, r)}  # P108
     pool = dict.fromkeys(proven + pick_checker(rows, doer_model, want_all=True, min_reviews=3))
     return [m for m in pool if m not in out and m.split("/")[-1] != doer_model.split("/")[-1]]
 
@@ -1876,6 +1888,12 @@ def selftest() -> int:
         assert judge_pool(jr + nokey, "x", now=t0) == []
         assert judge_pool(jr + nokey, "x", now=t0 + JUDGE_FAIL_HOURS * 3600 + 1) == ["good"]
         assert judge_pool(jr + nokey + [C(41, "good", "good")], "x", now=t0) == ["good"]
+        # P132: a model that answered in the day before the no-key reply sits out 1 hour only
+        answered = [dict(C(43, "good", "good"), time="2026-01-02 08:00:00")]
+        assert judge_pool(jr + answered + nokey, "x", now=t0) == []
+        assert judge_pool(jr + answered + nokey, "x", now=t0 + NO_KEY_SKIP_HOURS * 3600 + 1) == ["good"]
+        old = [dict(C(44, "good", "good"), time="2025-12-30 08:00:00")]  # answered more than a day before: 24 hours
+        assert judge_pool(jr + old + nokey, "x", now=t0 + NO_KEY_SKIP_HOURS * 3600 + 1) == []
         # P108 (QA B2, B3): a launch a guard refused sent nothing, so it ends no sit-out; the no-key text is never a
         # refusal without a time limit
         unsent = dict(C(42, "good", status="refused"), error="the --out file already exists; it is never overwritten")
