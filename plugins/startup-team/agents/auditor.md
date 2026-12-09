@@ -185,6 +185,7 @@ DECISIONS HONOURED: yes | no — <detail if no>
 FIT: <one line, or the mismatch>
 VERIFIED: <commands re-run, with results> / recorded, not re-run: <list>
 DELEGATION: N/A | consistent | <inconsistency>
+FREE MODELS: <what the judges caught or missed, and one change that would use the free models better, or none> (P134)
 SLIPS: none | <file:line> — "<the slip: clause>" (one per slip); TOTALS: <`team.py records slips` output>
 SPECIALISTS: none | S1 <who> — <one-line answer>
 T (must fix before the owner is told it is done):
@@ -259,6 +260,9 @@ requirement check (does the output match what the brief assigned) yourself, and 
 judges of each piece's gateway cycle already gave it a first check, and stay as they are (P133).
 Your audit record carries one line `GATEWAY: none: not delegable, the audit reads files and runs commands
 here (P133)`.
+The audit is a validation of that first check and a way to learn to use the free models more efficiently
+(owner, 2026-12-09, P134): confirm what the judges approved, and name on the `FREE MODELS:` line what they
+missed or did well and the one change that would use them better (P134).
 
 ## Code graph
 When the project has `graphify-out/graph.json`, ask it first (`graphify query`, `path`, `explain`)
