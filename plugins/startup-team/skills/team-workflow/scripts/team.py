@@ -736,15 +736,22 @@ def commit_problems(r: Path) -> list:
 
 # P140: a checkpoint line "records commit ... next" goes stale once the commit lands; `;` or `.` ends the phrase, a sha
 # right after "records commit" means it is done (P140)
-CHECKPOINT_NEXT = re.compile(r"records commit(?! [0-9a-f]{7})[^;.\n]*\bnext\b", re.I)
+CHECKPOINT_NEXT = re.compile(r"records commit(?! [0-9a-f]{7,40}\b)[^;.\n]*\bnext\b", re.I)
 
 
 def checkpoint_next_problems(diff: str) -> list:
     """P140: a staged checkpoint line that says records commit ... next is refused (owner, 2026-12-09, P140 answer)."""
+    removed, name = set(), ""  # a line removed and added again in the same file is old, not new
+    for x in diff.split("\n"):
+        if x.startswith("diff --git "):
+            name = x.rsplit(" b/", 1)[-1]
+        elif x.startswith("-") and not x.startswith("---"):
+            removed.add((name, x[1:]))
     return sorted({f"{f} has a line saying records commit ... next, which goes stale once committed: say what is done, "
                    "then what is open, in two parts split by a semicolon"
                    for f, line in added_by_file(diff)
-                   if re.match(r"\.handoff/checkpoints/[^/]+\.md$", f) and CHECKPOINT_NEXT.search(line)})
+                   if re.match(r"\.handoff/checkpoints/[^/]+\.md$", f) and CHECKPOINT_NEXT.search(line)
+                   and (f, line[1:]) not in removed})
 
 
 STATE = r"(?:open|pending|queued)\b"
@@ -1534,13 +1541,25 @@ def rec_git_selftest() -> None:
         cp.mkdir(parents=True, exist_ok=True)
         for line, refused in (("audit done, records commit next.", True), ("Re-test passed, then records commit, audit next", True),
                               (f"records commit {sha[:7]} done; audit next.", False), ("records commit done; audit next.", False),
-                              ("the audit comes next, no commit yet", False)):
+                              ("the audit comes next, no commit yet", False),
+                              ("records commit decaffeinated, audit next", True)):
             (cp / "optimization.md").write_text(f"2026-12-09: {line}\n", encoding="utf-8")
             subprocess.run(git + ["add", "-f", ".handoff/checkpoints/optimization.md"], check=True)
             got = [x for x in commit_problems(r) if "records commit ... next" in x]
             assert bool(got) == refused, (line, got)
             subprocess.run(git + ["rm", "-qf", "--cached", ".handoff/checkpoints/optimization.md"], check=True)
             (cp / "optimization.md").unlink()
+        # P140: an old stale line committed with no final newline is re-added by git; it is not new
+        cpf = ".handoff/checkpoints/optimization.md"
+        (cp / "optimization.md").write_text("2026-12-09: audit done, records commit next.", encoding="utf-8")
+        subprocess.run(git + ["add", "-f", cpf], check=True)
+        subprocess.run(git + ["commit", "-qm", "cp", "-o", cpf], check=True)
+        with open(cp / "optimization.md", "a", encoding="utf-8") as fh:
+            fh.write("\nunrelated\n")
+        subprocess.run(git + ["add", cpf], check=True)
+        assert not any("records commit ... next" in x for x in commit_problems(r)), "an old line is not refused"
+        subprocess.run(git + ["rm", "-qf", cpf], check=True)
+        subprocess.run(git + ["commit", "-qm", "cp-rm", "-o", cpf], check=True)
         # P139: adding a QA or result file is refused while the board row still shows it open.
         board = t / "tasks.md"
         for row, fname, refused in (("| 7 | piece P7 | QA open |", "qa-P7.md", True),
