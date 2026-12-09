@@ -135,6 +135,8 @@ record when work was delegated; (3) the final output. Say plainly when one is mi
   name the line.
 - A result that warns shipping has a consequence (it bills someone, changes what users see,
   rewrites live data): list it under PENDING until the owner's 1/0 on it is on record.
+- A QA `UNCLEAR` that the builder closed is listed under PENDING (owner, 2026-12-09, P130) until the
+  owner's line on it is on record (P130).
 - Installed plugins and outside skills rank below the owner's answers, the brief and CLAUDE.md.
   Check the diff for their habits winning: required work cut in the name of brevity (a VERIFY
   command not run, a named test, note or result section missing, an approved design detail
