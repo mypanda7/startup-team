@@ -186,7 +186,9 @@ These add to the numbered steps above.
   task-board row still shows an item open (owner, 2026-12-09, P139). It is checked when the commit adds a QA,
   result or audit file and the turn folder's `tasks.md` row naming that piece uses one of these phrases only:
   `QA`, `result` or `audit-<x>` followed within two words (none of them `pass`, `fail` or `done`) by `open`, `pending` or `queued`, or `waits for QA`, `waits
-  for the result`, `waits for audit` (P139). `team.py git push-team <sha> --repo
+  for the result`, `waits for audit` (P139). The check also stops a staged checkpoint line that says "records
+  commit ... next" (owner, 2026-12-09, P140): it reads `records commit` followed, before a `;` or `.`, by `next`,
+  unless a short sha follows `records commit` (P140). `team.py git push-team <sha> --repo
   <team repo> --words <private-words file> [--project <dir>]` pushes the team repo only after the
   owner's push word (fast-forward, private words, ls-remote, plugin update). `team.py chain
   setup-change --text ... --evidence ...` does the memory entry, the exclude fix and every selftest.
