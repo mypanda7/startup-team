@@ -86,8 +86,8 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    project has one, see Sessions). Its questions go to the owner; its plan is the executor's brief.
 6. **Build.** One piece per `executor` run, with the model the decision block names. One local
    commit per piece. A BLOCKED piece waits for its answer; it is never built on an assumption.
-   With no git identity set, commit as the previous commit's author (`git -c user.name="$(git log
-   -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit ...`); never write git config.
+   Every builder commits through the guarded commands below, never plain `git commit` (owner, 2026-12-09, P126);
+   `commit-team` sets the author itself when no git identity is set. Never write git config.
 7. **Check it yourself.** After a piece that changes a screen, look at it in a real browser at the
    project's breakpoints, check the console, and save `browser-pass.md` in the turn folder.
 8. **QA.** A DEVIATION that differs from an owner answer or changes what users see goes to the owner
@@ -207,6 +207,9 @@ These add to the numbered steps above.
   digit and no space); anything else in them is not recognised. The check cannot tell
   made-up from real: there, a typed value with no key format that is not one of the values read passes (P124).
   A builder that a guard stops reports it, and never rewrites the line to get past (owner, 2026-12-09).
+  Every builder (a Developer session, an `executor`) commits only through `team.py git commit-team` or, for a
+  project's notes and records, `team.py git records-commit`, never plain `git commit` or `git add`
+  (owner, 2026-12-09, P126); each brief names the exact command (P126).
   `team.py git push-project [sha] [--branch b] [--words
   <file>] [--dry-run]` (only after the owner's push word for that project; a push of a project's own repo skips
   that project's own list too, never in the team repo (owner, 2026-12-09, P122)); `team.py git status

@@ -45,7 +45,7 @@ A path to the turn folder (read the piece named as yours) or an inline brief. It
   from. A fact the brief lacks is a BLOCKED, not a read-everything hunt.
 - RULES: the project rules and notes that apply. Open the section named, and obey it.
 - VERIFY: the exact commands and the outcome each must show.
-- COMMIT: the subject line.
+- COMMIT: the subject line and the exact guarded command to run (P126).
 
 ## Preflight first
 If the project keeps a preflight sheet for this kind of piece (a short "read this before a backend
@@ -96,11 +96,11 @@ brief names.
    that it failed. A test that passes without the fix proves nothing.
 6. When every VERIFY command shows the required outcome, make ONE commit, with the script where it
    exists: `team.py git commit-team <files> --repo . [--words .handoff/private-words.txt] -m "<subject>"`
-   (it does all of the following in one call). By hand only where no script fits: `git add` by path, only
-   this piece's files (never `-A`, never unrelated uncommitted files you found in the tree),
-   subject from the brief, on the current branch, with the attribution trailer your session shows.
-   With no git identity set, commit as the previous commit's author (`git -c user.name="$(git log
-   -1 --format=%an)" -c user.email="$(git log -1 --format=%ae)" commit ...`); never write git config.
+   (it does all of the following in one call: only this piece's files, never `-A`, never unrelated
+   uncommitted files you found in the tree, the subject from the brief, the current branch, the attribution
+   trailer your session shows, and the previous commit's author when no git identity is set). Never plain
+   `git commit` or `git add`: a project's notes and records go through `team.py git records-commit` instead
+   (owner, 2026-12-09, P126). A guard stop is reported BLOCKED, never got past (see Rules). Never write git config.
    If the project marks an audit or another run as in flight (the brief says how), wait for it
    before committing. No commit while a check is red or a point is open.
 7. Write `<turn folder>/result-<piece>.md` (never overwrite another piece's or commit's record):
