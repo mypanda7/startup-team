@@ -1214,9 +1214,9 @@ def added_by_file(diff: str):
 def shaped_secret(line: str, path: str = "", repo=None) -> bool:
     """A secret shape in one added line, as both commit guards read it: a full git id on a git line is not one,
     nor is a line that only reads a password from the environment (owner, 2026-12-09), nor a value written as
-    code (P120, limits above CODE_VALUE). Where a made-up value may stand (MADE_UP_OK, with the repo given), such
-    a line is one only if it holds a real key format or a value from the repo's secret settings files
-    (owner, 2026-12-09, P124)."""
+    code (P120, limits above CODE_VALUE). Where a made-up value may stand, such a line is one only if it holds
+    a real key format or a value from the repo's secret settings files (owner, 2026-12-09, P124). Those places
+    are the MADE_UP_OK paths, and only with the repo given (P124)."""
     if GIT_WORD.search(line):
         line = GIT_SHA.sub("gitsha", line)
     if not SECRET.search(CODE_VALUE.sub(" ", ENV_READ.sub(r"\1", line))):

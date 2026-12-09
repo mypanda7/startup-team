@@ -177,7 +177,7 @@ These add to the numbered steps above.
   Scripts first (owner): `team.py git records-commit <files> -m "Team records: <task>"` does the
   stage, check and commit in one call; when its check finds a problem it puts `<redacted-fixture>` in
   place of each secret shape in the staged `.handoff/` records, and of any settings value or key format on the
-  same line, and prints the count, never the value. A records commit carries only its own
+  same line (P124), and prints the count, never the value. A records commit carries only its own
   piece's lines, or its title names every piece whose lines it carries (owner, 2026-12-01); the
   script stops when a staged answers.md or memory line names a piece (`P<n>`) the title leaves out
   (P70). `team.py git push-team <sha> --repo
@@ -197,7 +197,7 @@ These add to the numbered steps above.
   that only reads a password from the environment is no secret shape, and a typed-in value is still
   stopped (owner, 2026-12-09). Such a line is just the name, the read and its closing comma or semicolon.
   In test files and notes, made-up values pass, while real key formats and any value from the project's secret
-  settings files still stop (owner, 2026-12-09, P124). Both commit checks do this. "Still" means a line the check
+  settings files still stop (owner, 2026-12-09, P124). Both commit checks do this (P124). "Still" means a line the check
   already stopped: a value on a line with no password-like word and no earlier key shape is not looked for there,
   as before (P124). Here a test file is `*.test.*` or
   `*.spec.*` (JavaScript, TypeScript), `test_*.py`, `*_test.py` or `*_test.go`; notes are the `.md` files in a task
