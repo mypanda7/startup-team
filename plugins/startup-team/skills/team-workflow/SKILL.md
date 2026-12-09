@@ -207,9 +207,9 @@ These add to the numbered steps above.
   digit and no space); anything else in them is not recognised. The check cannot tell
   made-up from real: there, a typed value with no key format that is not one of the values read passes (P124).
   A builder that a guard stops reports it, and never rewrites the line to get past (owner, 2026-12-09).
-  Every builder (a Developer session, an `executor`) commits only through `team.py git commit-team` or, for a
-  project's notes and records, `team.py git records-commit`, never plain `git commit` or `git add`
-  (owner, 2026-12-09, P126); each brief names the exact command (P126).
+  Every builder (a Developer session, an `executor`) commits only through the guarded commit command, never
+  plain `git commit` (owner, 2026-12-09, P126). That is `team.py git commit-team` or, for a project's notes and
+  records, `team.py git records-commit`, and never `git add` by hand; each brief names the exact command (P126).
   `team.py git push-project [sha] [--branch b] [--words
   <file>] [--dry-run]` (only after the owner's push word for that project; a push of a project's own repo skips
   that project's own list too, never in the team repo (owner, 2026-12-09, P122)); `team.py git status

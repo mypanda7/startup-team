@@ -99,8 +99,8 @@ brief names.
    (it does all of the following in one call: only this piece's files, never `-A`, never unrelated
    uncommitted files you found in the tree, the subject from the brief, the current branch, the attribution
    trailer your session shows, and the previous commit's author). Never plain
-   `git commit` or `git add`: a project's notes and records go through `team.py git records-commit` instead
-   (owner, 2026-12-09, P126). A guard stop is reported BLOCKED, never got past (see Rules). Never write git config.
+   `git commit` (owner, 2026-12-09, P126), and never `git add` by hand: a project's notes and records go
+   through `team.py git records-commit` instead (P126). A guard stop is reported BLOCKED, never got past (see Rules). Never write git config.
    If the project marks an audit or another run as in flight (the brief says how), wait for it
    before committing. No commit while a check is red or a point is open.
 7. Write `<turn folder>/result-<piece>.md` (never overwrite another piece's or commit's record):
