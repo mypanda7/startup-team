@@ -65,11 +65,12 @@ within this skill. Anything on another environment needs the owner's 1 through `
 - **list**: show the test accounts that exist, by the reserved pattern.
 - **delete `<stamp>`**: purge one run.
 - **delete** (no stamp): purge EVERY stamped account matching the reserved pattern, never a
-  standing one (P141). Print the count first and confirm it is only the reserved pattern before
-  running.
+  standing one (P141). Print the count first and confirm it is only the reserved pattern, and none
+  on the project's standing list (P141), before running.
 
 ## Deleting safely
-- Match only the reserved pattern. Never a wider filter, never a real domain.
+- Match only the reserved pattern, and skip the project's standing list (P141). Never a wider
+  filter, never a real domain.
 - Delete dependents before the user (sign-up rows, invitations, memberships). Removing the user
   first strands the link and blocks the delete.
 - Read back afterwards: the list for that stamp must be empty.
