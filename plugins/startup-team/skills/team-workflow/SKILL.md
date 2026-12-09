@@ -87,7 +87,7 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
 6. **Build.** One piece per `executor` run, with the model the decision block names. One local
    commit per piece. A BLOCKED piece waits for its answer; it is never built on an assumption.
    Every builder commits through the guarded commands below, never plain `git commit` (owner, 2026-12-09, P126);
-   `commit-team` sets the author itself when no git identity is set. Never write git config.
+   `commit-team` uses the previous commit's author. Never write git config.
 7. **Check it yourself.** After a piece that changes a screen, look at it in a real browser at the
    project's breakpoints, check the console, and save `browser-pass.md` in the turn folder.
 8. **QA.** A DEVIATION that differs from an owner answer or changes what users see goes to the owner

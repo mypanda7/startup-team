@@ -98,7 +98,7 @@ brief names.
    exists: `team.py git commit-team <files> --repo . [--words .handoff/private-words.txt] -m "<subject>"`
    (it does all of the following in one call: only this piece's files, never `-A`, never unrelated
    uncommitted files you found in the tree, the subject from the brief, the current branch, the attribution
-   trailer your session shows, and the previous commit's author when no git identity is set). Never plain
+   trailer your session shows, and the previous commit's author). Never plain
    `git commit` or `git add`: a project's notes and records go through `team.py git records-commit` instead
    (owner, 2026-12-09, P126). A guard stop is reported BLOCKED, never got past (see Rules). Never write git config.
    If the project marks an audit or another run as in flight (the brief says how), wait for it
