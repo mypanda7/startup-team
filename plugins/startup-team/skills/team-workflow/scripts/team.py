@@ -1866,7 +1866,8 @@ def added_lines(diff: str) -> str:
 
 
 def push_checked(repo: Path, sha: str, branch: str, words_file, dry_run: bool) -> str:
-    """Push one exact commit to origin/<branch>: fast-forward only, blocked names and private words checked first."""
+    """Push one exact commit to origin/<branch>: fast-forward only; blocked names checked first, and private words too
+    unless the list is the repo's own (own_list)."""
     if words_file and not Path(words_file).is_file():
         raise SystemExit(f"STOP: words file not found: {words_file}")
     sha = run_git(repo, "rev-parse", "--verify", sha + "^{commit}").strip()
@@ -1879,12 +1880,14 @@ def push_checked(repo: Path, sha: str, branch: str, words_file, dry_run: bool) -
     if blocked:
         raise SystemExit("STOP: blocked file(s) in the range: " + ", ".join(blocked[:5]))
     text = added_lines(run_git(repo, "diff", base, sha)) + "\n" + run_git(repo, "log", "--format=%B", f"{base}..{sha}")
-    hits = word_hits(text, words_file)
+    own = own_list(repo, words_file)
+    hits = 0 if own else word_hits(text, words_file)
     if hits:
         raise SystemExit(f"STOP: {hits} private-word hit(s); nothing pushed")
     n = run_git(repo, "rev-list", "--count", f"{base}..{sha}").strip()
     if dry_run:
-        print(f"ready: {sha[:7]} ({n} commit(s)) fast-forward of {base}, 0 private-word hits (dry run, nothing pushed)")
+        checked = "own word list not applied" if own else "0 private-word hits"
+        print(f"ready: {sha[:7]} ({n} commit(s)) fast-forward of {base}, {checked} (dry run, nothing pushed)")
         return sha
     run_git(repo, "push", "-q", "origin", f"{sha}:refs/heads/{branch}")
     remote = run_git(repo, "ls-remote", "origin", f"refs/heads/{branch}").split()[:1]
@@ -1929,8 +1932,8 @@ def bump_patch(repo: Path):
 
 
 def own_list(repo: Path, words_file) -> bool:
-    """P121: the words file is the .handoff list at the committed repo's root, so it does not stop the commit
-    (owner, 2026-12-09). Never in the team setup repo, which holds the marketplace file."""
+    """The words file is the .handoff list at this repo's root, so it does not stop the repo's commits (P121) or pushes
+    (P122) (owner, 2026-12-09). Never in the team setup repo, which holds the marketplace file."""
     if not words_file:
         return False
     top = Path(run_git(repo, "rev-parse", "--show-toplevel").strip())  # --repo may name a subfolder
@@ -2045,6 +2048,8 @@ def chain_setup_change(a) -> None:
 
 
 def git_selftest() -> None:
+    import contextlib
+    import io
     import tempfile
     with tempfile.TemporaryDirectory() as tmp:
         f = Path(tmp) / "x.md"
@@ -2202,6 +2207,25 @@ def git_selftest() -> None:
             raise AssertionError("missing words file passed")
         except SystemExit as e:
             assert "words file" in str(e), "missing words file is a STOP"
+        # P122: the repo's own list does not stop its push; another list and the team repo still do
+        (c / "p.txt").write_text("ownbrand secretbrand\n", encoding="utf-8")
+        git_commit_team(ns(repo=str(c), files=["p.txt"], message="p", bump=False, words=str(own), trailer=""))
+
+        def pushes(listed) -> str:
+            out = io.StringIO()
+            try:
+                with contextlib.redirect_stdout(out):
+                    push_checked(c, "HEAD", "main", str(listed), True)
+            except SystemExit as e:
+                assert "private-word" in str(e), e
+                return ""
+            return out.getvalue()
+
+        assert "own word list not applied" in pushes(own), "P122: own list pushes, and says so"
+        assert not pushes(words), "P122: a list from elsewhere still stops"
+        market.write_text("{}", encoding="utf-8")
+        assert not pushes(own), "P122: never in the team repo"
+        market.unlink()
 
 
 def main() -> None:

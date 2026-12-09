@@ -192,7 +192,8 @@ These add to the numbered steps above.
   stopped (owner, 2026-12-09). Such a line is just the name, the read and its closing comma or semicolon.
   A builder that a guard stops reports it, and never rewrites the line to get past (owner, 2026-12-09).
   `team.py git push-project [sha] [--branch b] [--words
-  <file>] [--dry-run]` (only after the owner's push word for that project); `team.py git status
+  <file>] [--dry-run]` (only after the owner's push word for that project; a push of a project's own repo skips
+  that project's own list too, never in the team repo (owner, 2026-12-09, P122)); `team.py git status
   [--repo]` (one line: branch, ahead/behind, changed); `team.py git sync [--repo]` (fast-forward
   only, never merge, rebase, stash or switch). A session runs git by hand only where no script fits,
   and says why in one line.
