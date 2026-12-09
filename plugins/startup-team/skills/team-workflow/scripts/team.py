@@ -738,8 +738,8 @@ BOARD_OPEN = {"qa": re.compile(r"\bQA open\b|\bwaits? for QA\b", re.I),
 
 
 def board_open_problems(r: Path) -> list:
-    """P139 (owner, 2026-12-09): a records commit that adds a QA or result file is refused while the turn folder's
-    tasks.md row naming that piece still shows the item open; the phrases are the P139 builder's list."""
+    """P139: a records commit is refused while a task-board row still shows an item open; it is checked when the
+    commit adds a QA or result file and the turn folder's tasks.md row naming that piece uses one of these phrases only."""
     out = []
     added = subprocess.run(["git", "-C", str(r), "diff", "--cached", "--name-only", "--diff-filter=A"],
                            capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.splitlines()
@@ -1510,7 +1510,7 @@ def rec_git_selftest() -> None:
             assert bool(got) == refused, (body, got)
         (t / "result-P1.md").write_text(keep137, encoding="utf-8")
         subprocess.run(git + ["add", "-f", ".handoff"], check=True)
-        # P139 (owner, 2026-12-09): adding a QA or result file is refused while the board row still shows it open.
+        # P139: adding a QA or result file is refused while the board row still shows it open.
         board = t / "tasks.md"
         for row, fname, refused in (("| 7 | piece P7 | QA open |", "qa-P7.md", True),
                                     ("| 7 | piece P7 | QA PASS (qa-P7.md) |", "qa-P7.md", False),

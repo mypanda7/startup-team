@@ -182,10 +182,10 @@ These add to the numbered steps above.
   script stops when a staged answers.md or memory line names a piece (`P<n>`) the title leaves out
   (P70). The check also stops on a result file with no commit id (owner, 2026-12-09, P137): it reads the staged
   ones, and the id is a `COMMIT: <id>` line or named in the file's first 8 lines (P137). A piece that builds
-  nothing may write `COMMIT: not applicable: <why>` instead (owner, 2026-12-09, P138), with a reason of at least 4 characters (P138). A records commit that adds a QA or
-  result file is refused while the turn folder's `tasks.md` row naming that piece still shows that item as open
-  (owner, 2026-12-09, P139); the phrases it looks for are `QA open` and `waits for QA` for a QA file, `waits for the
-  result` and `result open` for a result file (P139). `team.py git push-team <sha> --repo
+  nothing may write `COMMIT: not applicable: <why>` instead (owner, 2026-12-09, P138), with a reason of at least 4 characters (P138). A records commit is refused while a
+  task-board row still shows an item open (owner, 2026-12-09, P139). It is checked when the commit adds a QA or
+  result file and the turn folder's `tasks.md` row naming that piece uses one of these phrases only: `QA open` or
+  `waits for QA` for a QA file, `waits for the result` or `result open` for a result file (P139). `team.py git push-team <sha> --repo
   <team repo> --words <private-words file> [--project <dir>]` pushes the team repo only after the
   owner's push word (fast-forward, private words, ls-remote, plugin update). `team.py chain
   setup-change --text ... --evidence ...` does the memory entry, the exclude fix and every selftest.
