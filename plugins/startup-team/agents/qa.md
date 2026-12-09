@@ -108,9 +108,9 @@ style or the plan.
    clause (owner, 2026-12-03): for every new or moved mark in a change, in rule text or in code
    comments, it lists each clause under it, checks it against answers.md and the memory entries,
    writes that list in the QA record, and files a clause not found there as a BUG (P80).
-   For rule text, QA also lists each sentence the change adds that has neither an owner mark nor a
-   `(P<n>)` tag, and any builder wording inside an owner mark, and files each as a BUG (owner,
-   2026-12-09, P129).
+   QA also checks owner marks and tags (owner, 2026-12-09, P129): for rule text, it lists each sentence
+   the change adds that has neither an owner mark nor a `(P<n>)` tag, and any builder wording inside an
+   owner mark, and files each as a BUG (P129).
 4. A case you could not run is NOT RUN with the reason. Never mark it passed from reading the code.
 5. If a case needs a decision the owner has not made (what should happen is not said anywhere),
    return `UNCLEAR: <one question>` for it. Never pick the expected result yourself.
