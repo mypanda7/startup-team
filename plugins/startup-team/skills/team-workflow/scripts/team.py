@@ -729,7 +729,30 @@ def commit_problems(r: Path) -> list:
     out += left_out_problems(r)
     out += audit_brief_problems(r, [n for n in names if n])
     out += browser_check_problems(r, [n for n in names if n])
+    out += board_open_problems(r)
     return sorted(set(out))
+
+
+BOARD_OPEN = {"qa": re.compile(r"\bQA open\b|\bwaits? for QA\b", re.I),
+              "result": re.compile(r"\bwaits? for (the )?result\b|\bresult open\b", re.I)}
+
+
+def board_open_problems(r: Path) -> list:
+    """P139 (owner, 2026-12-09): a records commit that adds a QA or result file is refused while the turn folder's
+    tasks.md row naming that piece still shows the item open; the phrases are the P139 builder's list."""
+    out = []
+    added = subprocess.run(["git", "-C", str(r), "diff", "--cached", "--name-only", "--diff-filter=A"],
+                           capture_output=True, text=True, encoding="utf-8", errors="replace").stdout.splitlines()
+    for n in added:
+        m = re.match(r"(\.handoff/.+/)(qa|result)-([^/]+)\.md$", n)
+        if not m:
+            continue
+        piece = re.compile(rf"(?<![\w-]){re.escape(m.group(3))}(?![\w-])")
+        for row in staged_text(r, m.group(1) + "tasks.md").splitlines():
+            if row.startswith("|") and piece.search(row) and BOARD_OPEN[m.group(2)].search(row):
+                out.append(f"{m.group(1)}tasks.md row for {m.group(3)} still shows it open, but this commit adds {n}: "
+                           "update the row in this commit")
+    return out
 
 
 def browser_check_problems(r: Path, names: list) -> list:
@@ -1487,6 +1510,21 @@ def rec_git_selftest() -> None:
             assert bool(got) == refused, (body, got)
         (t / "result-P1.md").write_text(keep137, encoding="utf-8")
         subprocess.run(git + ["add", "-f", ".handoff"], check=True)
+        # P139 (owner, 2026-12-09): adding a QA or result file is refused while the board row still shows it open.
+        board = t / "tasks.md"
+        for row, fname, refused in (("| 7 | piece P7 | QA open |", "qa-P7.md", True),
+                                    ("| 7 | piece P7 | QA PASS (qa-P7.md) |", "qa-P7.md", False),
+                                    ("| 7 | piece P7 | QA open |", "result-P7.md", False),
+                                    ("| 7 | piece P70 | QA open |", "qa-P7.md", False),
+                                    ("| 7 | piece P7 | waits for the result |", "result-P7.md", True)):
+            board.write_text("# board\n" + row + "\n", encoding="utf-8")
+            (t / fname).write_text(f"COMMIT: team {sha}.\n", encoding="utf-8")
+            subprocess.run(git + ["add", "-f", ".handoff/t1/tasks.md", f".handoff/t1/{fname}"], check=True)
+            got = [x for x in commit_problems(r) if "still shows it open" in x]
+            assert bool(got) == refused, (row, fname, got)
+            subprocess.run(git + ["rm", "-qf", "--cached", ".handoff/t1/tasks.md", f".handoff/t1/{fname}"], check=True)
+            board.unlink()
+            (t / fname).unlink()
         # Audit W T1: FILES is checked against every commit on the COMMIT line together.
         (r / "x" / "c.py").write_text("c\n", encoding="utf-8")
         subprocess.run(git + ["add", "x/c.py"], check=True)
