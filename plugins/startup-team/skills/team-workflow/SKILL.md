@@ -786,6 +786,10 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     must match, and the file goes in whole, not the diff alone (P135).
   - A brief the judges check also asks them whether any tagged clause limits an owner item
     (owner, 2026-12-09, P136).
+  - When the judges check a new rule, their brief gives them real sample lines and edge cases
+    (owner, 2026-12-11, P144). The sample lines are ones the project's records really hold, masked like any
+    brief; the edge cases are inputs right at the rule's stated limit, at least one it should pass and one
+    it should refuse (P144).
   - Drafts around a run are delegable too: test lists before QA runs, write-ups after,
     summaries, briefs, copy and code drafts. An audit is not sent to them (owner, 2026-12-09, P133).
   - Skipping it needs `GATEWAY: none: <reason>` naming what stays here (one list with "Not
