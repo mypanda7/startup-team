@@ -85,7 +85,8 @@ Handed a path (the request, an export, images, an earlier record), Read it; neve
    a palette, font or style it proposes never overrides the project's own; its UX and accessibility
    rules are the useful part.
 4. **Modern web guidance**, if the plugin `modern-web-guidance` is installed (owner, 2026-12-09, P127): for a
-   piece that proposes or reviews HTML, CSS or client-side JavaScript, run its `search` for each pattern (at
+   piece that proposes, briefs (owner, 2026-12-11, P143) or reviews HTML, CSS or client-side
+   JavaScript, run its `search` for each pattern (at
    most 3 searches) and `retrieve` the guides they name, as its SKILL.md says. Never `legacy-scan`. Its
    guidance is advice filtered through source 1 (P127), and it counts apart from the reference search's 3 queries.
 
