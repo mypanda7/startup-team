@@ -1780,7 +1780,7 @@ def selftest() -> int:
         mark, at = len(front_behaviour["bodies"]), len(buf.getvalue())
         assert gw(*one) == 1 and "--- answer" not in buf.getvalue()[at:] and "failed twice" in buf.getvalue()[at:]
         assert [n for _, n in asked(mark)] == [False, True] * (len(asked(mark)) // 2), asked(mark)
-        assert f"failed twice ({len(asked(mark))} tries:" in buf.getvalue()[at:]  # QA B5: every try is counted
+        assert f"failed twice ({len(asked(mark))} tries:" in buf.getvalue()[at:]  # QA B5: every try is counted (P145)
         # P88: a keep-alive line while a launch is open
         front_behaviour.update(kind="slow", sleep=0.3)
         gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1",
