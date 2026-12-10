@@ -787,7 +787,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
   - A brief the judges check also asks them whether any tagged clause limits an owner item
     (owner, 2026-12-09, P136).
   - When the judges check a new rule, their brief gives them real sample lines and edge cases
-    (owner, 2026-12-11, P144). The sample lines are ones the project's records really hold, masked like any
+    (owner, 2026-12-11, P144). The sample lines are real ones the project holds, in its records, files or
+    history, masked like any
     brief; the edge cases include at least one it should pass and one it should refuse, right at any limit
     the rule states (P144).
   - Drafts around a run are delegable too: test lists before QA runs, write-ups after,
