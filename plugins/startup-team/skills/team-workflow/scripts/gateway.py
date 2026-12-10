@@ -661,26 +661,49 @@ def brief_refused(rc: int, row: dict) -> bool:
     return rc == 2 and "--model" not in str(row.get("error") or "")
 
 
+# P145: the words a verdict is made of
+VERDICT_WORDS = re.compile(r"(?<![A-Za-z0-9])(?:(?:(?:final|overall)[\W_]+)?(?:verdict|result)[\W_]+)?"
+                           r"(?:pass(?:ed)?|fail(?:ed)?|approved?|rejected|fixes(?:[\W_]+(?:needed|required))?|lgtm)"
+                           r"(?![A-Za-z0-9])", re.I)
+REASON_NUDGE = "\n\nYour last reply was a verdict with no reason. Give your verdict and say why."  # P145
+
+
+def bare_verdict(text: str) -> bool:
+    """P145: verdict words and nothing else, such as PASS, **Final verdict: FAIL** or LGTM."""
+    return bool(VERDICT_WORDS.search(text)) and not re.search(r"[^\W_]", VERDICT_WORDS.sub("", text))
+
+
+def launch_reasoned(a) -> int:
+    """P145 (owner, 2026-12-11): a verdict with no reason is no answer, and it is asked again. Asked once more,
+    the same model with a reminder; each bare reply counts as a fail and is kept beside the answer file (P145)."""
+    brief, out, rc = a.brief, Path(a.out), 1
+    for _ in range(2):
+        rc = cmd_launch(a)
+        if rc or not bare_verdict(out.read_text(encoding="utf-8")):
+            break
+        rc, first = 1, a.row["id"]
+        append_review(Path(a.project), first, "fail", "a verdict with no reason")
+        say("failed: a verdict with no reason")
+        out.replace(out.with_name(first + ".no-reason.txt"))
+        nudged = out.with_name(first + ".reason.brief.txt")
+        nudged.write_text(Path(brief).read_text(encoding="utf-8") + REASON_NUDGE, encoding="utf-8")
+        a.brief = str(nudged)
+    a.brief = brief
+    return rc
+
+
 def cmd_launch_cli(a) -> int:
     """P119: `launch` with no model, or an auto route, tries the same models in the same order as `ask`; it has no
     timeout or rate-limit retry."""
     if not a.model.startswith("auto"):
-        return cmd_launch(a)
+        return launch_reasoned(a)
     for model in route_tries(read_ledger(Path(a.project)), a.job, a.model):
         la = argparse.Namespace(**vars(a))
         la.model = model
-        rc = cmd_launch(la)
+        rc = launch_reasoned(la)
         if rc == 0 or brief_refused(rc, la.row):
             break
     return rc
-
-
-REASON_NUDGE = "\n\nYour last reply was a verdict with no reason. Give your verdict and say why."
-
-
-def bare_verdict(text: str) -> bool:
-    """P145: a verdict word and nothing else, such as PASS or **Verdict: FAIL**."""
-    return bool(re.fullmatch(r"[\W_]*(?:verdict[\W_]+)?(?:pass|fail|approved|fixes)[\W_]*", text, re.I))
 
 
 def cmd_ask(a) -> int:
@@ -710,21 +733,13 @@ def cmd_ask(a) -> int:
     no_auto = getattr(a, "no_auto", False)  # P106: a judge call; the cycle moves on to the next judge itself
     # a judge is asked as named, an auto route included (P119)
     tries = [a.model] if no_auto else route_tries(read_ledger(project), a.job, a.model)
-    ran, stretched, nudged = [], False, False
-
-    def no_reason(rc: int, row: dict, out: Path) -> bool:
-        """P145 (owner, 2026-12-11): a verdict with no reason is no answer. It counts as a fail (P145)."""
-        if rc or no_auto or not bare_verdict(out.read_text(encoding="utf-8")):  # a judge: cmd_cycle checks it (P145)
-            return False
-        append_review(project, row.get("id", ""), "fail", "a verdict with no reason")
-        say("failed: a verdict with no reason")
-        return True
-
+    ran, stretched = [], False
+    call = cmd_launch if no_auto else launch_reasoned  # a judge: cmd_cycle asks it again itself (P145)
     for n, m in enumerate(tries):
         out = folder / f"{stem}{'' if n == 0 else '-' + str(n + 1)}.out.txt"
         la = argparse.Namespace(**vars(a))
         la.brief, la.out, la.model, la.terms = str(brief), str(out), m, str(terms)
-        rc = cmd_launch(la)
+        rc = call(la)
         ran.append(la.row)
         if rc == 1 and not stretched and la.row.get("error_class") == "timeout":
             # P77 (owner, 2026-12-03): a slow, smarter model gets one more try with a longer limit.
@@ -733,16 +748,8 @@ def cmd_ask(a) -> int:
             out = folder / f"{stem}-{n + 1}-long.out.txt"
             la.out = str(out)
             say(f"timed out: one more try on {m} with {la.timeout:.0f} s")
-            rc = cmd_launch(la)
+            rc = call(la)
             ran.append(la.row)
-        if no_reason(rc, la.row, out):
-            rc = 1
-            if not nudged:  # ask it again: the same model once, told to give its reason, then the next try (P145)
-                nudged = True
-                brief = folder / f"{stem}.reason.brief.txt"
-                brief.write_text(Path(la.brief).read_text(encoding="utf-8") + REASON_NUDGE, encoding="utf-8")
-                tries.insert(n + 1, m)
-            continue
         if rc == 0:
             a.row = la.row
             say("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
@@ -766,9 +773,9 @@ def cmd_ask(a) -> int:
         out = folder / f"{stem}-{len(tries) + 1}.out.txt"
         la = argparse.Namespace(**vars(a))
         la.brief, la.out, la.model, la.terms = str(brief), str(out), tries[-1], str(terms)
-        rc = cmd_launch(la)
+        rc = call(la)
         ran.append(la.row)
-        if rc == 0 and not no_reason(rc, la.row, out):
+        if rc == 0:
             a.row = la.row
             say("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
             say(out.read_text(encoding="utf-8"))
@@ -977,14 +984,11 @@ def cmd_cycle(a) -> int:
                  .splitlines() if x.strip()]
         # reasoning models think aloud first, so the verdict is the last APPROVED or FIXES line
         at = [k for k, x in enumerate(lines) if x.strip(" *#`_").upper().startswith(("APPROVED", "FIXES"))]
-        word = lines[at[-1]].strip(" *#`_") if at else ""
-        reason = "\n".join([re.sub(r"^(APPROVED|FIXES)", "", word, flags=re.I)] + lines[at[-1] + 1:]) if at else ""
-        reason = reason.strip(" \n*#`_:.-")
-        # no verdict, or one with no reason (P145): a failed review for this judge only, then it is asked again
-        if not re.search(r"[^\W_]", reason):
+        # no verdict, or nothing but verdict words (P145): a failed review for this judge only, then it is asked again
+        if not at or bare_verdict("\n".join(lines)):
             append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line with a reason")
             return 0, None
-        if word.upper().startswith("APPROVED"):
+        if lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
             # P99: cmd_review scores this approval once the final check of the answer is recorded
             # shortcut: only approvals are scored, score FIXES too if judges start objecting to good answers
             append_ledger(project, {"kind": "judged", "id": row.get("id", ""), "of": st["id"],
@@ -992,7 +996,9 @@ def cmd_cycle(a) -> int:
             say(f"{step()}: judge {j} approved")
             return 0, True
         else:
-            st["fixes"] = reason
+            # the fixes follow the verdict, on its line or under it, else they came before it (P145)
+            rest = VERDICT_WORDS.sub("", lines[at[-1]], count=1).strip(" *#`_:.-")
+            st["fixes"] = ("\n".join([rest] + lines[at[-1] + 1:]).strip() or "\n".join(lines[:at[-1]]).strip())
         n = max(1, sum(1 for x in st["fixes"].splitlines() if re.match(r"\s*\d+[.)]", x)))
         say(f"{step()}: judge {j} asked for {n} fix(es)")
         append_review(project, st["id"], "fail", f"cycle judge {j}: " + st["fixes"][:150])
@@ -1728,29 +1734,50 @@ def selftest() -> int:
         assert "cycle 2: judges 1 and 2 disagree; judge 3 decides" in got and "cycle 2: judge 3 approved" in got
         assert any(r.get("kind") == "review" and "no APPROVED or FIXES" in r.get("note", "") for r in read_ledger(project))
         assert not any(r.get("kind") == "review" and "no verdict" in r.get("note", "") for r in read_ledger(project))
-        # P145: a judge's APPROVED or FIXES with no reason is no verdict: it is asked once more
-        for bare in ("APPROVED", "**FIXES**"):
+        # P145: a judge's verdict with nothing but verdict words is no verdict: it is asked once more
+        for bare in ("APPROVED", "**FIXES**", "FIXES NEEDED", "APPROVED\nVerdict: APPROVED"):
             front_behaviour.update(kind="seq", answers=["d", bare, "APPROVED: meets it", "APPROVED\nok"])
             mark, at = len(front_behaviour["bodies"]), len(buf.getvalue())
             assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 0, bare
             assert "judge 1 gave no verdict; asking it once more" in buf.getvalue()[at:], bare
             assert len(front_behaviour["bodies"]) - mark == 4, bare
-        assert all(bare_verdict(s) for s in ("PASS", " pass\n", "**Verdict: FAIL**", "APPROVED.", "FIXES"))
-        assert not any(bare_verdict(s) for s in ("PASS: marks are scoped", "FAIL\n1. wrong", "passing", "ok", ""))
-        # P145: `ask` asks the same model again, with the reminder; the reasoned answer is the one handed back
+        # P145: a reason before the verdict counts, for an approval and for fixes
+        front_behaviour.update(kind="seq", answers=["d", "It meets every point.\nAPPROVED", "Fine.\nAPPROVED"])
+        mark = len(front_behaviour["bodies"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 0
+        assert len(front_behaviour["bodies"]) - mark == 3
+        front_behaviour.update(kind="seq", answers=["d", "Say it in blue.\nFIXES", "d2", "APPROVED\nok",
+                                                    "APPROVED\nok"])
+        mark = len(front_behaviour["bodies"])
+        assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 0
+        assert "Say it in blue." in json.loads(front_behaviour["bodies"][mark + 2])["messages"][0]["content"]
+        for s in ("PASS", " pass\n", "**Verdict: FAIL**", "APPROVED.", "FIXES", "PASSED", "Final verdict: PASS",
+                  "Result: PASS", "APPROVE", "REJECTED", "LGTM", "FIXES REQUIRED"):
+            assert bare_verdict(s), s
+        for s in ("PASS: marks are scoped", "FAIL\n1. wrong", "It is fine.\nPASS", "passing", "ok", "", "Results"):
+            assert not bare_verdict(s), s
+        # P145: `ask` and `launch` ask the same model again, with the reminder, and hand back the reasoned answer
+        def asked(mark):
+            return [(b["model"], "with no reason" in b["messages"][0]["content"])
+                    for b in map(json.loads, front_behaviour["bodies"][mark:])]
         one = ("ask", "--base-url", base, "--job", "bare", "--text", "Review this public line.", "--model", "mb")
         front_behaviour.update(kind="seq", answers=["PASS", "PASS: the line is clear"])
         mark, at = len(front_behaviour["bodies"]), len(buf.getvalue())
         assert gw(*one) == 0 and "the line is clear" in buf.getvalue()[at:]
-        sent = [json.loads(b.decode("utf-8")) for b in front_behaviour["bodies"][mark:]]
-        assert [s["model"] for s in sent] == ["mb", "mb"], sent
-        assert "with no reason" not in sent[0]["messages"][0]["content"]
-        assert "with no reason" in sent[1]["messages"][0]["content"]
+        assert asked(mark) == [("mb", False), ("mb", True)], asked(mark)
         assert any(r.get("note") == "a verdict with no reason" for r in read_ledger(project))
-        # P145: never a reason -> no answer is handed back
+        (project / "bare.md").write_text("Review this public line.", encoding="utf-8")
+        front_behaviour.update(kind="seq", answers=["LGTM", "LGTM: the line is clear"])
+        mark = len(front_behaviour["bodies"])
+        assert gw("launch", "--base-url", base, "--job", "bare", "--model", "mb", "--brief", str(project / "bare.md"),
+                  "--out", str(project / "bare.out.txt")) == 0
+        assert asked(mark) == [("mb", False), ("mb", True)], asked(mark)
+        assert "the line is clear" in (project / "bare.out.txt").read_text(encoding="utf-8")
+        # P145: never a reason -> no answer is handed back; the next model is asked without the reminder first
         front_behaviour.update(kind="seq", answers=["FAIL"] * 6)
-        at = len(buf.getvalue())
+        mark, at = len(front_behaviour["bodies"]), len(buf.getvalue())
         assert gw(*one) == 1 and "--- answer" not in buf.getvalue()[at:] and "failed twice" in buf.getvalue()[at:]
+        assert [n for _, n in asked(mark)] == [False, True] * (len(asked(mark)) // 2), asked(mark)
         # P88: a keep-alive line while a launch is open
         front_behaviour.update(kind="slow", sleep=0.3)
         gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1",
