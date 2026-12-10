@@ -675,6 +675,14 @@ def cmd_launch_cli(a) -> int:
     return rc
 
 
+REASON_NUDGE = "\n\nYour last reply was a verdict with no reason. Give your verdict and say why."
+
+
+def bare_verdict(text: str) -> bool:
+    """P145: a verdict word and nothing else, such as PASS or **Verdict: FAIL**."""
+    return bool(re.fullmatch(r"[\W_]*(?:verdict[\W_]+)?(?:pass|fail|approved|fixes)[\W_]*", text, re.I))
+
+
 def cmd_ask(a) -> int:
     """One call: write the brief, pick the model from the scores, launch, retry on another model with a good record
     and then on `auto`, print the answer. P119: no --model, or an auto route, means the pick."""
@@ -702,7 +710,16 @@ def cmd_ask(a) -> int:
     no_auto = getattr(a, "no_auto", False)  # P106: a judge call; the cycle moves on to the next judge itself
     # a judge is asked as named, an auto route included (P119)
     tries = [a.model] if no_auto else route_tries(read_ledger(project), a.job, a.model)
-    ran, stretched = [], False
+    ran, stretched, nudged = [], False, False
+
+    def no_reason(rc: int, row: dict, out: Path) -> bool:
+        """P145 (owner, 2026-12-11): a verdict with no reason is no answer. It counts as a fail (P145)."""
+        if rc or no_auto or not bare_verdict(out.read_text(encoding="utf-8")):  # a judge: cmd_cycle checks it (P145)
+            return False
+        append_review(project, row.get("id", ""), "fail", "a verdict with no reason")
+        say("failed: a verdict with no reason")
+        return True
+
     for n, m in enumerate(tries):
         out = folder / f"{stem}{'' if n == 0 else '-' + str(n + 1)}.out.txt"
         la = argparse.Namespace(**vars(a))
@@ -718,6 +735,14 @@ def cmd_ask(a) -> int:
             say(f"timed out: one more try on {m} with {la.timeout:.0f} s")
             rc = cmd_launch(la)
             ran.append(la.row)
+        if no_reason(rc, la.row, out):
+            rc = 1
+            if not nudged:  # ask it again: the same model once, told to give its reason, then the next try (P145)
+                nudged = True
+                brief = folder / f"{stem}.reason.brief.txt"
+                brief.write_text(Path(la.brief).read_text(encoding="utf-8") + REASON_NUDGE, encoding="utf-8")
+                tries.insert(n + 1, m)
+            continue
         if rc == 0:
             a.row = la.row
             say("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
@@ -743,7 +768,7 @@ def cmd_ask(a) -> int:
         la.brief, la.out, la.model, la.terms = str(brief), str(out), tries[-1], str(terms)
         rc = cmd_launch(la)
         ran.append(la.row)
-        if rc == 0:
+        if rc == 0 and not no_reason(rc, la.row, out):
             a.row = la.row
             say("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
             say(out.read_text(encoding="utf-8"))
@@ -933,11 +958,13 @@ def cmd_cycle(a) -> int:
     def judge(j: int, again: bool = False):
         check = ("Judge a delegated answer against its requirements, for correctness and quality.\n\nRequirements:\n"
                  + reqs + "\n\nAnswer to judge:\n" + st["answer"] + "\n\nReply with the first line exactly APPROVED "
-                 "if the answer meets every requirement, has no errors and is good quality. Otherwise reply with the "
-                 "first line FIXES, then a numbered list of each concrete problem and how to fix it. Nothing else. "
+                 "if the answer meets every requirement, has no errors and is good quality, then one line saying why. "
+                 "Otherwise reply with the first line FIXES, then a numbered list of each concrete problem and how "
+                 "to fix it. A verdict with no reason is not counted. Nothing else. "
                  "Do not carry out the requirements yourself: only judge the answer.")  # P99: judges redid the task
         if again:
-            check += "\n\nYour last reply had no verdict. The first line must be exactly APPROVED or exactly FIXES."
+            check += ("\n\nYour last reply had no verdict with a reason. The first line must be exactly APPROVED or "
+                      "exactly FIXES, with your reason under it.")
         rc, row = _ask_quiet(a, check, "check", st["judges"][j - 1], f"{base}-judge{j}-{st['i']}", no_auto=True)
         if rc == 1 or (rc == 2 and model_refused(project, st["judges"][j - 1])):
             st["down"] = True  # P106: this judge cannot be reached, or its name is refused; verdict() swaps it at once
@@ -950,10 +977,14 @@ def cmd_cycle(a) -> int:
                  .splitlines() if x.strip()]
         # reasoning models think aloud first, so the verdict is the last APPROVED or FIXES line
         at = [k for k, x in enumerate(lines) if x.strip(" *#`_").upper().startswith(("APPROVED", "FIXES"))]
-        if not at:  # no verdict: a failed review for this judge only (the answer is unjudged), then swap_judge
-            append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line")
+        word = lines[at[-1]].strip(" *#`_") if at else ""
+        reason = "\n".join([re.sub(r"^(APPROVED|FIXES)", "", word, flags=re.I)] + lines[at[-1] + 1:]) if at else ""
+        reason = reason.strip(" \n*#`_:.-")
+        # no verdict, or one with no reason (P145): a failed review for this judge only, then it is asked again
+        if not re.search(r"[^\W_]", reason):
+            append_review(project, row.get("id", ""), "fail", "cycle judge: no APPROVED or FIXES line with a reason")
             return 0, None
-        if lines[at[-1]].strip(" *#`_").upper().startswith("APPROVED"):
+        if word.upper().startswith("APPROVED"):
             # P99: cmd_review scores this approval once the final check of the answer is recorded
             # shortcut: only approvals are scored, score FIXES too if judges start objecting to good answers
             append_ledger(project, {"kind": "judged", "id": row.get("id", ""), "of": st["id"],
@@ -961,7 +992,7 @@ def cmd_cycle(a) -> int:
             say(f"{step()}: judge {j} approved")
             return 0, True
         else:
-            st["fixes"] = "\n".join(lines[at[-1] + 1:]).strip() or "the judge gave no reason"
+            st["fixes"] = reason
         n = max(1, sum(1 for x in st["fixes"].splitlines() if re.match(r"\s*\d+[.)]", x)))
         say(f"{step()}: judge {j} asked for {n} fix(es)")
         append_review(project, st["id"], "fail", f"cycle judge {j}: " + st["fixes"][:150])
@@ -1317,7 +1348,7 @@ def _stub(behaviour: dict):
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                     return
-                bodies[kind] = {"choices": [{"message": {"content": "APPROVED" if sent.startswith("Judge a")
+                bodies[kind] = {"choices": [{"message": {"content": "APPROVED\nok" if sent.startswith("Judge a")
                                                          else "done " + sent.split()[-1]}}], "model": "m"}
             if kind == "fixed":
                 bodies[kind] = {"choices": [{"message": {"content": behaviour["answer"]}}]}
@@ -1669,7 +1700,7 @@ def selftest() -> int:
         assert pick_model(nine + [L(50, "q", "z")], "plan") == "z"
         # P86: doer + judge 1 (FIXES, then APPROVED), judge 2 approves as is -> done
         front_behaviour.update(kind="seq", answers=["draft one", "FIXES\n1. add the word blue", "draft two blue",
-                                                    "**APPROVED**", "APPROVED"])
+                                                    "**APPROVED** all met", "APPROVED\nok"])
         mark = len(front_behaviour["bodies"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a short public line.") == 0
         sent = [json.loads(b.decode("utf-8"))["messages"][0]["content"] for b in front_behaviour["bodies"][mark:]]
@@ -1680,9 +1711,9 @@ def selftest() -> int:
         assert any(r.get("kind") == "review" and "add the word blue" in r.get("note", "") for r in read_ledger(project))
         # P86: judge 2 sends it back (verdict last); judge 1's recheck gives no verdict, so it is swapped for the next
         # model with no fail for the doer (audit-P86 T2); the new judge 1 rejects -> judge 3 decides
-        front_behaviour.update(kind="seq", answers=["d1", "APPROVED", "We think.\nFIXES\n1. wrong", "d2", "APPROVED",
+        front_behaviour.update(kind="seq", answers=["d1", "APPROVED\nok", "We think.\nFIXES\n1. wrong", "d2", "APPROVED\nok",
                                                     "musing only", "musing again", "FIXES\n1. still wrong",
-                                                    "APPROVED"])
+                                                    "APPROVED\nok"])
         mark = len(front_behaviour["bodies"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--checker-model",
                   "j1,j2,j3") == 0
@@ -1697,6 +1728,29 @@ def selftest() -> int:
         assert "cycle 2: judges 1 and 2 disagree; judge 3 decides" in got and "cycle 2: judge 3 approved" in got
         assert any(r.get("kind") == "review" and "no APPROVED or FIXES" in r.get("note", "") for r in read_ledger(project))
         assert not any(r.get("kind") == "review" and "no verdict" in r.get("note", "") for r in read_ledger(project))
+        # P145: a judge's APPROVED or FIXES with no reason is no verdict: it is asked once more
+        for bare in ("APPROVED", "**FIXES**"):
+            front_behaviour.update(kind="seq", answers=["d", bare, "APPROVED: meets it", "APPROVED\nok"])
+            mark, at = len(front_behaviour["bodies"]), len(buf.getvalue())
+            assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 0, bare
+            assert "judge 1 gave no verdict; asking it once more" in buf.getvalue()[at:], bare
+            assert len(front_behaviour["bodies"]) - mark == 4, bare
+        assert all(bare_verdict(s) for s in ("PASS", " pass\n", "**Verdict: FAIL**", "APPROVED.", "FIXES"))
+        assert not any(bare_verdict(s) for s in ("PASS: marks are scoped", "FAIL\n1. wrong", "passing", "ok", ""))
+        # P145: `ask` asks the same model again, with the reminder; the reasoned answer is the one handed back
+        one = ("ask", "--base-url", base, "--job", "bare", "--text", "Review this public line.", "--model", "mb")
+        front_behaviour.update(kind="seq", answers=["PASS", "PASS: the line is clear"])
+        mark, at = len(front_behaviour["bodies"]), len(buf.getvalue())
+        assert gw(*one) == 0 and "the line is clear" in buf.getvalue()[at:]
+        sent = [json.loads(b.decode("utf-8")) for b in front_behaviour["bodies"][mark:]]
+        assert [s["model"] for s in sent] == ["mb", "mb"], sent
+        assert "with no reason" not in sent[0]["messages"][0]["content"]
+        assert "with no reason" in sent[1]["messages"][0]["content"]
+        assert any(r.get("note") == "a verdict with no reason" for r in read_ledger(project))
+        # P145: never a reason -> no answer is handed back
+        front_behaviour.update(kind="seq", answers=["FAIL"] * 6)
+        at = len(buf.getvalue())
+        assert gw(*one) == 1 and "--- answer" not in buf.getvalue()[at:] and "failed twice" in buf.getvalue()[at:]
         # P88: a keep-alive line while a launch is open
         front_behaviour.update(kind="slow", sleep=0.3)
         gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1",
@@ -1712,10 +1766,10 @@ def selftest() -> int:
         front_behaviour.update(kind="seq", answers=["d1", "FIXES\n1. a", "d2", "FIXES\n1. b", "d3", "FIXES\n1. c"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 3
         assert "not approved after 3 cycle(s)" in buf.getvalue() and "--max-cycles 6" in buf.getvalue()
-        front_behaviour.update(kind="seq", answers=["d", "APPROVED", "APPROVED"])  # -1 = no cap
+        front_behaviour.update(kind="seq", answers=["d", "APPROVED\nok", "APPROVED\nok"])  # -1 = no cap
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "-1") == 0
         # P99: the reminder alone can settle it; the final check then scores both judges that approved the answer
-        front_behaviour.update(kind="seq", answers=["d", "musing", "APPROVED", "APPROVED"])
+        front_behaviour.update(kind="seq", answers=["d", "musing", "APPROVED\nok", "APPROVED\nok"])
         assert gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.") == 0
         assert "judge 1 is now" not in buf.getvalue().rsplit("judges:", 1)[1]
         said = [r for r in read_ledger(project) if r.get("kind") == "judged"][-2:]

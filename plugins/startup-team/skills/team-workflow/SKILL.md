@@ -791,6 +791,8 @@ OpenAI-compatible endpoint works by editing that section, such as OpenRouter's f
     history, masked like any
     brief; the edge cases include at least one it should pass and one it should refuse, right at any limit
     the rule states (P144).
+  - A free-model verdict with no reason counts as no answer, and it is asked again (owner, 2026-12-11, P145).
+    `ask` asks the same model once more, then its next try; a judge is asked once more, then swapped (P145).
   - Drafts around a run are delegable too: test lists before QA runs, write-ups after,
     summaries, briefs, copy and code drafts. An audit is not sent to them (owner, 2026-12-09, P133).
   - Skipping it needs `GATEWAY: none: <reason>` naming what stays here (one list with "Not
