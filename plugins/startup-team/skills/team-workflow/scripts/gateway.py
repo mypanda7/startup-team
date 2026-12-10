@@ -677,8 +677,10 @@ def launch_reasoned(a) -> int:
     """P145 (owner, 2026-12-11): a verdict with no reason is no answer, and it is asked again. Asked once more,
     the same model with a reminder; each bare reply counts as a fail and is kept beside the answer file (P145)."""
     brief, out, rc = a.brief, Path(a.out), 1
+    a.rows = []  # every try, for the "failed twice" count (P145)
     for _ in range(2):
         rc = cmd_launch(a)
+        a.rows.append(a.row)
         if rc or not bare_verdict(out.read_text(encoding="utf-8")):
             break
         rc, first = 1, a.row["id"]
@@ -740,7 +742,7 @@ def cmd_ask(a) -> int:
         la = argparse.Namespace(**vars(a))
         la.brief, la.out, la.model, la.terms = str(brief), str(out), m, str(terms)
         rc = call(la)
-        ran.append(la.row)
+        ran.extend(getattr(la, "rows", [la.row]))
         if rc == 1 and not stretched and la.row.get("error_class") == "timeout":
             # P77 (owner, 2026-12-03): a slow, smarter model gets one more try with a longer limit.
             stretched = True
@@ -749,7 +751,7 @@ def cmd_ask(a) -> int:
             la.out = str(out)
             say(f"timed out: one more try on {m} with {la.timeout:.0f} s")
             rc = call(la)
-            ran.append(la.row)
+            ran.extend(getattr(la, "rows", [la.row]))
         if rc == 0:
             a.row = la.row
             say("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
@@ -774,7 +776,7 @@ def cmd_ask(a) -> int:
         la = argparse.Namespace(**vars(a))
         la.brief, la.out, la.model, la.terms = str(brief), str(out), tries[-1], str(terms)
         rc = call(la)
-        ran.append(la.row)
+        ran.extend(getattr(la, "rows", [la.row]))
         if rc == 0:
             a.row = la.row
             say("--- answer (" + str(out.relative_to(project)).replace("\\", "/") + ") ---")
@@ -1778,6 +1780,7 @@ def selftest() -> int:
         mark, at = len(front_behaviour["bodies"]), len(buf.getvalue())
         assert gw(*one) == 1 and "--- answer" not in buf.getvalue()[at:] and "failed twice" in buf.getvalue()[at:]
         assert [n for _, n in asked(mark)] == [False, True] * (len(asked(mark)) // 2), asked(mark)
+        assert f"failed twice ({len(asked(mark))} tries:" in buf.getvalue()[at:]  # QA B5: every try is counted
         # P88: a keep-alive line while a launch is open
         front_behaviour.update(kind="slow", sleep=0.3)
         gw("cycle", "--base-url", base, "--job", "cyc", "--text", "Write a line.", "--max-cycles", "1",
