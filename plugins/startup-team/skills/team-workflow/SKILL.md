@@ -671,15 +671,19 @@ says it failed again, Fable is asked automatically (owner, 2026-12-11, P148).
 When a session, agent or sub-agent meets a failure, it understands the error and retries; if the error is not
 resolved it goes up one model for another cycle, then higher again, and its last resort is more effort on the
 highest model (owner, 2026-12-12, P151).
-- A failure is an error that stops the work: a failed command, tool call, test or agent run. A QA or audit
-  verdict of FAIL is not one: it goes back to the builder as before (P151).
+- A failure is an error that stops the work: a failed command, tool call, test run or agent run. These are
+  not failures here: a QA or audit finding (a failed test case or a FAIL verdict), which goes back to the
+  builder as before; a guard stop or refused access, which stay as their rules say; and a piece waiting for
+  the owner's answer (P151).
 - A cycle is: read the error, find its cause, change what it points to, try again. The first cycle runs on
   the model that met the failure (P151).
 - Each next cycle runs one model up the ladder haiku, sonnet, opus, fable; a session or agent already on
-  fable stays there (P151). Once on fable, the last resort raises the effort (owner, 2026-12-12, P151), step
-  by step up to `max` (P151).
-- A sub-agent that cannot resolve its failure after its own cycle ends BLOCKED with the error and what it
-  tried; its session reruns it with `model` one rung up and, on fable, `effort` raised: this rule is the
+  fable stays there (P151). Once on fable, the last resort raises the effort (owner, 2026-12-12, P151), one level per cycle
+  from where it ran (low, medium, high, xhigh, max) (P151). When fable at `max` still fails, the task stops:
+  the session records every cycle, reports the error to the owner as a report, not a question, and goes on
+  with its next task (P151).
+- A sub-agent that cannot resolve its failure after its own cycle reports FAILED with the error and what it
+  tried (BLOCKED stays for a decision that waits for the owner); its session reruns it with `model` one rung up and, on fable, `effort` raised: this rule is the
   instruction that lets a session set `effort` (P151). A session's own failing work goes to a sub-agent on
   the next rung, as in the P148 redo (P151).
 - The brief holds the task, the error and what was tried (P151). No question to the owner comes first, and
@@ -689,10 +693,10 @@ highest model (owner, 2026-12-12, P151).
 
 ## Rules every agent and sub-agent follows
 Every agent in `agents/` and every sub-agent it runs keeps these, beside its own file's rules:
-- On a failure: understand the error and retry; not resolved, go one model up (haiku, sonnet, opus, fable) for
-  another cycle, then higher; last resort is more effort on fable (owner, 2026-12-12, P151). End BLOCKED with the
-  error and what you tried when your own cycle does not resolve it; your session reruns you one rung up (`team-workflow`
-  skill, "Failure, retry, higher model", P151).
+- On a failure: understand the error and retry; not resolved, go one model up for another cycle, then higher;
+  last resort is more effort on the highest model (owner, 2026-12-12, P151). The ladder is haiku, sonnet, opus,
+  fable (P151). Report FAILED with the error and what you tried when your own cycle does not resolve it; your
+  session reruns you one rung up (`team-workflow` skill, "Failure, retry, higher model", P151).
 - Delegation loop (in a project whose CLAUDE.md has a gateway section): split the task into pieces ->
   `cycle --job <job> --brief <one file per piece>` -> your one check of the combined output ->
   `review pass|fail` (P96). The anonymizer and the activator never delegate;
