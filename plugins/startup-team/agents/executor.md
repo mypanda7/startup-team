@@ -141,13 +141,15 @@ NOTES FOR THE AUDITOR: <what to re-run, the riskiest line>
 8. Return six lines and nothing else:
 
 ```
-STATUS: DONE | BLOCKED
+STATUS: DONE | BLOCKED | FAILED
 COMMIT: <hash> | none
 RED WITHOUT FIX: <the failing assert, quoted, and its commit, each fix commit that adds tests named too (P149) | not applicable>
 DEVIATIONS: <n> (+ <m> neighbouring findings), all in the result file
 BLOCKED: <the one thing the main session must decide | none>
 RESULT: <path to result-<piece>.md>
 ```
+
+FAILED is for an error that your own cycle (read it, find the cause, change, retry) did not resolve: put the error and what you tried on the BLOCKED line; your session reruns you one model up (`team-workflow` skill, "Failure, retry, higher model", P151).
 
 Report what is true. "Done" means the VERIFY commands passed in this run.
 

@@ -678,8 +678,8 @@ highest model (owner, 2026-12-12, P151).
 - A cycle is: read the error, find its cause, change what it points to, try again. The first cycle runs on
   the model that met the failure (P151).
 - Each next cycle runs one model up the ladder haiku, sonnet, opus, fable; a session or agent already on
-  fable stays there (P151). Once on fable, the last resort raises the effort (owner, 2026-12-12, P151), one level per cycle
-  from where it ran (low, medium, high, xhigh, max) (P151). When fable at `max` still fails, the task stops:
+  fable stays there (P151). The last resort is more effort on the highest model (owner, 2026-12-12, P151); fable is that model (P151), and the
+  effort goes up one level per cycle from where it ran (low, medium, high, xhigh, max) (P151). When fable at `max` still fails, the task stops:
   the session records every cycle, reports the error to the owner as a report, not a question, and goes on
   with its next task (P151).
 - A sub-agent that cannot resolve its failure after its own cycle reports FAILED with the error and what it
