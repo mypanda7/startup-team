@@ -328,7 +328,8 @@ These add to the numbered steps above.
   also gets `"modelSettings": {"claude-sonnet-5-5": {"autoCompactWindow": 600000}}`, whose 30% is 180k, and
   other models stay as they are; a window already set for that model, in the project's or the user's settings,
   is kept (P147). In a project that already has the line at 30, that earlier yes covers the window: nothing is
-  asked, the window is added the same way and the owner is told in one line (P147).
+  asked, `start-team` adds the window the same way, on an on-demand start too, and tells the owner in one line
+  (P147).
   `start-team` asks it once in its step "Early compress" (skipped when the line is already set).
 - **Step 14, advisor mode.** Advisor mode is set up across the project, and all sessions, sub
   sessions, agents and sub-agents use it (owner, 2026-12-07). The advisor `start-team` writes is

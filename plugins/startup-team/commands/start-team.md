@@ -245,10 +245,10 @@ dismissed state, so the step waits for the click (or a typed reply).
     `bypassPermissions`. Main sessions (AI Tech Lead, Advisor, AI Team Optimization) keep their mode; any
     change there asks me first, every time. Why: auto mode cannot pass the Remote Control switch
     before a clear, so each pre-task clear would otherwise wait for my click.
-14. Early compress (skipped on an on-demand start). When the project's `.claude/settings.json` or
+14. Early compress (skipped on an on-demand start, except for adding the Sonnet window: P147). When the project's `.claude/settings.json` or
     `.claude/settings.local.json` already has `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` under `env`, skip
-    this step, except that where its value is "30" you still add the Sonnet window below and tell me in
-    one line (P147). Otherwise ask me once
+    this step, except that where its value is "30" and no Sonnet window is set yet you still add the one
+    below, on an on-demand start too, and tell me in one line (P147). Otherwise ask me once
     "Compress session histories early, at about 30% full (Sonnet at about 180k)?" (P147) (the question dialog, options "Yes (Recommended)" = 1
     and "Not now" = 0, a dismissed dialog = Yes; as text ending "1 = yes (recommended), 0 = no." only if no dialog can be shown). Dialog or text, your message lists the numbered choices. On my yes,
     merge `"env": {"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30"}` into the tracked `.claude/settings.json`
