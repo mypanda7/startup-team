@@ -647,8 +647,10 @@ When the owner says an output is incorrect, it is raised to a higher model, Opus
 says it failed again, Fable is asked automatically (owner, 2026-12-11, P148).
 - The redo is a sub-agent, an `Agent` call with `model: "opus"` or `model: "fable"`, started with no question
   first; asking the advisor is not the redo (P148).
-- The model that made the rejected output decides, not the session's own: an Opus output goes to Fable, any
-  other to Opus; when a Fable output is wrong too, say there is no higher model and ask what to change (P148).
+- An output Opus made is retried on Opus once, and goes to Fable only when the owner says it is wrong again
+  (owner, 2026-12-11, P148).
+- So the first "wrong" on an output goes to Opus and the next one to Fable, whatever model the session runs
+  on; when a Fable output is wrong, say there is no higher model and ask what to change (P148).
 - The session that made the output, or started the agent that made it, does the redo; a session told about
   another session's output sends that session the owner's words and which output they mean, with its file or
   commit where it has one (P148).
