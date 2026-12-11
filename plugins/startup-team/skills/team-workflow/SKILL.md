@@ -650,11 +650,13 @@ says it failed again, Fable is asked automatically (owner, 2026-12-11, P148).
 - The model that made the rejected output decides, not the session's own: an Opus output goes to Fable, any
   other to Opus; when a Fable output is wrong too, say there is no higher model and ask what to change (P148).
 - The session that made the output, or started the agent that made it, does the redo; a session told about
-  another session's output sends that session the owner's words (P148).
+  another session's output sends that session the owner's words and which output they mean, with its file or
+  commit where it has one (P148).
 - The brief holds the task, the rejected output and the owner's words on what is wrong, since the agent sees
   nothing else (P148).
 - The agent does the work itself, whatever the role's usual model is, without sending it to the gateway first;
-  where the work has a record, its `GATEWAY:` line cites a free-model review of the redo (P148).
+  where the work has a record, its `GATEWAY:` line cites a free-model review of the redo, but an audit and work
+  that is not delegable never go to a free model (P148).
 - The redo has the session's own limits: it changes only what the session may change and does only work the
   session may do, and what needs the owner's 1, QA or an audit still needs it; fixing work already assigned
   needs no new brief (P148).
