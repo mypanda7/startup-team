@@ -79,8 +79,8 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    session and starts one immediately; the only time it rests is when it has completed all the tasks queued in
    its session (owner, 2026-12-11, P146). Its queue is every task of its own not completed yet, wherever it
    came from, including those in the summary's open items, its checkpoint, the open task boards and its task
-   list, and what it sent out that has not come back (P146). A queued task counts as ongoing in every check before a
-   clear, so a session does not clear while one is queued (P146).
+   list, and what it sent out that has not come back (P146). A queued task counts as ongoing before a clear at close or
+   past the Threshold, so neither happens while one is queued (P146).
    Move on while waiting: when a session works on multiple tasks and one is stopped because it needs the
    owner's input, it moves on to the next task while waiting; the owner answers all the questions when back
    (owner, 2026-12-09, P123). A task stuck waiting for something may be left for the next one, and the session
@@ -246,8 +246,8 @@ These add to the numbered steps above.
   - Before any clear (`self`, on `RESET:`, past the Threshold, one the owner asks for, or a session
     this one started), check that nothing is ongoing: no open task-list step, no background
     command, Monitor or timer of that session running, no piece out with a sub session, no owner
-    question or approval open, no task still queued for it (P146), and for another session `get_session`
-    shows it not running.
+    question or approval open, before a clear at close or past the Threshold no task still queued for it
+    (P146), and for another session `get_session` shows it not running.
     Anything ongoing: skip the clear and say so in one line. A Threshold or owner-asked clear then
     happens once it is done; a skipped before-new-task `RESET:` clear never happens later (the task is sent anyway).
   - Clear at close (owner, 2026-11-25): a sub session whose task closes with nothing ongoing writes
