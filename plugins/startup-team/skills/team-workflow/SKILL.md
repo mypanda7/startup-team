@@ -73,11 +73,20 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    done with its task (owner, 2026-12-03); it names that step in its `wrap_up` question (a top-level
    session: its question dialog) with "Yes, proceed" as the first button, and on yes starts it at once
    (P90). That question is an open owner question, so the clear at close is skipped while it is open; a next
-   step that belongs to another role starts by sending it to that role's session (P90).
+   step that belongs to another role starts by sending it to that role's session (P90). A step already queued
+   starts without that question (P146).
+   No rest with work queued: when a session is done with work, it checks for pending or stuck tasks under its
+   session and starts one immediately; the only time it rests is when it has completed all the tasks queued in
+   its session (owner, 2026-12-11, P146). Its queue is what is its own in the summary's open items, its
+   checkpoint, the open task boards and its task list, and anything it sent out that has not come back; a
+   clear waits until the queue is done (P146).
    Move on while waiting: when a session works on multiple tasks and one is stopped because it needs the
    owner's input, it moves on to the next task while waiting; the owner answers all the questions when back
-   (owner, 2026-12-09, P123). It keeps each stopped question and puts it to the owner at the end of its turn, one
-   at a time, with no question dialog while another task can go on. Only the stopped task waits: nothing is
+   (owner, 2026-12-09, P123). A task stuck waiting for something may be left for the next one, and the session
+   goes back to it after finishing that one. A session may wait 15 minutes for the owner to answer; with no
+   answer it may work on the next task, and asks again after that task (owner, 2026-12-11, P146). It asks one
+   question at a time in its closing text and `wrap_up`, with no question dialog while another task is queued,
+   and times the 15 minutes with a background `sleep 900` (P146). Only the stopped task waits: nothing is
    guessed, and what needs the owner's 1 still waits for it (P123).
 4. **Design.** Any UI change (in the Designer sub session when the project has one, see Sessions): `designer` PROPOSE, its questions to the owner, the proposal, the
    owner's 1, then `designer` BRIEF. Nothing is built before the 1.
