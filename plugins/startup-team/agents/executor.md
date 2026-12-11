@@ -143,7 +143,7 @@ NOTES FOR THE AUDITOR: <what to re-run, the riskiest line>
 ```
 STATUS: DONE | BLOCKED | FAILED
 COMMIT: <hash> | none
-RED WITHOUT FIX: <the failing assert, quoted, and its commit, each fix commit that adds tests named too (P149) | not applicable>
+RED WITHOUT FIX: <the failing assert, quoted, and its commit, each fix commit that adds tests named too (P149) | not applicable: <why>>; every result has this line, fix or not (owner, 2026-12-12, P152)
 DEVIATIONS: <n> (+ <m> neighbouring findings), all in the result file
 BLOCKED: <the one thing the main session must decide | none>
 RESULT: <path to result-<piece>.md>

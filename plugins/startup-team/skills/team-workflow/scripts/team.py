@@ -1066,6 +1066,9 @@ def red_line_problems(r: Path, n: str, text: str) -> list:
     brief (P125)."""
     out = []
     fix = re.search(r"(?m)^FIX\b", text)
+    if text and not fix and not red_values(text):  # owner, 2026-12-12 (P152): every result has one, fix or not
+        out.append(f"no RED WITHOUT FIX line in {n}: every result has one; quote the test that failed without "
+                   f"the change and its commit, or say not applicable: <why>")
     for label, v in red_values(text):
         excused = re.match(NO_RED, v, re.I)
         seen = f"{label} {v}"  # the quote or the commit may sit in the label
@@ -1669,6 +1672,11 @@ def rec_git_selftest() -> None:
                      "  expect(x)", "def test_a():", "    assert x"):
             assert ADDED_TEST.search("+" + line), line
         assert not ADDED_TEST.search("+reassertion = 1\n+++ b/test_x.py"), "plain words and file headers"
+        # P152: every result has a RED WITHOUT FIX line, fix or not; an empty file is not judged here.
+        for body, refused in (("COMMIT: team x.\n", True), ("COMMIT: team x.\nRED WITHOUT FIX: not applicable: rule text only\n", False),
+                              ("COMMIT: team x.\nRED WITHOUT FIX: nothing\n", False), ("", False)):
+            got = [x for x in red_line_problems(r, n, body) if "no RED WITHOUT FIX line" in x]
+            assert bool(got) == refused, (body, got)
         (t / "result-P1.md").write_text(before, encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         # L0001 (owner, 2026-12-03): an audit brief's result files are tracked, with GATEWAY, MODEL and a quoted red run.
