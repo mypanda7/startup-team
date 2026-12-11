@@ -80,7 +80,7 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    its session (owner, 2026-12-11, P146). Its queue is every task of its own not completed yet, wherever it
    came from, including those in the summary's open items, its checkpoint, the open task boards and its task
    list, and what it sent out that has not come back (P146). A queued task counts as ongoing before a clear at close or
-   past the Threshold, so neither happens while one is queued (P146).
+   past the Threshold, so neither happens while one is queued (P146). Waiting for QA or an audit never holds back the next piece (owner, 2026-12-12, P150): a session starts it even when it builds on a piece still in QA, and takes QA's findings as fixes when they come (P150).
    Move on while waiting: when a session works on multiple tasks and one is stopped because it needs the
    owner's input, it moves on to the next task while waiting; the owner answers all the questions when back
    (owner, 2026-12-09, P123). A task stuck waiting for something may be left for the next one, and the session
