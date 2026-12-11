@@ -648,7 +648,8 @@ says it failed again, Fable is asked automatically (owner, 2026-12-11, P148).
 - The redo is a sub-agent, an `Agent` call with `model: "opus"` or `model: "fable"`, started with no question
   first; asking the advisor is not the redo (P148).
 - An output Opus made is retried on Opus once, and goes to Fable only when the owner says it is wrong again
-  (owner, 2026-12-11, P148).
+  (owner, 2026-12-11, P148). That retry is not repeated: a rejected redo goes to Fable even when Opus made it
+  (P148).
 - So the first "wrong" on an output goes to Opus and the next one to Fable, whatever model the session runs
   on; when a Fable output is wrong, say there is no higher model and ask what to change (P148).
 - The session that made the output, or started the agent that made it, does the redo; a session told about
