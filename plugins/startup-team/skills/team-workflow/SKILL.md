@@ -643,19 +643,24 @@ Owner, 2026-12-01; applies to every main session, sub session, agent and sub-age
   only noting it in the record (DEVIATIONS, LIMITS).
 
 ## Wrong answer, higher model
-When the owner says an output is incorrect, the session raises it to a higher model, Opus; if Opus fails and
-the owner says it failed again, the session asks Fable automatically (owner, 2026-12-11, P148).
-- The redo is a sub-agent: an `Agent` call with `model: "opus"`, and after the next "wrong" one with
-  `model: "fable"`. No question first, and asking the advisor is not the redo (P148).
-- Its brief holds the task, the rejected output and the owner's words on what is wrong, since it sees nothing
-  else. It does the work itself, whatever the role's usual model is, also where another rule would send the
-  text to the gateway first or limits which sub-agents the session starts (P148).
-- Check its answer like any sub-agent's result, then show it and say which model made it. What needs the
-  owner's 1, QA or an audit still needs it (P148).
-- The session the owner tells does this, also when another session made the output. A QA FAIL or another
-  agent's verdict does not start it; the step up after a FAIL in a build brief stays as it is (P148).
-- Each output starts again at Opus. A session already running on Opus goes straight to Fable. When Fable's
-  answer is wrong too, say there is no higher model and ask what to change (P148).
+When the owner says an output is incorrect, it is raised to a higher model, Opus; if Opus fails and the owner
+says it failed again, Fable is asked automatically (owner, 2026-12-11, P148).
+- The redo is a sub-agent, an `Agent` call with `model: "opus"` or `model: "fable"`, started with no question
+  first; asking the advisor is not the redo (P148).
+- The model that made the rejected output decides, not the session's own: an Opus output goes to Fable, any
+  other to Opus; when a Fable output is wrong too, say there is no higher model and ask what to change (P148).
+- The session that made the output, or started the agent that made it, does the redo; a session told about
+  another session's output sends that session the owner's words (P148).
+- The brief holds the task, the rejected output and the owner's words on what is wrong, since the agent sees
+  nothing else (P148).
+- The agent does the work itself, whatever the role's usual model is, without sending it to the gateway first;
+  where the work has a record, its `GATEWAY:` line cites a free-model review of the redo (P148).
+- The redo has the session's own limits: it changes only what the session may change and does only work the
+  session may do, and what needs the owner's 1, QA or an audit still needs it; fixing work already assigned
+  needs no new brief (P148).
+- The session checks the answer like any sub-agent's result, then shows it and says which model made it (P148).
+- A QA FAIL or another agent's verdict does not start this, and the step up after a FAIL in a build brief
+  stays as it is (P148).
 
 ## Rules every agent and sub-agent follows
 Every agent in `agents/` and every sub-agent it runs keeps these, beside its own file's rules:
