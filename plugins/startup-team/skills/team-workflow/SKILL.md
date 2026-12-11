@@ -77,16 +77,17 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    starts without that question (P146).
    No rest with work queued: when a session is done with work, it checks for pending or stuck tasks under its
    session and starts one immediately; the only time it rests is when it has completed all the tasks queued in
-   its session (owner, 2026-12-11, P146). Its queue is what is its own in the summary's open items, its
-   checkpoint, the open task boards and its task list, and anything it sent out that has not come back; a
-   clear waits until the queue is done (P146).
+   its session (owner, 2026-12-11, P146). Its queue is every task of its own not completed yet, wherever it
+   came from, including those in the summary's open items, its checkpoint, the open task boards and its task
+   list, and what it sent out that has not come back. A queued task counts as ongoing in every check before a
+   clear, so a session does not clear while one is queued (P146).
    Move on while waiting: when a session works on multiple tasks and one is stopped because it needs the
    owner's input, it moves on to the next task while waiting; the owner answers all the questions when back
    (owner, 2026-12-09, P123). A task stuck waiting for something may be left for the next one, and the session
-   goes back to it after finishing that one. A session may wait 15 minutes for the owner to answer; with no
+   goes back to it after finishing that one (owner, 2026-12-11, P146). A session may wait 15 minutes for the owner to answer; with no
    answer it may work on the next task, and asks again after that task (owner, 2026-12-11, P146). It asks one
-   question at a time in its closing text and `wrap_up`, with no question dialog while another task is queued,
-   and times the 15 minutes with a background `sleep 900` (P146). Only the stopped task waits: nothing is
+   question at a time. No question uses the question dialog while another task can go on, whatever another
+   line says; a background `sleep 900` times the 15 minutes (P146). Only the stopped task waits: nothing is
    guessed, and what needs the owner's 1 still waits for it (P123).
 4. **Design.** Any UI change (in the Designer sub session when the project has one, see Sessions): `designer` PROPOSE, its questions to the owner, the proposal, the
    owner's 1, then `designer` BRIEF. Nothing is built before the 1.
@@ -245,7 +246,8 @@ These add to the numbered steps above.
   - Before any clear (`self`, on `RESET:`, past the Threshold, one the owner asks for, or a session
     this one started), check that nothing is ongoing: no open task-list step, no background
     command, Monitor or timer of that session running, no piece out with a sub session, no owner
-    question or approval open, and for another session `get_session` shows it not running.
+    question or approval open, no task still queued for it (P146), and for another session `get_session`
+    shows it not running.
     Anything ongoing: skip the clear and say so in one line. A Threshold or owner-asked clear then
     happens once it is done; a skipped before-new-task `RESET:` clear never happens later (the task is sent anyway).
   - Clear at close (owner, 2026-11-25): a sub session whose task closes with nothing ongoing writes
@@ -386,7 +388,7 @@ the summary from a template only when it is missing; it never changes it otherwi
   from the summary and its checkpoint. Pending tasks (owner, 2026-11-27): it then checks for pending
   tasks (the summary's open items, its checkpoint, the open task boards); when there are any, it names
   each in one short line and asks the owner once, at the end of that turn, whether they want more
-  information on them (a top-level session: the question dialog; a sub session: its `wrap_up`
+  information on them (a top-level session: the question dialog, only when no other task can go on (P146); a sub session: its `wrap_up`
   question); none: one line saying so. Then it carries on with the owner's request.
 - At each task's close (step 12) the main session rebuilds the sub files, adds one row and updates
   "Where things stand". Keep the summary under about 60 lines.
