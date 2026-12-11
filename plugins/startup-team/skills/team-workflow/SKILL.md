@@ -79,14 +79,14 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    session and starts one immediately; the only time it rests is when it has completed all the tasks queued in
    its session (owner, 2026-12-11, P146). Its queue is every task of its own not completed yet, wherever it
    came from, including those in the summary's open items, its checkpoint, the open task boards and its task
-   list, and what it sent out that has not come back. A queued task counts as ongoing in every check before a
+   list, and what it sent out that has not come back (P146). A queued task counts as ongoing in every check before a
    clear, so a session does not clear while one is queued (P146).
    Move on while waiting: when a session works on multiple tasks and one is stopped because it needs the
    owner's input, it moves on to the next task while waiting; the owner answers all the questions when back
    (owner, 2026-12-09, P123). A task stuck waiting for something may be left for the next one, and the session
    goes back to it after finishing that one (owner, 2026-12-11, P146). A session may wait 15 minutes for the owner to answer; with no
    answer it may work on the next task, and asks again after that task (owner, 2026-12-11, P146). It asks one
-   question at a time. No question uses the question dialog while another task can go on, whatever another
+   question at a time (P146). No question uses the question dialog while another task can go on, whatever another
    line says; a background `sleep 900` times the 15 minutes (P146). Only the stopped task waits: nothing is
    guessed, and what needs the owner's 1 still waits for it (P123).
 4. **Design.** Any UI change (in the Designer sub session when the project has one, see Sessions): `designer` PROPOSE, its questions to the owner, the proposal, the
