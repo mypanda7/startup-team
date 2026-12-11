@@ -114,7 +114,7 @@ VERIFY: <command> -> <pass | fail + the failing lines>
 RED WITHOUT FIX: <the test that failed with the fix reverted: its failing assert or check, quoted,
   and the commit it ran on (owner) | not applicable: <why>>
 FIX: <only for a fix after QA findings: the finding ids it fixes; it is not reported done until
-  qa-<piece>.md has `RE-TEST <commit>: PASS` for it (owner) | omit>
+  qa-<piece>.md has `RE-TEST <commit>: PASS` for it (owner); it needs a RED WITHOUT FIX line, and each fix commit that adds tests is named on one with its failing test quoted, or `<commit>: not applicable: <why>` (owner, 2026-12-12, P149) | omit>
 NOT PROVEN HERE: <what the tests could not exercise because a part was stubbed or mocked | nothing>
 LIMITS: <what the change does not cover | none>; for every keyword exemption in a built check, one
   negated or off-topic phrase that also passes, for example "no secret involved" (owner)
@@ -143,7 +143,7 @@ NOTES FOR THE AUDITOR: <what to re-run, the riskiest line>
 ```
 STATUS: DONE | BLOCKED
 COMMIT: <hash> | none
-RED WITHOUT FIX: <the failing assert, quoted, and its commit | not applicable>
+RED WITHOUT FIX: <the failing assert, quoted, and its commit, each fix commit that adds tests named too (P149) | not applicable>
 DEVIATIONS: <n> (+ <m> neighbouring findings), all in the result file
 BLOCKED: <the one thing the main session must decide | none>
 RESULT: <path to result-<piece>.md>

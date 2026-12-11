@@ -1078,6 +1078,38 @@ def red_line_problems(r: Path, n: str, text: str) -> list:
         if not excused and not any(commit_repo(r, s) for s in re.findall(r"\b[0-9a-f]{7,40}\b", seen)):
             out.append(f"RED WITHOUT FIX names no commit in {n}: {v[:50]}; name the commit it ran on, "
                        f"or say not applicable: <why>")
+    return out + (fix_proof_problems(r, n, text) if fix else [])
+
+
+# An added line that is a test: assert, expect(, it( / test( or a Python test function (P149).
+ADDED_TEST = re.compile(r"(?m)^\+(?!\+\+)(?:.*(?:\bexpect\(|\bassert(?:\.\w+)?\s*\()|\s*(?:assert\s|(?:it|test)\(|def test_))")
+
+
+def fix_proof_problems(r: Path, n: str, text: str) -> list:
+    """Owner, 2026-12-12 (P149): a bug fix needs proof its test failed without it. A result with a FIX line has a
+    RED WITHOUT FIX line, and each fix commit that adds tests is named on one that quotes the test or says
+    not applicable: <why>. Fix commits are the ids on the FIX lines, else on the COMMIT line."""
+    reds = red_values(text)
+    if not reds:
+        return [f"no proof for the fix in {n}: it has a FIX line and no RED WITHOUT FIX line; quote the test that "
+                f"failed without the fix and its commit, or say not applicable: <why>"]
+    proven = " ".join(f"{label} {v}" for label, v in reds
+                      if QUOTED.search(f"{label} {v}") or re.search(r"not applicable\s*:\s*" + REAL_REASON, v, re.I))
+    proven = {s[:7] for s in re.findall(r"\b[0-9a-f]{7,40}\b", proven)}
+    fix_text = " ".join(re.findall(r"(?m)^FIX\b.*(?:\n[ \t]+\S.*)*", text))
+    found = [(s, commit_repo(r, s)) for s in re.findall(r"\b[0-9a-f]{7,40}\b", fix_text)]
+    if not any(repo for _, repo in found):
+        found = [(s, commit_repo(r, s)) for s in re.findall(r"\b[0-9a-f]{7,40}\b", field(text, "COMMIT"))]
+    out = []
+    for sha, repo in dict(found).items():
+        if not repo or sha[:7] in proven:
+            continue
+        diff = subprocess.run(["git", "-C", str(repo), "show", "--format=", "-U0", sha, "--", ".",
+                               ":(exclude)*.md", ":(exclude).handoff"],
+                              capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
+        if ADDED_TEST.search(diff):
+            out.append(f"no proof for the fix in {n}: fix commit {sha} adds tests that no RED WITHOUT FIX line "
+                       f"covers; quote the test failing without it and name {sha}, or say {sha}: not applicable: <why>")
     return out
 
 
@@ -1610,6 +1642,30 @@ def rec_git_selftest() -> None:
         (t / "result-P1.md").write_text(f"COMMIT: team {sha}.\nFILES: x/a.py, x/y.md.\nRED WITHOUT FIX: (scratchpad copy)\n", encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert any("RED WITHOUT FIX names no commit" in x for x in commit_problems(r)), "checked with no FIX line too"
+        # P149: a bug fix needs proof its test failed without it; a fix commit that adds tests is named.
+        before, shas = (t / "result-P1.md").read_text(encoding="utf-8"), []
+        for name, code in (("d.py", "assert 1 == 2\n"), ("e.md", "assert in prose only\n")):
+            (r / "x" / name).write_text(code, encoding="utf-8")
+            subprocess.run(git + ["add", f"x/{name}"], check=True)
+            subprocess.run(git + ["commit", "-qm", name, "-o", f"x/{name}"], check=True)
+            shas.append(subprocess.run(git + ["rev-parse", "--short", "HEAD"], capture_output=True, text=True).stdout.strip())
+        tests, prose = shas
+        na = "RED WITHOUT FIX: not applicable: rule text only\n"
+        old = f'RED WITHOUT FIX: "a test" failed on {sha}\n'
+        for fix, red, refused in ((f"FIX: {tests} answers B1.", old, True), (f"FIX: {tests} answers B1.", na, True),
+                                  (f"FIX: {tests} answers B1.", old + f'RED WITHOUT FIX: "assert 1 == 2" on {tests}\n', False),
+                                  (f"FIX: {tests} answers B1.", f"RED WITHOUT FIX: {tests}: not applicable: old behaviour\n", False),
+                                  (f"FIX: {tests} answers B1.", f"RED WITHOUT FIX: {tests} not run\n", True),
+                                  (f"FIX: B1,\n  fixed in {tests}.", na, True), ("FIX: B1.", na, True),
+                                  (f"FIX: {sha2} answers B1.", na, False), (f"FIX: {prose} answers B1.", na, False),
+                                  (f"FIX: {sha2} answers B1.", "", True)):
+            got = [x for x in red_line_problems(r, n, f"COMMIT: team {tests}.\n{fix}\n{red}") if "no proof for the fix" in x]
+            assert bool(got) == refused, (fix, red, got)
+        (t / "result-P1.md").write_text(f"COMMIT: team {tests}.\nFIX: {sha2}.\n", encoding="utf-8")  # wired into the commit check
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
+        assert any("no proof for the fix" in x for x in commit_problems(r))
+        (t / "result-P1.md").write_text(before, encoding="utf-8")
+        subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         # L0001 (owner, 2026-12-03): an audit brief's result files are tracked, with GATEWAY, MODEL and a quoted red run.
         keep = (t / "result-P1.md").read_text(encoding="utf-8")
         (t / "brief-audit-P1.md").write_text("Audit P1; also result-P9.md.\n", encoding="utf-8")

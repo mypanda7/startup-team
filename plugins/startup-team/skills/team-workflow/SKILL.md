@@ -975,7 +975,7 @@ answers are never sent. Without that section nothing here changes.
   not track
   (L0007), and,
   on a result with a FIX line, a RED WITHOUT FIX line that names no commit and does not say
-  `not applicable: <why>` (owner), and a result citing a setup-change memory entry whose cited
+  `not applicable: <why>` (owner), and a result with a FIX line and no RED WITHOUT FIX line, or a fix commit that adds tests that no RED WITHOUT FIX line covers (owner, 2026-12-12, P149): a line that quotes the failing test and names the commit, or `<commit>: not applicable: <why>`; the fix commits are the ids on the FIX lines, else on the COMMIT line, and an added test is an assert, `expect(`, `it(`, `test(` or test function line in a file that is not `.md` (P149), and a result citing a setup-change memory entry whose cited
   setup-change entries do not, between them, quote each owner line on its OWNER ANSWERS line (owner),
   and a result whose commits add text to a rule or roster file (agents, sessions, commands, templates,
   SKILL.md, CLAUDE.md, ROSTER.md) that its GATEWAY line does not name, unless the line starts with
