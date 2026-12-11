@@ -247,15 +247,16 @@ dismissed state, so the step waits for the click (or a typed reply).
     before a clear, so each pre-task clear would otherwise wait for my click.
 14. Early compress (skipped on an on-demand start). When the project's `.claude/settings.json` or
     `.claude/settings.local.json` already has `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE` under `env`, skip
-    this step. Otherwise ask me once
-    "Compress session histories early, at about 30% full?" (the question dialog, options "Yes (Recommended)" = 1
+    this step, except that where its value is "30" you still add the Sonnet window below and tell me in
+    one line (P147). Otherwise ask me once
+    "Compress session histories early, at about 30% full (Sonnet at about 180k)?" (P147) (the question dialog, options "Yes (Recommended)" = 1
     and "Not now" = 0, a dismissed dialog = Yes; as text ending "1 = yes (recommended), 0 = no." only if no dialog can be shown). Dialog or text, your message lists the numbered choices. On my yes,
     merge `"env": {"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30"}` into the tracked `.claude/settings.json`
     (create it if missing; keep every other key and env entry; never `settings.local.json`). Sonnet sessions
     compress at about 180k (owner, 2026-12-11, P147), so on the same yes also merge
     `"modelSettings": {"claude-sonnet-5-5": {"autoCompactWindow": 600000}}`, keeping a window already set for
-    that model (P147). Then tell me in one line that it applies at each session's
-    next start. On "Not now", change nothing. A skipped step writes no Sonnet window either (P147).
+    that model in the project's or the user's settings files (P147). Then tell me in one line that it applies at each session's
+    next start. On "Not now", change nothing.
     Advisor mode, in the same step: every session, sub session, agent and sub-agent uses it
     (owner, 2026-12-07), so there is no question (P101). If neither the project's
     `.claude/settings.json` nor its `.claude/settings.local.json` has `advisorModel`, merge

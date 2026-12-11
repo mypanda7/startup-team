@@ -322,12 +322,13 @@ These add to the numbered steps above.
     tool, skip it.
 - **Step 12, early compress.** On the owner's yes only, the project's tracked `.claude/settings.json`
   gets `"env": {"CLAUDE_AUTOCOMPACT_PCT_OVERRIDE": "30"}` (created or merged, every other key kept;
-  never `settings.local.json`), so every session compresses its history at about 30% full. The
+  never `settings.local.json`), so every session compresses its history at about 30% full (Sonnet sooner, below (P147)). The
   skip check looks in both files. It applies on each session's next start. Never set it without the owner's yes.
   Sonnet sessions compress their history at about 180k (owner, 2026-12-11, P147): on the same yes the file
   also gets `"modelSettings": {"claude-sonnet-5-5": {"autoCompactWindow": 600000}}`, whose 30% is 180k, and
-  other models stay as they are; a window already set for that model is kept (P147). The window is written
-  only when this step runs: a project that already has the line is skipped and gets none from it (P147).
+  other models stay as they are; a window already set for that model, in the project's or the user's settings,
+  is kept (P147). In a project that already has the line at 30, that earlier yes covers the window: nothing is
+  asked, the window is added the same way and the owner is told in one line (P147).
   `start-team` asks it once in its step "Early compress" (skipped when the line is already set).
 - **Step 14, advisor mode.** Advisor mode is set up across the project, and all sessions, sub
   sessions, agents and sub-agents use it (owner, 2026-12-07). The advisor `start-team` writes is
@@ -1027,7 +1028,7 @@ records commit, holding only the files the task changed (staged by path). Secret
 Applies only where the project's CLAUDE.md has the line `Setup repair: allowed` (the owner's
 standing yes). A session that finds a piece of the team setup missing (a standing session the
 registry names, a registry entry, a checkpoint, the `.handoff/team-setup-done` marker, the gateway
-or team lines in the project's CLAUDE.md, the early-compress environment line, the team plugin
+or team lines in the project's CLAUDE.md, the early-compress environment line and its Sonnet window (P147), the team plugin
 install) recreates it from its last owner-approved version (git history, the `start-team` steps,
 the records) and tells the owner in one line what it recreated. Never product code, copy or data;
 never a key or secret, and never the contents of `.handoff/private-words.txt` (ask the owner); no
