@@ -1081,8 +1081,9 @@ def red_line_problems(r: Path, n: str, text: str) -> list:
     return out + (fix_proof_problems(r, n, text) if fix else [])
 
 
-# An added line that is a test: assert, expect(, it( / test( or a Python test function (P149).
-ADDED_TEST = re.compile(r"(?m)^\+(?!\+\+)(?:.*(?:\bexpect\(|\bassert(?:\.\w+)?\s*\()|\s*(?:assert\s|(?:it|test)\(|def test_))")
+# An added line that is a test: assert, expect(, it( / test( / describe( or a test function (P149).
+ADDED_TEST = re.compile(r"(?m)^\+(?!\+\+)(?:.*(?:\bexpect\(|\bassert[\w.]*!?\s*\()"
+                        r"|\s*(?:assert\s|(?:it|test|describe)(?:\.\w+)*\(|def test_|func Test\w*\())")
 
 
 def fix_proof_problems(r: Path, n: str, text: str) -> list:
@@ -1105,7 +1106,7 @@ def fix_proof_problems(r: Path, n: str, text: str) -> list:
         if not repo or sha[:7] in proven:
             continue
         diff = subprocess.run(["git", "-C", str(repo), "show", "--format=", "-U0", sha, "--", ".",
-                               ":(exclude)*.md", ":(exclude).handoff"],
+                               ":(exclude)*.md"],
                               capture_output=True, text=True, encoding="utf-8", errors="replace").stdout
         if ADDED_TEST.search(diff):
             out.append(f"no proof for the fix in {n}: fix commit {sha} adds tests that no RED WITHOUT FIX line "
@@ -1664,6 +1665,10 @@ def rec_git_selftest() -> None:
         (t / "result-P1.md").write_text(f"COMMIT: team {tests}.\nFIX: {sha2}.\n", encoding="utf-8")  # wired into the commit check
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         assert any("no proof for the fix" in x for x in commit_problems(r))
+        for line in ("s.assertEqual(1, 2)", "assert_eq!(a, b);", "func TestX(t *testing.T) {", "  it.each([1])(", "assert.strictEqual(1, 2)",
+                     "  expect(x)", "def test_a():", "    assert x"):
+            assert ADDED_TEST.search("+" + line), line
+        assert not ADDED_TEST.search("+reassertion = 1\n+++ b/test_x.py"), "plain words and file headers"
         (t / "result-P1.md").write_text(before, encoding="utf-8")
         subprocess.run(git + ["add", "-A", "-f", ".handoff"], check=True)
         # L0001 (owner, 2026-12-03): an audit brief's result files are tracked, with GATEWAY, MODEL and a quoted red run.
