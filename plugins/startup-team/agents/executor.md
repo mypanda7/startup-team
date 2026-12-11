@@ -114,7 +114,7 @@ VERIFY: <command> -> <pass | fail + the failing lines>
 RED WITHOUT FIX: <the test that failed with the fix reverted: its failing assert or check, quoted,
   and the commit it ran on (owner) | not applicable: <why>>
 FIX: <only for a fix after QA findings: the finding ids it fixes; it is not reported done until
-  qa-<piece>.md has `RE-TEST <commit>: PASS` for it (owner); the fix must also have proof its test failed without it on a RED WITHOUT FIX line (owner, 2026-12-12, P149): each fix commit that adds tests is named there with its failing test quoted, or `<commit>: not applicable: <why>` (P149) | omit>
+  qa-<piece>.md has `RE-TEST <commit>: PASS` for it (owner); the fix must also have proof its test failed without it (owner, 2026-12-12, P149); the proof is a RED WITHOUT FIX line, and each fix commit that adds tests is named on one with its failing test quoted, or `<commit>: not applicable: <why>` (P149) | omit>
 NOT PROVEN HERE: <what the tests could not exercise because a part was stubbed or mocked | nothing>
 LIMITS: <what the change does not cover | none>; for every keyword exemption in a built check, one
   negated or off-topic phrase that also passes, for example "no secret involved" (owner)
