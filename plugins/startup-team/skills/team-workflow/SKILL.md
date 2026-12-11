@@ -667,8 +667,32 @@ says it failed again, Fable is asked automatically (owner, 2026-12-11, P148).
 - A QA FAIL or another agent's verdict does not start this, and the step up after a FAIL in a build brief
   stays as it is (P148).
 
+## Failure, retry, higher model
+When a session, agent or sub-agent meets a failure, it understands the error and retries; if the error is not
+resolved it goes up one model for another cycle, then higher again, and its last resort is more effort on the
+highest model (owner, 2026-12-12, P151).
+- A failure is an error that stops the work: a failed command, tool call, test or agent run. A QA or audit
+  verdict of FAIL is not one: it goes back to the builder as before (P151).
+- A cycle is: read the error, find its cause, change what it points to, try again. The first cycle runs on
+  the model that met the failure (P151).
+- Each next cycle runs one model up the ladder haiku, sonnet, opus, fable; a session or agent already on
+  fable stays there (P151). Once on fable, the last resort raises the effort (owner, 2026-12-12, P151), step
+  by step up to `max` (P151).
+- A sub-agent that cannot resolve its failure after its own cycle ends BLOCKED with the error and what it
+  tried; its session reruns it with `model` one rung up and, on fable, `effort` raised: this rule is the
+  instruction that lets a session set `effort` (P151). A session's own failing work goes to a sub-agent on
+  the next rung, as in the P148 redo (P151).
+- The brief holds the task, the error and what was tried (P151). No question to the owner comes first, and
+  the record names each cycle's model, effort and error (P151).
+- A failed gateway launch follows the gateway rules first (a retry, another model); this ladder starts when
+  those are used up (P151). Each role's own limits stay (P151).
+
 ## Rules every agent and sub-agent follows
 Every agent in `agents/` and every sub-agent it runs keeps these, beside its own file's rules:
+- On a failure: understand the error and retry; not resolved, go one model up (haiku, sonnet, opus, fable) for
+  another cycle, then higher; last resort is more effort on fable (owner, 2026-12-12, P151). End BLOCKED with the
+  error and what you tried when your own cycle does not resolve it; your session reruns you one rung up (`team-workflow`
+  skill, "Failure, retry, higher model", P151).
 - Delegation loop (in a project whose CLAUDE.md has a gateway section): split the task into pieces ->
   `cycle --job <job> --brief <one file per piece>` -> your one check of the combined output ->
   `review pass|fail` (P96). The anonymizer and the activator never delegate;
