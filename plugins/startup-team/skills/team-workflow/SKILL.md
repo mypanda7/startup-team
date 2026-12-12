@@ -550,7 +550,9 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   short names are `fullstack`, `android` and `apple`; the registry name `developer` stays; only the Lead Developer starts
   its three and gives them pieces, by `sessions/developer-session.md`, "Your sub sessions";
   wherever a rule says Developer session, read Lead Developer, and a rule about a Developer session
-  building or committing holds for its three too.
+  building or committing holds for its three too. Which of them it starts follows the platforms the
+  user works on (owner, 2026-12-12, P154): the project's CLAUDE.md line `Developer platforms:`
+  (`sessions/developer-session.md`, "Your sub sessions", P154).
 - **QA Engineer** (`qa`): step 8, only once the pieces are committed and no `executor` (or
   developer session) is building. The QA record lands in the turn folder.
 - **DevOps** (`devops`): ANALYSE and PROPOSE requests. When the owner approves a proposal, send

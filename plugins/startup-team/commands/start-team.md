@@ -17,7 +17,8 @@ it), whose sub sessions are "Legal Team" (owner, 2026-11-30) and "GTM" (owner, 2
 starts both under itself, and no other session ever starts them.
 Team lines the project's CLAUDE.md may hold, each the owner's standing yes (`team-workflow` skill):
 `TEAM REPO CLONE: <path>`, `Setup changes: automatic, straight to main`, `Remote Control clears:
-allowed`, `Setup repair: allowed` ("Setup repair"), `Sub sessions: bypass` (step 13) and the
+allowed`, `Setup repair: allowed` ("Setup repair"), `Sub sessions: bypass` (step 13),
+`Developer platforms: <names>` (which developers the Lead Developer starts, P154) and the
 optional `Pushes: only on the owner's command` (DevOps holds every push for the owner's own word).
 
 The desktop app nests a session under the session that started it, and allows `start_session`
@@ -293,5 +294,6 @@ Every session in the table runs on sonnet (owner, 2026-12-07), and the advisor o
 This command starts no session beyond the AI Tech Lead, the Advisor and AI Team Optimization (case A)
 and the Tech Lead's named sub sessions (case B). Case B never starts AI Team Optimization, the Advisor,
 Legal Team or GTM; `$ARGUMENTS` never names `legal` or `gtm`. Those two are started only by the Advisor.
-Full Stack, Android and Apple Developer are started only by the Lead Developer (P153). A session
+Full Stack, Android and Apple Developer are started only by the Lead Developer (P153), only those
+the `Developer platforms:` line names (P154). A session
 still titled "Developer" counts as the Lead Developer (P153).

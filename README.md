@@ -209,7 +209,7 @@ open question", in one line. A project whose CLAUDE.md says
 | Business Analyst | Analyses requirements, acceptance points and business rules; asks the owner its own questions one at a time and sends each answer back verbatim. Never answers or decides, never asks for another session. | Requirements analysis. |
 | Designer | Proposes, briefs and reviews UI by the `designer` agent's method. Never builds. | Every design step. |
 | Lead Developer | Hands each build piece to the developer of its platform and checks it. Starts and leads the three below. | Every build piece. |
-| Full Stack, Android and Apple Developer | Each builds for its own platform from a brief by the `executor` agent's method, with one local commit per piece. Never pushes or deploys. | A build piece of its platform. |
+| Full Stack, Android and Apple Developer | Each is started only when you build for its platform. Each builds for that platform from a brief by the `executor` agent's method, with one local commit per piece. Never pushes or deploys. | A build piece of its platform. |
 | QA Engineer | Runs the product and reports PASS or FAIL with steps to reproduce. Never fixes. | Testing, once the pieces are built. |
 | DevOps | Read-only analysis, and proposals for every push or deploy. Runs nothing before the owner's 1. | Shipping and server checks. |
 | Security | Analysis only, in the background: findings by severity, fixes as proposals queued for development. | Security checks. |
