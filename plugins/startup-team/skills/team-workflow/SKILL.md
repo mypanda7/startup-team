@@ -544,15 +544,17 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   issues. Each sub-agent follows the same brief, VERIFY and one-local-commit rules as any piece, and
   two sub-agents never write the same files at once (P78). It never starts a QA or Security review
   sub-agent; those roles keep reviewing in their own sessions (owner).
-- **The Lead Developer's three** (owner, 2026-12-12, P153). The Developer session is now the Lead
+- **The Lead Developer's developers** (owner, 2026-12-12, P153). The Developer session is now the Lead
   Developer, with three sub sessions under it: Full Stack Developer, Android Developer and Apple
   Developer; each specializes in the development for its own platform. The rest is (P153): their
   short names are `fullstack`, `android` and `apple`; the registry name `developer` stays; only the Lead Developer starts
-  its three and gives them pieces, by `sessions/developer-session.md`, "Your sub sessions";
+  its developers and gives them pieces, by `sessions/developer-session.md`, "Your sub sessions";
   wherever a rule says Developer session, read Lead Developer, and a rule about a Developer session
-  building or committing holds for its three too. Which of them it starts follows the platforms the
+  building or committing holds for them too. Which of them it starts follows the platforms the
   user works on (owner, 2026-12-12, P154): the project's CLAUDE.md line `Developer platforms:`
-  (`sessions/developer-session.md`, "Your sub sessions", P154).
+  (`sessions/developer-session.md`, "Your sub sessions", P154). The Lead Developer
+  can create sub sessions focused on different platforms (owner, 2026-12-12, P154): any beyond those
+  three is `dev-<platform>`, by `sessions/platform-session.md` (P154).
 - **QA Engineer** (`qa`): step 8, only once the pieces are committed and no `executor` (or
   developer session) is building. The QA record lands in the turn folder.
 - **DevOps** (`devops`): ANALYSE and PROPOSE requests. When the owner approves a proposal, send

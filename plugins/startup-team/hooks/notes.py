@@ -157,7 +157,9 @@ def role_line(base: str, host_id: str) -> str:
         return ""
     for name, entry in registry.items() if isinstance(registry, dict) and host_id else ():
         if isinstance(entry, dict) and entry.get("id") == host_id:
-            brief = os.path.join(PLUGIN_DIR, "sessions", name + "-session.md")
+            # `dev-<platform>` developers share one brief (P154)
+            brief = os.path.join(PLUGIN_DIR, "sessions",
+                                 ("platform" if name.startswith("dev-") else name) + "-session.md")
             return (f"Team role: this is the {name} session ({entry.get('title', name)}). Read {brief} first, "
                     f"then .handoff/checkpoints/{name}.md.")
     return ""
@@ -320,7 +322,11 @@ def selftest() -> None:
         assert role_line(tmp, "local_a") == "", "missing registry"
         os.makedirs(os.path.join(tmp, ".handoff"))
         with open(os.path.join(tmp, ".handoff", "team-sessions.json"), "w", encoding="utf-8") as handle:
-            json.dump({"qa": {"id": "local_a", "title": "QA Engineer"}}, handle)
+            json.dump({"qa": {"id": "local_a", "title": "QA Engineer"},
+                       "dev-windows": {"id": "local_w", "title": "Windows Developer"}}, handle)
+        other_platform = role_line(tmp, "local_w")
+        assert "platform-session.md" in other_platform and "checkpoints/dev-windows.md" in other_platform, other_platform
+        assert os.path.isfile(os.path.join(PLUGIN_DIR, "sessions", "platform-session.md")), "shared platform brief"
         line = role_line(tmp, "local_a")
         assert "qa session" in line and "qa-session.md" in line and ".handoff/checkpoints/qa.md" in line, line
         assert role_line(tmp, "local_b") == "" and role_line(tmp, "") == "", "unknown id"

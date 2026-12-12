@@ -63,7 +63,7 @@ the session that installed the plugin, with no restart:
    read its `commands/start-team.md` and follow it step by step (the `/startup-team:start-team`
    command itself is not loaded until a new session). It creates the AI Tech Lead session; the
    owner opens it and replies there once, and the AI Tech Lead then finishes the setup and
-   installs the companion plugins (turned on) and starts all six sub sessions under itself (the Lead Developer later starts its own three developers); only
+   installs the companion plugins (turned on) and starts all six sub sessions under itself (the Lead Developer later starts its own developers: open it, and it asks which platforms you'll build for); only
    the AI Tech Lead ever starts one of those six. The same run also starts the "Advisor", a top-level
    session whose sub sessions, Legal Team and GTM, it starts under itself. If `start_session` is not loaded, first run ToolSearch query
    `select:mcp__ccd_session__start_session`, alone in its message. Only if that finds no match, say
@@ -109,7 +109,7 @@ claude plugin update startup-team@startup-team
 | `skills/team-workflow` | The chain for the main session, plus `scripts/team.py`, the skill roster (`ROSTER.md`) and the project templates. |
 | `skills/` (the rest) | Shipping, testing and operations skills: see "Skills" below. |
 | `commands/` | `/startup-team:triage`, `:design`, `:plan`, `:qa`, `:audit`, `:dispatch`, `:learn`, `:companions`, `:start-team` (starts the standing sessions). |
-| `sessions/` | The standing briefs for the Tech Lead, Business Analyst, Designer, Lead Developer (and its Full Stack, Android and Apple Developer), QA Engineer, DevOps and Security sessions. |
+| `sessions/` | The standing briefs for the Tech Lead, Business Analyst, Designer, Lead Developer (and its platform developers: Full Stack, Android, Apple or any other), QA Engineer, DevOps and Security sessions. |
 | `hooks/` | The team gate, plus the project's operating rules and notes reminders: see "Hooks" below. |
 
 ### Hooks
@@ -177,7 +177,7 @@ AI Tech Lead (you work here)   triages, plans, audits
     ├── Business Analyst analyses requirements, asks its own questions
     ├── Designer         proposes, briefs and reviews UI
     ├── Lead Developer   hands each build piece to its platform developer
-    │     ├── Full Stack, Android and Apple Developer
+    │     ├── Full Stack, Android, Apple or any other platform's Developer
     ├── QA Engineer      runs the product, PASS or FAIL
     ├── DevOps           proposes every push or deploy
     └── Security         analysis only
@@ -208,8 +208,8 @@ open question", in one line. A project whose CLAUDE.md says
 | GTM (the Advisor's sub session) | Works on the Go To Market strategy and keeps its notes in `.handoff/gtm/`. Nothing is posted or sent outside without the owner's approval. | Go To Market work. |
 | Business Analyst | Analyses requirements, acceptance points and business rules; asks the owner its own questions one at a time and sends each answer back verbatim. Never answers or decides, never asks for another session. | Requirements analysis. |
 | Designer | Proposes, briefs and reviews UI by the `designer` agent's method. Never builds. | Every design step. |
-| Lead Developer | Hands each build piece to the developer of its platform and checks it. Starts and leads the three below. | Every build piece. |
-| Full Stack, Android and Apple Developer | Each is started only when you build for its platform. Each builds for that platform from a brief by the `executor` agent's method, with one local commit per piece. Never pushes or deploys. | A build piece of its platform. |
+| Lead Developer | Hands each build piece to the developer of its platform and checks it. Starts and leads the developers below. | Every build piece. |
+| Full Stack, Android, Apple or any other platform's Developer | Each is started only when you build for its platform. Each builds for that platform from a brief by the `executor` agent's method, with one local commit per piece. Never pushes or deploys. | A build piece of its platform. |
 | QA Engineer | Runs the product and reports PASS or FAIL with steps to reproduce. Never fixes. | Testing, once the pieces are built. |
 | DevOps | Read-only analysis, and proposals for every push or deploy. Runs nothing before the owner's 1. | Shipping and server checks. |
 | Security | Analysis only, in the background: findings by severity, fixes as proposals queued for development. | Security checks. |

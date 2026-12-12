@@ -43,7 +43,7 @@ def vague_skip(text: str) -> bool:
     return bool(m and VAGUE.search(m.group(1)) and not CONCRETE.search(m.group(1)))
 # Reports go up to these; they are cleared only by each other, by the written Threshold rule.
 MAIN = ("tech-lead", "optimization", "advisor")
-# A sub session's reports to its parent pass (P153).
+# A sub session's reports to its parent pass (P153); `dev-<platform>` is a developer too (P154).
 PARENT = {"fullstack": "developer", "android": "developer", "apple": "developer"}
 
 
@@ -107,7 +107,7 @@ def decide(payload: dict):
         return None
     name, sid = target
     host = os.environ.get("CLAUDE_CODE_HOST_SESSION_ID") or payload.get("session_id", "")
-    if any(PARENT.get(n) == name and isinstance(e, dict) and e.get("id") == host for n, e in registry.items()):
+    if any((PARENT.get(n) or ("developer" if n.startswith("dev-") else "")) == name and isinstance(e, dict) and e.get("id") == host for n, e in registry.items()):
         return None
     path = state_path(base, payload.get("session_id", ""))
     state = load(path)
@@ -156,7 +156,8 @@ def selftest() -> None:
         with open(os.path.join(root, ".handoff", "team-sessions.json"), "w", encoding="utf-8") as handle:
             json.dump({"designer": {"id": "local_abc", "title": "Designer"}, "tech-lead": {"id": "local_tl"},
                        "qa": {"id": "local_qa"}, "advisor": {"id": "local_adv"}, "legal": {"id": "local_legal"},
-                       "developer": {"id": "local_dev"}, "android": {"id": "local_and"}}, handle)
+                       "developer": {"id": "local_dev"}, "android": {"id": "local_and"},
+                       "dev-windows": {"id": "local_win"}}, handle)
         sender = "selftest-" + os.urandom(6).hex()
         def call(tool, event="PreToolUse", **args):
             return decide({"tool_name": tool, "hook_event_name": event, "tool_input": args,
@@ -201,6 +202,9 @@ def selftest() -> None:
         os.environ["CLAUDE_CODE_HOST_SESSION_ID"] = "local_and"
         assert call("SendMessage", to="local_dev", message="P3 done") is None, "a developer reports up (P153)"
         assert call("SendMessage", to="local_abc", message="task") is not None, "only up to its parent (P153)"
+        os.environ["CLAUDE_CODE_HOST_SESSION_ID"] = "local_win"
+        assert call("SendMessage", to="local_dev", message="P4 done") is None, "any platform reports up (P154)"
+        assert call("SendMessage", to="local_and", message="task") is not None, "but not sideways (P154)"
         os.environ.pop("CLAUDE_CODE_HOST_SESSION_ID")
         os.remove(state_path(root, sender))
     finally:

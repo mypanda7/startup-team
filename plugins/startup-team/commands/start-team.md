@@ -124,7 +124,7 @@ dismissed state, so the step waits for the click (or a typed reply).
 9. Write the registry `<project folder>/.handoff/team-sessions.json`: every role found or started,
    this session as `tech-lead`, keyed by name, each with its session id and title, for example
    `{"tech-lead": {"id": "<session id>", "title": "AI Tech Lead"}, "developer": {...}}`. Keep the
-   entries of roles this run did not name, `optimization`, `advisor`, `legal`, `gtm`, `fullstack`, `android` and `apple` among them. Every "find a session" rule of the team reads it first.
+   entries of roles this run did not name, `optimization`, `advisor`, `legal`, `gtm`, `fullstack`, `android`, `apple` and `dev-` names among them. Every "find a session" rule of the team reads it first.
 10. Companions: for each companion plugin this plugin's marketplace lists (`ROSTER.md` beside the
     `team-workflow` skill names them), run `claude plugin list` once. A copy it shows installed for
     this project, from any marketplace, wins and stays the one in use: do not install the team's
@@ -270,7 +270,9 @@ dismissed state, so the step waits for the click (or a typed reply).
 15. Tell me in one line which sub sessions were found and which were started (with no argument:
     all six), and name any role
     still missing because its start failed or was refused, with the app's reason: running this
-    command again here starts just that one. Then any worktree or duplicate sessions from step 3;
+    command again here starts just that one. Add in one line that the Lead Developer starts the
+    developers: open it and reply once, and it asks which platforms you'll build for (web and server,
+    Android, Apple or any other; not asked when the `Developer platforms:` line is set) (P154). Then any worktree or duplicate sessions from step 3;
     then which companions were installed (enabled) and which kept (with their state), and that they
     are on by default, and which merged plugins were removed; I turn one off with `claude plugin disable <name>@<marketplace> --scope local`.
 
@@ -294,6 +296,6 @@ Every session in the table runs on sonnet (owner, 2026-12-07), and the advisor o
 This command starts no session beyond the AI Tech Lead, the Advisor and AI Team Optimization (case A)
 and the Tech Lead's named sub sessions (case B). Case B never starts AI Team Optimization, the Advisor,
 Legal Team or GTM; `$ARGUMENTS` never names `legal` or `gtm`. Those two are started only by the Advisor.
-Full Stack, Android and Apple Developer are started only by the Lead Developer (P153), only those
-the `Developer platforms:` line names (P154). A session
+The developers, Full Stack, Android, Apple or one for any other platform, are started only by the Lead
+Developer (P153), only those the `Developer platforms:` line names (P154). A session
 still titled "Developer" counts as the Lead Developer (P153).
