@@ -545,9 +545,9 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   two sub-agents never write the same files at once (P78). It never starts a QA or Security review
   sub-agent; those roles keep reviewing in their own sessions (owner).
 - **The Lead Developer's three** (owner, 2026-12-12, P153). The Developer session is now the Lead
-  Developer, with three sub sessions under it: Full Stack Developer (`fullstack`), Android Developer
-  (`android`) and Apple Developer (`apple`); each specializes in the development for its own
-  platform. The rest is (P153): the registry name `developer` stays; only the Lead Developer starts
+  Developer, with three sub sessions under it: Full Stack Developer, Android Developer and Apple
+  Developer; each specializes in the development for its own platform. The rest is (P153): their
+  short names are `fullstack`, `android` and `apple`; the registry name `developer` stays; only the Lead Developer starts
   its three and gives them pieces, by `sessions/developer-session.md`, "Your sub sessions";
   wherever a rule says Developer session, read Lead Developer, and a rule about a Developer session
   building or committing holds for its three too.

@@ -63,7 +63,7 @@ the session that installed the plugin, with no restart:
    read its `commands/start-team.md` and follow it step by step (the `/startup-team:start-team`
    command itself is not loaded until a new session). It creates the AI Tech Lead session; the
    owner opens it and replies there once, and the AI Tech Lead then finishes the setup and
-   installs the companion plugins (turned on) and starts all six sub sessions under itself; only
+   installs the companion plugins (turned on) and starts all six sub sessions under itself (the Lead Developer later starts its own three developers); only
    the AI Tech Lead ever starts one of those six. The same run also starts the "Advisor", a top-level
    session whose sub sessions, Legal Team and GTM, it starts under itself. If `start_session` is not loaded, first run ToolSearch query
    `select:mcp__ccd_session__start_session`, alone in its message. Only if that finds no match, say
