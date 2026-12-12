@@ -109,7 +109,7 @@ claude plugin update startup-team@startup-team
 | `skills/team-workflow` | The chain for the main session, plus `scripts/team.py`, the skill roster (`ROSTER.md`) and the project templates. |
 | `skills/` (the rest) | Shipping, testing and operations skills: see "Skills" below. |
 | `commands/` | `/startup-team:triage`, `:design`, `:plan`, `:qa`, `:audit`, `:dispatch`, `:learn`, `:companions`, `:start-team` (starts the standing sessions). |
-| `sessions/` | The standing briefs for the Tech Lead, Business Analyst, Designer, Developer, QA Engineer, DevOps and Security sessions. |
+| `sessions/` | The standing briefs for the Tech Lead, Business Analyst, Designer, Lead Developer (and its Full Stack, Android and Apple Developer), QA Engineer, DevOps and Security sessions. |
 | `hooks/` | The team gate, plus the project's operating rules and notes reminders: see "Hooks" below. |
 
 ### Hooks
@@ -151,13 +151,13 @@ names another rules file.
 In a host that can start sessions (the Claude desktop app), the team works in two kinds of session.
 
 - **Standing sessions** are long-lived: one Tech Lead session per project and, under it, up to six
-  sub sessions (Business Analyst, Designer, Developer, QA Engineer, DevOps, Security), all created
+  sub sessions (Business Analyst, Designer, Lead Developer, QA Engineer, DevOps, Security), all created
   when the setup finishes and then used for every task.
 - **Role sessions** are opened for one run of a role and end with it, so the owner can open, steer
   and stop each run on its own.
 
 They fit together like this. When the project has a Tech Lead session, the tech lead, designer, executor
-(as the Developer), QA, devops and security work in the standing team, and no role session is
+(as the Lead Developer and its developers), QA, devops and security work in the standing team, and no role session is
 opened for them; otherwise they open a role session like the others. The architect's and auditor's
 work goes to the Tech Lead session, and opens a role session only when there is none. `skill-sub` is always a sub-agent, and the Business Analyst is only ever a sub session.
 
@@ -176,7 +176,8 @@ session or as a sub-agent until your next typed turn. Pass any of `business-anal
 AI Tech Lead (you work here)   triages, plans, audits
     ├── Business Analyst analyses requirements, asks its own questions
     ├── Designer         proposes, briefs and reviews UI
-    ├── Developer        builds one piece at a time, one local commit each
+    ├── Lead Developer   hands each build piece to its platform developer
+    │     ├── Full Stack, Android and Apple Developer
     ├── QA Engineer      runs the product, PASS or FAIL
     ├── DevOps           proposes every push or deploy
     └── Security         analysis only
@@ -207,7 +208,8 @@ open question", in one line. A project whose CLAUDE.md says
 | GTM (the Advisor's sub session) | Works on the Go To Market strategy and keeps its notes in `.handoff/gtm/`. Nothing is posted or sent outside without the owner's approval. | Go To Market work. |
 | Business Analyst | Analyses requirements, acceptance points and business rules; asks the owner its own questions one at a time and sends each answer back verbatim. Never answers or decides, never asks for another session. | Requirements analysis. |
 | Designer | Proposes, briefs and reviews UI by the `designer` agent's method. Never builds. | Every design step. |
-| Developer | Builds one piece at a time from a brief by the `executor` agent's method, with one local commit each. Never pushes or deploys. | Every build piece. |
+| Lead Developer | Hands each build piece to the developer of its platform and checks it. Starts and leads the three below. | Every build piece. |
+| Full Stack, Android and Apple Developer | Each builds for its own platform from a brief by the `executor` agent's method, with one local commit per piece. Never pushes or deploys. | A build piece of its platform. |
 | QA Engineer | Runs the product and reports PASS or FAIL with steps to reproduce. Never fixes. | Testing, once the pieces are built. |
 | DevOps | Read-only analysis, and proposals for every push or deploy. Runs nothing before the owner's 1. | Shipping and server checks. |
 | Security | Analysis only, in the background: findings by severity, fixes as proposals queued for development. | Security checks. |
@@ -218,7 +220,7 @@ one session matches a role, they are listed and the owner says which one to use.
 the title of the session it runs in: run elsewhere it starts only the AI Tech Lead and the Advisor (and AI Team
 Optimization, where the project names `TEAM REPO CLONE:`), each at the top level; run in the AI
 Tech Lead it starts the sub sessions you name (all six with no argument). Only the
-Developer session writes source.
+Lead Developer and its developers write source.
 
 ### Role sessions
 

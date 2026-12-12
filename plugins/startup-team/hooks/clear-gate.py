@@ -9,7 +9,8 @@ PreToolUse on SendMessage / send_message / clear_session, PostToolUse on clear_s
   notice is gated like a task (owner: clear before every message that starts a turn).
 - A skip reason that names nothing pending ("notice only", "not known", "none", "not a task")
   is denied: check the target with get_session and RESET it instead (owner, 2026-11-25).
-  Targets outside the registry, and the main sessions (tech-lead, optimization, advisor), always pass.
+  Targets outside the registry, and the main sessions (tech-lead, optimization, advisor), always pass,
+  and so does a developer sub session's message up to the Lead Developer (P153).
 - One message runs the hook twice (SendMessage to a desktop session, then send_message): the same
   text to the same session within 60 s passes as that one message.
 - STARTUP_TEAM_CLEAR_GATE_OFF=1 turns it off. Any error lets the call through.
@@ -42,6 +43,8 @@ def vague_skip(text: str) -> bool:
     return bool(m and VAGUE.search(m.group(1)) and not CONCRETE.search(m.group(1)))
 # Reports go up to these; they are cleared only by each other, by the written Threshold rule.
 MAIN = ("tech-lead", "optimization", "advisor")
+# A sub session's reports to its parent pass (P153).
+PARENT = {"fullstack": "developer", "android": "developer", "apple": "developer"}
 
 
 def registry_base(payload: dict):
@@ -103,6 +106,9 @@ def decide(payload: dict):
     if not target:
         return None
     name, sid = target
+    host = os.environ.get("CLAUDE_CODE_HOST_SESSION_ID") or payload.get("session_id", "")
+    if any(PARENT.get(n) == name and isinstance(e, dict) and e.get("id") == host for n, e in registry.items()):
+        return None
     path = state_path(base, payload.get("session_id", ""))
     state = load(path)
     if tool == CLEAR_TOOL:
@@ -149,12 +155,14 @@ def selftest() -> None:
         os.makedirs(os.path.join(root, ".handoff"))
         with open(os.path.join(root, ".handoff", "team-sessions.json"), "w", encoding="utf-8") as handle:
             json.dump({"designer": {"id": "local_abc", "title": "Designer"}, "tech-lead": {"id": "local_tl"},
-                       "qa": {"id": "local_qa"}, "advisor": {"id": "local_adv"}, "legal": {"id": "local_legal"}}, handle)
+                       "qa": {"id": "local_qa"}, "advisor": {"id": "local_adv"}, "legal": {"id": "local_legal"},
+                       "developer": {"id": "local_dev"}, "android": {"id": "local_and"}}, handle)
         sender = "selftest-" + os.urandom(6).hex()
         def call(tool, event="PreToolUse", **args):
             return decide({"tool_name": tool, "hook_event_name": event, "tool_input": args,
                            "cwd": os.path.join(root, ".handoff"), "session_id": sender})
         os.environ.pop("CLAUDE_PROJECT_DIR", None)
+        os.environ.pop("CLAUDE_CODE_HOST_SESSION_ID", None)
         assert call("SendMessage", to="main", message="hi") is None, "non-team target passes"
         assert call("SendMessage", to="local_abc", message="[startup-team:designer] brief") is not None, "uncleared denied"
         assert call("SendMessage", to="Designer", message="task") is not None, "title matches too"
@@ -188,6 +196,12 @@ def selftest() -> None:
         assert call("mcp__ccd_session_mgmt__send_message", session_id="local_abc", message="t") is not None, "Pre clear only"
         call(CLEAR_TOOL, event="PostToolUse", session_id="local_abc")
         assert call("mcp__ccd_session_mgmt__send_message", session_id="local_abc", message="t") is None, "after clear passes"
+        assert call("SendMessage", to="local_dev", message="task") is not None, "task to the Lead Developer is gated"
+        assert call("SendMessage", to="local_and", message="piece") is not None, "piece to its developer is gated"
+        os.environ["CLAUDE_CODE_HOST_SESSION_ID"] = "local_and"
+        assert call("SendMessage", to="local_dev", message="P3 done") is None, "a developer reports up (P153)"
+        assert call("SendMessage", to="local_abc", message="task") is not None, "only up to its parent (P153)"
+        os.environ.pop("CLAUDE_CODE_HOST_SESSION_ID")
         os.remove(state_path(root, sender))
     finally:
         shutil.rmtree(root, ignore_errors=True)

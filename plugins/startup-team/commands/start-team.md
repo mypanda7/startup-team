@@ -2,7 +2,7 @@
 description: Start the AI Tech Lead session, the Advisor (top level, with its sub sessions Legal Team and GTM) and AI Team Optimization where the project names a team repo clone; run inside it, finish the setup and start all six sub sessions under it (owner; or name some)
 ---
 Set up the team's standing sessions: the AI Tech Lead, a session of its own, and its sub sessions
-(Business Analyst, Designer, Developer, QA Engineer, DevOps, Security), which sit under it in the
+(Business Analyst, Designer, Lead Developer, QA Engineer, DevOps, Security), which sit under it in the
 sidebar and are never detached (owner). All sessions and sub sessions are created at setup (owner,
 2026-11-25): with no argument, case B starts all six; one missing later (a failed start, a deleted
 session) starts the first time a task needs it (`team-workflow` skill, "Sessions"). `$ARGUMENTS`
@@ -123,7 +123,7 @@ dismissed state, so the step waits for the click (or a typed reply).
 9. Write the registry `<project folder>/.handoff/team-sessions.json`: every role found or started,
    this session as `tech-lead`, keyed by name, each with its session id and title, for example
    `{"tech-lead": {"id": "<session id>", "title": "AI Tech Lead"}, "developer": {...}}`. Keep the
-   entries of roles this run did not name, `optimization`, `advisor`, `legal` and `gtm` among them. Every "find a session" rule of the team reads it first.
+   entries of roles this run did not name, `optimization`, `advisor`, `legal`, `gtm`, `fullstack`, `android` and `apple` among them. Every "find a session" rule of the team reads it first.
 10. Companions: for each companion plugin this plugin's marketplace lists (`ROSTER.md` beside the
     `team-workflow` skill names them), run `claude plugin list` once. A copy it shows installed for
     this project, from any marketplace, wins and stays the one in use: do not install the team's
@@ -280,7 +280,7 @@ dismissed state, so the step waits for the click (or a typed reply).
 | Advisor | Advisor | `advisor` | sonnet | `sessions/advisor-session.md` | none |
 | Business Analyst | Business Analyst | `business-analyst` | sonnet | `sessions/business-analyst-session.md` | none |
 | Designer | Designer | `designer` | sonnet | `sessions/designer-session.md` | `agents/designer.md` |
-| Developer | Developer | `developer` | sonnet | `sessions/developer-session.md` | `agents/executor.md` |
+| Lead Developer | Lead Developer | `developer` | sonnet | `sessions/developer-session.md` | `agents/executor.md` |
 | QA Engineer | QA Engineer | `qa` | sonnet | `sessions/qa-session.md` | `agents/qa.md` |
 | DevOps | DevOps | `devops` | sonnet | `sessions/devops-session.md` | `agents/devops.md` |
 | Security | Security | `security` | sonnet | `sessions/security-session.md` | none |
@@ -293,3 +293,5 @@ Every session in the table runs on sonnet (owner, 2026-12-07), and the advisor o
 This command starts no session beyond the AI Tech Lead, the Advisor and AI Team Optimization (case A)
 and the Tech Lead's named sub sessions (case B). Case B never starts AI Team Optimization, the Advisor,
 Legal Team or GTM; `$ARGUMENTS` never names `legal` or `gtm`. Those two are started only by the Advisor.
+Full Stack, Android and Apple Developer are started only by the Lead Developer (P153). A session
+still titled "Developer" counts as the Lead Developer (P153).

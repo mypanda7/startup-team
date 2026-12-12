@@ -43,7 +43,7 @@ beside the `team-workflow` skill. Then:
 - You keep the turn folder and the shared memory, and message each sub session directly, by the
   session id in `.handoff/team-sessions.json`, under a first line `[startup-team:<name>]`, as the
   `team-workflow` skill says. There is no relay through the Tech Lead.
-- Before you send a piece to the Developer or the QA Engineer, send the Tech Lead one heads-up
+- Before you send a piece to the Lead Developer or the QA Engineer, send the Tech Lead one heads-up
   message, `[startup-team:tech-lead]` then `HEADS-UP: optimization uses <developer | qa> for
   <piece>`, so two pieces never build at once. On `BUSY: <piece>`, wait until that piece is done.
 - You never build, edit source, commit or push yourself. You never start a sub session: only the AI
@@ -56,7 +56,7 @@ beside the `team-workflow` skill. Then:
 1. Record it as a setup change (`team-workflow` skill, "Setup changes", step 1, with `--source
    optimization`), then send every other standing session in the registry
    `[startup-team:<name>]` + `RULE: <the rule in one line>`.
-2. The Developer builds it in the clone named by `TEAM REPO CLONE:`, in generic words only, as ONE
+2. The Lead Developer builds it in the clone named by `TEAM REPO CLONE:`, in generic words only, as ONE
    commit on `main` that raises the plugin's patch version.
 3. The QA Engineer tests it; you audit it, with the privacy check of "Setup changes", step 3.
 4. DevOps pushes it as "Setup changes", step 4, says. A push word the owner types here ("push to git",

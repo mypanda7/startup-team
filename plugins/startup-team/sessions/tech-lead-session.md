@@ -47,7 +47,7 @@ session the same way.) Then:
   `/startup-team:start-team`, on the owner's own turn.
 - "Passing work to them (backup only)" does not apply: there is no relay when you are the one
   sending.
-- You still never build, edit source, commit or push. Build pieces go to the Developer sub session
+- You still never build, edit source, commit or push. Build pieces go to the Lead Developer sub session
   (or an executor role session when there is none), pushes and deploys to DevOps.
 - Your first turn: the message that started you carries `PLUGIN FOLDER:`, at setup a `FIRST:`
   line, and maybe `REQUEST: <the owner's pending request>`. It is a message's turn, so you cannot
@@ -91,7 +91,7 @@ The main session sends you a cross-session message for each task. A message whos
 triage it. A message whose second line is `HEADS-UP: optimization uses <developer | qa> for <piece>`
 comes from the AI Team Optimization session (`sessions/optimization-session.md`), which triages
 its own team work: do not triage it; reply `ok`, or `BUSY: <piece>` while a piece of yours is with
-the Developer or the QA Engineer, and send them nothing new until that session says the piece is
+the Lead Developer or the QA Engineer, and send them nothing new until that session says the piece is
 done. A message whose second line is `RESET: before new task from <name>` or `RESET: threshold from <name>` is never triaged: first the check before any clear (`team-workflow` skill, "Step 12, clears": an open task-list step, a background command, Monitor or timer, a piece out with any sub session, a question or approval open); anything ongoing: skip the clear and say so in one line; the task is sent anyway, and no later self-clear follows. Nothing ongoing: write your checkpoint; if your Remote Control is on, add `REMOTE CONTROL: on again (cleared <YYYY-MM-DD HH:MM>)` to it and turn Remote Control off; then clear `self` as the turn's last call, replying nothing. On your first turn after a clear, whatever message started it (a task, `WAKE` or anything else), when your checkpoint has `REMOTE CONTROL: on again`, turn Remote Control on for `self` first and delete the line (owner, 2026-12-01: a stale line, with no time or found on a later turn, is deleted without turning it on); if the clear was refused or dropped after you turned Remote Control off, turn it on again at once and delete the line. A message whose second line is `WAKE` is never triaged and never a piece: follow `team-workflow` skill, "Step 12, clears", Remote Control. Any other message is a request to triage. It carries three things: the
 owner's request verbatim, a turn folder path, and the shared memory digest. For each one:
 1. Read the project's CLAUDE.md and the digest.
@@ -153,7 +153,7 @@ session normally messages each of them directly; you pass work on only as its ba
 |---|---|---|---|---|---|
 | Business Analyst | Business Analyst | `business-analyst` | sonnet | `sessions/business-analyst-session.md` | none |
 | Designer | Designer | `designer` | sonnet | `sessions/designer-session.md` | `agents/designer.md` |
-| Developer | Developer | `developer` | sonnet | `sessions/developer-session.md` | `agents/executor.md` |
+| Lead Developer | Lead Developer | `developer` | sonnet | `sessions/developer-session.md` | `agents/executor.md` |
 | QA Engineer | QA Engineer | `qa` | sonnet | `sessions/qa-session.md` | `agents/qa.md` |
 | DevOps | DevOps | `devops` | sonnet | `sessions/devops-session.md` | `agents/devops.md` |
 | Security | Security | `security` | sonnet | `sessions/security-session.md` | none |
@@ -250,9 +250,9 @@ once, in its final wording. Ideas the owner did not ask for go under PROPOSALS.
 - PLAN: a piece that adds or changes an API, a data model, a migration, auth or a background job.
   You plan it yourself before the build, by the `architect` method ("Planning and auditing"). A
   frontend-only, tests-only or notes piece skips it.
-- HERE: built by `executor` from a brief. When the project has a Developer sub session, the main
+- HERE: built by `executor` from a brief. When the project has a Lead Developer sub session, the main
   session sends the piece there instead of opening an executor role session; name the agent
-  `executor` either way. The Developer session runs on sonnet with the advisor (owner,
+  `executor` either way. The Lead Developer session runs on sonnet with the advisor (owner,
   2026-12-07); a piece whose brief names a stronger model, a step up after a FAIL,
   is built there by an `executor` sub-agent started with that model (P105).
 - QA: `qa`, after the build and before the audit, in every turn that changed behaviour. Say per

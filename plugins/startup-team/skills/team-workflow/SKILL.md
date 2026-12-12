@@ -91,7 +91,7 @@ one. When a step or an agent names one (`ship`, `test-gate`, `scan-errors`, ...)
    guessed, and what needs the owner's 1 still waits for it (P123).
 4. **Design.** Any UI change (in the Designer sub session when the project has one, see Sessions): `designer` PROPOSE, its questions to the owner, the proposal, the
    owner's 1, then `designer` BRIEF. Nothing is built before the 1.
-   When the designer finalizes a build brief for an approved design, the main session immediately forwards that brief to the developer (the Developer sub session, or an `executor` run) as the next build piece, without consulting the owner (owner, 2026-12-02, P76); a piece that also needs a plan waits for the plan.
+   When the designer finalizes a build brief for an approved design, the main session immediately forwards that brief to the developer (the Lead Developer sub session, or an `executor` run) as the next build piece, without consulting the owner (owner, 2026-12-02, P76); a piece that also needs a plan waits for the plan.
 5. **Plan.** Any API, data model, auth or job piece: `architect` (the Tech Lead session when the
    project has one, see Sessions). Its questions go to the owner; its plan is the executor's brief.
 6. **Build.** One piece per `executor` run, with the model the decision block names. One local
@@ -449,7 +449,7 @@ only a session of its own titled "AI Tech Lead", where the owner carries on; the
 Lead is the main session (by `sessions/tech-lead-session.md`, section "When you are the main
 session"). After one reply from the owner there, the AI Tech Lead runs `start-team` itself to
 finish the setup, and then starts all six sub sessions under it (owner: all sessions and sub
-sessions are created at setup). Each sub session (Business Analyst, Designer, Developer, QA
+sessions are created at setup). Each sub session (Business Analyst, Designer, Lead Developer, QA
 Engineer, DevOps and Security, from the briefs in `sessions/`) is never detached (owner); one
 still missing later starts under it the first time a task needs it. Every session and sub session asks its
 own questions in its own session and never passes one to another session (owner). It writes `.handoff/team-sessions.json`, each role's
@@ -499,15 +499,15 @@ standing session is started on the owner's next typed turn only if the task stil
 start a session just in case. A sub session that already exists is used, never duplicated. They work only in the desktop app, where a
 session can start another with `start_session`, list sessions with `list_sessions` and talk to any
 of them with `SendMessage` by session id. In the terminal CLI those tools do not exist, so the
-sub-agents and the main session stay the fallback. Only the Developer session writes source; every
-other standing session only reads it.
+sub-agents and the main session stay the fallback. Only the Lead Developer and its three developers
+write source; every other standing session only reads it (P153).
 
 Where the project's CLAUDE.md names `TEAM REPO CLONE: <path>`, the same setup run also starts
 "AI Team Optimization" (`optimization`, by `sessions/optimization-session.md`), a second session of
 its own beside the AI Tech Lead, never under it, recorded in the registry under `optimization`. It
 is the owner's main chat for improving the team itself: it triages, plans and audits its own team
 work, messages the sub sessions directly with no relay through the Tech Lead, and sends the Tech
-Lead one `HEADS-UP:` line before it uses the Developer or the QA Engineer. Product work stays with
+Lead one `HEADS-UP:` line before it uses the Lead Developer or the QA Engineer. Product work stays with
 the AI Tech Lead. Without that line it is not started, and the setup is as above.
 
 A project may still keep a separate Tech Lead session (the owner chooses when `start-team` finds
@@ -520,7 +520,7 @@ Whoever started it, it is used, and a second one is never started. If more than 
 
 **Message each session directly.** The Tech Lead session leads the sub sessions, but you talk to
 each one yourself. Find a sub session by the same rule as the Tech Lead session, with its own title
-("Business Analyst", "Designer", "QA Engineer", "DevOps", "Security"), and send it its work with
+("Business Analyst", "Designer", "Lead Developer", "QA Engineer", "DevOps", "Security"), and send it its work with
 `SendMessage` by session id, under a first line `[startup-team:<name>]` (`business-analyst`,
 `designer`, `developer`, `qa`, `devops` or `security`). It replies to you.
 - **Tech Lead** (`tech-lead`): triage, plan and audit. For triage, send the owner's request
@@ -534,8 +534,9 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   with its findings and each answer verbatim as `<id> = <answer>`. It never asks another session's
   questions. It is only ever a sub session: there is no Business Analyst agent or role session.
 - **Designer** (`designer`): a design step with its mode (PROPOSE, BRIEF or REVIEW). The reply
-  names its record files. A BRIEF reply goes straight on to the Developer as the next piece (P76).
-- **Developer** (`developer`): step 6, one HERE piece at a time, with the executor's brief. It
+  names its record files. A BRIEF reply goes straight on to the Lead Developer as the next piece (P76).
+- **Lead Developer** (`developer`): step 6, one HERE piece at a time, with the executor's brief. It
+  passes the piece to the developer of its platform (P153). That developer
   makes one local commit and replies with the result file, the commit and the VERIFY results, or
   `STATUS: BLOCKED`. Send the next piece only after it says nothing is building.
   It may start as many `executor` sub-agents as needed to move fast (owner, 2026-12-03), such as to
@@ -543,8 +544,15 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   issues. Each sub-agent follows the same brief, VERIFY and one-local-commit rules as any piece, and
   two sub-agents never write the same files at once (P78). It never starts a QA or Security review
   sub-agent; those roles keep reviewing in their own sessions (owner).
+- **The Lead Developer's three** (owner, 2026-12-12, P153). The Developer session is now the Lead
+  Developer, with three sub sessions under it: Full Stack Developer (`fullstack`), Android Developer
+  (`android`) and Apple Developer (`apple`); each specializes in the development for its own
+  platform. The rest is (P153): the registry name `developer` stays; only the Lead Developer starts
+  its three and gives them pieces, by `sessions/developer-session.md`, "Your sub sessions";
+  wherever a rule says Developer session, read Lead Developer, and a rule about a Developer session
+  building or committing holds for its three too.
 - **QA Engineer** (`qa`): step 8, only once the pieces are committed and no `executor` (or
-  Developer session) is building. The QA record lands in the turn folder.
+  developer session) is building. The QA record lands in the turn folder.
 - **DevOps** (`devops`): ANALYSE and PROPOSE requests. When the owner approves a proposal, send
   the 1 on in the owner's words, verbatim; nothing runs without that. DevOps works only on server tasks (hosting, deploys, server checks, server setup) and on git beyond
   one local commit (pushes, merges, tags). It is not part of a feature's development (triage,
@@ -580,7 +588,7 @@ stopped on its own. Installing this plugin is that standing request: do not ask 
 `executor`, `qa`, `auditor`, `devops` and `security` goes into its own session instead of a
 sub-agent, except a role that has a standing session for the project: its runs go to that standing
 session by message, and no new one is started. So `tech-lead`, `designer`, `qa`, `devops` and `security` runs go to their
-standing session when one exists, and `executor` runs go to the Developer session when one
+standing session when one exists, and `executor` runs go to the Lead Developer session when one
 exists; otherwise they open a role session like the others. `architect` and `auditor` runs go to the
 Tech Lead session when one exists, and otherwise open a role session.
 `skill-sub` and `activator` stay sub-agents: their answers are short and are needed at once.
@@ -604,8 +612,8 @@ to land on the current branch. So only ONE session that writes source runs at a 
 `executor` piece, then the next). Sessions that only read source or run it (`tech-lead`,
 `designer`, `architect`, `qa`, `auditor`, `devops` ANALYSE, `security`) may run side by side, but
 never `qa` or `auditor` while an `executor` is still building. The same holds for a standing
-session: send nothing for `qa` while an `executor` or the Developer session is building, and never
-run an `executor` role session while the Developer session is building.
+session: send nothing for `qa` while an `executor` or a developer session is building, and never
+run an `executor` role session while a developer session is building.
 
 **Getting the result.** The host tells you when a role session ends its turn. Do not poll. Its note
 is a report, not the result: read the file it wrote in the turn folder and carry on from that. A
@@ -1050,7 +1058,7 @@ Flow, per change:
    triaged and never a piece; the receiver follows the rule from then on and replies nothing.
    A change that replaces an owner rule updates every place that states the old rule: the plugin's
    briefs, agents, hooks and skill, plus the project's memory note and its `MEMORY.md` index line (owner).
-2. **Build.** The Developer builds it in the clone named by `TEAM REPO CLONE:`, in generic words
+2. **Build.** The Lead Developer builds it in the clone named by `TEAM REPO CLONE:`, in generic words
    only, as ONE commit on `main` that also raises the plugin's patch version. The build brief
    carries the line `MEMORY: M####` naming the step-1 setup-change record (more than one allowed,
    comma separated). In the rule text, the mark `(owner, <date>)` goes only on what the owner said
