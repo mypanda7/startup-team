@@ -270,9 +270,9 @@ dismissed state, so the step waits for the click (or a typed reply).
 15. Tell me in one line which sub sessions were found and which were started (with no argument:
     all six), and name any role
     still missing because its start failed or was refused, with the app's reason: running this
-    command again here starts just that one. Add in one line that the Lead Developer starts the
-    developers: open it and reply once, and it asks which platforms you'll build for (web and server,
-    Android, Apple or any other; not asked when the `Developer platforms:` line is set) (P154). Then any worktree or duplicate sessions from step 3;
+    command again here starts just that one. Add in one line that the Lead Developer starts its
+    developers by itself (P155); with no `Developer platforms:` line, open it and it first asks which
+    platforms you'll build for (web and server, Android, Apple or any other) (P154). Then any worktree or duplicate sessions from step 3;
     then which companions were installed (enabled) and which kept (with their state), and that they
     are on by default, and which merged plugins were removed; I turn one off with `claude plugin disable <name>@<marketplace> --scope local`.
 

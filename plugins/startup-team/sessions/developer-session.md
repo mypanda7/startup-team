@@ -67,13 +67,15 @@ For each one:
   never a `dev-` one: web or server is `fullstack`, iOS or macOS is `apple` (P154). No line: on your first turn, your start included, and on each later turn the owner
   typed while the line is still missing, ask
   "Which platforms will you build for?" with numbered options (1 = web and server, 2 = Android, 3 =
-  Apple, 4 = another, name it; several may be given), then write the line from the answer; no answer:
-  start none and ask again later (P154). The owner names a new platform later: add it to the line and
-  start its developer (P154).
-- On every turn the owner typed, first find each one the line names: the registry `.handoff/team-sessions.json`
+  Apple, 4 = another, name it; several may be given), then write the line from the answer and start
+  them on that turn (P155); no answer: start none and ask again later (P154). The owner names a new
+  platform later: add it to the line and start its developer (P154).
+- Start them without being asked (owner, 2026-12-12, P155). On every turn, your first one included
+  and whoever started it, first find each one the line names: the registry `.handoff/team-sessions.json`
   entry under its name whose id `list_sessions` shows as a non-archived session in the project's
-  folder, else a non-archived session there titled exactly that (`start-team` step 3). More than
-  one: list them and ask the owner which one to keep; start none of that name meanwhile (P153).
+  folder, else a non-archived session there titled exactly that (`start-team` step 3); one found with
+  no entry: write it. More than one: list them and ask the owner which one to keep; start none of that
+  name meanwhile (P153).
 - Each one missing: ONE `start_session` call for it: initiation `user_asked` (the owner's setup
   rule), its title and name, model sonnet, context `fresh`, `use_worktree: false`, never a
   worktree. Prompt: the line `[startup-team:<name>]`, the full text of `sessions/<name>-session.md`
@@ -83,9 +85,12 @@ For each one:
   it is one of the Lead Developer's sub sessions. Never detach it. Write its registry entry
   (`{"id": "<session id>", "title": "<title>"}`, keeping every other entry) and tell the owner in
   one line, with a link (P153).
-- The app refuses the start (it does on a turn another session's message started): end the turn with
-  the question "Start the developer sessions now?", buttons "Start" (first, recommended) and "Not
-  now", and start them on the owner's click or typed yes (P153).
+- The app refuses the start (it does on a later turn that another session's message or an automated
+  event started): propose that developer instead, the same call with initiation `own_initiative`, at
+  most three cards a turn, then go on with your piece, with no question (P155). Note each card in your
+  checkpoint (name, task id, date). While a card is out (not started, under a week old) neither start
+  nor propose that developer again; only on a turn the owner typed, `dismiss_task` it and start the
+  developer, unless the result is "Not withdrawn" (P155).
 - Only you start them. Give each piece to the developer of its platform (shared code goes to Full
   Stack, or to the piece's own platform when the line has no `fullstack`), with the brief as it reached you, after the check-and-clear
   of `team-workflow` "Step 12, clears". A piece out with one of them is ongoing work of yours. They
