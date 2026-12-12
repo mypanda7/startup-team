@@ -5,7 +5,8 @@ A session reads its brief and skills at its start. When the plugin is updated la
 another computer, by `claude plugin update`), this hook tells the session, once per version, to
 re-read them from the installed folder. SessionStart saves the version the session started on:
 the app can hand a running session's hooks the new folder, so CLAUDE_PLUGIN_ROOT alone would
-show no difference. UserPromptSubmit compares the installed version with the saved one.
+show no difference. A compacted or resumed conversation keeps its saved version. UserPromptSubmit
+compares the installed version with the saved one (P154).
 
 Python 3.9+, standard library only. Never blocks: always exits 0 and swallows every error.
 """
@@ -26,7 +27,7 @@ def loaded_version(root: str) -> str:
 
 
 def started_on(record: str, root: str) -> str:
-    """The version saved at session start; without one, the folder the hook runs from."""
+    """The version saved at session start; without one, the folder the hook runs from (P154)."""
     try:
         with open(record, encoding="utf-8") as f:
             return f.read().strip() or loaded_version(root)
@@ -54,11 +55,12 @@ def installed(home: str, project: str):
     return best or ("", "")
 
 
+# `dev-<platform>` developers share one brief (P154)
 def notice(old: str, new: str, path: str) -> str:
     p = path.replace("\\", "/")
     return (f"startup-team was updated to {new}; this session loaded {old}. Align now, before anything else:\n"
-            f"- re-read {p}/sessions/<your role>-session.md (a `dev-` role: platform-session.md; your role: the `.handoff/team-sessions.json` entry\n"
-            f"  with this session's id, else your title) and {p}/skills/team-workflow/SKILL.md, and follow them\n"
+            f"- re-read {p}/sessions/<your role>-session.md (your role: the `.handoff/team-sessions.json` entry\n"
+            f"  with this session's id, else your title; a `dev-` role reads platform-session.md) and {p}/skills/team-workflow/SKILL.md, and follow them\n"
             f"  instead of the copy you loaded; read any agent, command or skill from {p} when you use it;\n"
             f"- tell the owner in one line: \"Aligned with startup-team {new}; a restart also loads its hooks.\"")
 
@@ -81,8 +83,10 @@ def main() -> None:
     sid = re.sub(r"[^A-Za-z0-9_-]", "", str(data.get("session_id", "")))[:64] or "nosession"
     record = os.path.join(tempfile.gettempdir(), f"startup-team-loaded-{sid}")
     if data.get("hook_event_name") == "SessionStart":
-        with open(record, "w", encoding="utf-8") as f:
-            f.write(loaded_version(root))
+        # a compacted or resumed conversation still holds what it loaded, so keep that version (P154)
+        if data.get("source") not in ("compact", "resume") or not os.path.exists(record):
+            with open(record, "w", encoding="utf-8") as f:
+                f.write(loaded_version(root))
         return
     old = started_on(record, root)
     new, path = installed(home, project)
@@ -112,14 +116,16 @@ def selftest() -> None:
         open(m, "w").close()
         assert decide("0.11.54", "0.11.55", "/c/0.11.55", m) == "", "shown twice"
 
-        def run(event: str, version: str) -> str:
+        def run(event: str, version: str, source: str = "startup") -> str:
             env = {**os.environ, "CLAUDE_CONFIG_DIR": home, "CLAUDE_PROJECT_DIR": proj, "TMP": t,
                    "TEMP": t, "TMPDIR": t, "CLAUDE_PLUGIN_ROOT": f"/c/startup-team/{version}"}
             return subprocess.run([sys.executable, os.path.abspath(__file__)], env=env, text=True, capture_output=True,
-                                  input=json.dumps({"session_id": "s", "hook_event_name": event})).stdout
+                                  input=json.dumps({"session_id": "s", "hook_event_name": event, "source": source})).stdout
 
-        # updated while running: the hooks already run from the new folder
+        # updated while running: the hooks already run from the new folder (P154)
         assert run("SessionStart", "0.11.54") == ""
+        for source in ("compact", "resume"):
+            assert run("SessionStart", "0.11.55", source) == ""
         assert "loaded 0.11.54" in run("UserPromptSubmit", "0.11.55"), "update missed"
         assert run("SessionStart", "0.11.55") == "" and run("UserPromptSubmit", "0.11.55") == "", "restarted"
     print("version-sync selftest ok")
@@ -127,7 +133,7 @@ def selftest() -> None:
 
 if __name__ == "__main__":
     if sys.argv[1:] == ["--selftest"]:
-        selftest()  # outside the try: a failing test must fail
+        selftest()  # outside the try: a failing test must fail (P154)
         sys.exit(0)
     try:
         main()

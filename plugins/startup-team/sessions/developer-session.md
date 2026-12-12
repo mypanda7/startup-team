@@ -64,7 +64,8 @@ For each one:
   names them in one line, `Developer platforms: <names>`: `fullstack`, `android`, `apple`, or any other
   platform's own word (lower case, letters, digits, hyphens), such as `windows`, whose developer is
   `dev-windows`, "Windows Developer" (P154). A platform a table row covers takes that row's name,
-  never a `dev-` one: web or server is `fullstack`, iOS or macOS is `apple` (P154). No line: on your first turn, your start included, ask
+  never a `dev-` one: web or server is `fullstack`, iOS or macOS is `apple` (P154). No line: on your first turn, your start included, and on each later turn the owner
+  typed while the line is still missing, ask
   "Which platforms will you build for?" with numbered options (1 = web and server, 2 = Android, 3 =
   Apple, 4 = another, name it; several may be given), then write the line from the answer; no answer:
   start none and ask again later (P154). The owner names a new platform later: add it to the line and
@@ -77,7 +78,7 @@ For each one:
   rule), its title and name, model sonnet, context `fresh`, `use_worktree: false`, never a
   worktree. Prompt: the line `[startup-team:<name>]`, the full text of `sessions/<name>-session.md`
   from the plugin folder (the one that holds your AGENT FILE's `agents/`; a `dev-` name: the text of
-  `sessions/platform-session.md`, then the line `Your title: <title>. Your short name: <name>.`), then
+  `sessions/platform-session.md`, then the line `Your title: <title>. Your short name: <name>.`, P154), then
   your own `AGENT FILE:` line. Background: at least 80 characters on which project folder it serves and that
   it is one of the Lead Developer's sub sessions. Never detach it. Write its registry entry
   (`{"id": "<session id>", "title": "<title>"}`, keeping every other entry) and tell the owner in

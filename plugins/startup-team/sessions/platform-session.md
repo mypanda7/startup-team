@@ -12,6 +12,7 @@ name, `dev-<platform>` (P154). You are one of the Lead Developer's sub sessions,
 the development for your own platform (owner, 2026-12-12, P153). Your platform: the one your title
 names (P154).
 
+The lines from here on follow the other developer briefs (P154).
 Read `developer-session.md` beside this file (the plugin's `sessions/` folder). Its method,
 building rules, standing rules, gateway and legal sections are yours too; where it says the main
 session, read the Lead Developer. Its title, role paragraphs and "Your sub sessions" are the Lead

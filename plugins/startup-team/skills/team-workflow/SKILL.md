@@ -499,7 +499,7 @@ standing session is started on the owner's next typed turn only if the task stil
 start a session just in case. A sub session that already exists is used, never duplicated. They work only in the desktop app, where a
 session can start another with `start_session`, list sessions with `list_sessions` and talk to any
 of them with `SendMessage` by session id. In the terminal CLI those tools do not exist, so the
-sub-agents and the main session stay the fallback. Only the Lead Developer and its three developers
+sub-agents and the main session stay the fallback. Only the Lead Developer and its developers
 write source; every other standing session only reads it (P153).
 
 Where the project's CLAUDE.md names `TEAM REPO CLONE: <path>`, the same setup run also starts
@@ -546,7 +546,7 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   sub-agent; those roles keep reviewing in their own sessions (owner).
 - **The Lead Developer's developers** (owner, 2026-12-12, P153). The Developer session is now the Lead
   Developer, with three sub sessions under it: Full Stack Developer, Android Developer and Apple
-  Developer; each specializes in the development for its own platform. The rest is (P153): their
+  Developer; each specializes in the development for its own platform. Those three are the starting set, not the limit (P154). The rest is (P153): their
   short names are `fullstack`, `android` and `apple`; the registry name `developer` stays; only the Lead Developer starts
   its developers and gives them pieces, by `sessions/developer-session.md`, "Your sub sessions";
   wherever a rule says Developer session, read Lead Developer, and a rule about a Developer session
