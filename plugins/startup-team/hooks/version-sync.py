@@ -1,16 +1,18 @@
 """Keep a running session on the installed startup-team version (owner: instructions stay aligned
 across the setup, on every computer).
 
-A session loads the plugin once, at its start. When the plugin is updated later (here or on
-another computer, by `claude plugin update`), this UserPromptSubmit hook sees that the installed
-version differs from the one this session loaded and tells the session, once per version, to
-re-read its brief and the team-workflow skill from the installed folder and follow those.
+A session reads its brief and skills at its start. When the plugin is updated later (here or on
+another computer, by `claude plugin update`), this hook tells the session, once per version, to
+re-read them from the installed folder. SessionStart saves the version the session started on:
+the app can hand a running session's hooks the new folder, so CLAUDE_PLUGIN_ROOT alone would
+show no difference. UserPromptSubmit compares the installed version with the saved one.
 
 Python 3.9+, standard library only. Never blocks: always exits 0 and swallows every error.
 """
 import json
 import os
 import re
+import subprocess
 import sys
 import tempfile
 
@@ -21,6 +23,15 @@ def loaded_version(root: str) -> str:
     """The version folder this session's plugin copy runs from (…/startup-team/<version>)."""
     name = os.path.basename(os.path.normpath(root))
     return name if re.fullmatch(r"\d+(\.\d+)*", name) else ""
+
+
+def started_on(record: str, root: str) -> str:
+    """The version saved at session start; without one, the folder the hook runs from."""
+    try:
+        with open(record, encoding="utf-8") as f:
+            return f.read().strip() or loaded_version(root)
+    except OSError:
+        return loaded_version(root)
 
 
 def installed(home: str, project: str):
@@ -67,9 +78,14 @@ def main() -> None:
     root = os.environ.get("CLAUDE_PLUGIN_ROOT") or os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     home = os.environ.get("CLAUDE_CONFIG_DIR") or os.path.join(os.path.expanduser("~"), ".claude")
     project = os.environ.get("CLAUDE_PROJECT_DIR") or data.get("cwd") or os.getcwd()
-    old = loaded_version(root)
-    new, path = installed(home, project)
     sid = re.sub(r"[^A-Za-z0-9_-]", "", str(data.get("session_id", "")))[:64] or "nosession"
+    record = os.path.join(tempfile.gettempdir(), f"startup-team-loaded-{sid}")
+    if data.get("hook_event_name") == "SessionStart":
+        with open(record, "w", encoding="utf-8") as f:
+            f.write(loaded_version(root))
+        return
+    old = started_on(record, root)
+    new, path = installed(home, project)
     marker = os.path.join(tempfile.gettempdir(), f"startup-team-sync-{sid}-{new}")
     text = decide(old, new, path, marker)
     if text:
@@ -95,12 +111,26 @@ def selftest() -> None:
         assert decide("", "0.11.55", "/c/0.11.55", m) == "", "dev copy"
         open(m, "w").close()
         assert decide("0.11.54", "0.11.55", "/c/0.11.55", m) == "", "shown twice"
+
+        def run(event: str, version: str) -> str:
+            env = {**os.environ, "CLAUDE_CONFIG_DIR": home, "CLAUDE_PROJECT_DIR": proj, "TMP": t,
+                   "TEMP": t, "TMPDIR": t, "CLAUDE_PLUGIN_ROOT": f"/c/startup-team/{version}"}
+            return subprocess.run([sys.executable, os.path.abspath(__file__)], env=env, text=True, capture_output=True,
+                                  input=json.dumps({"session_id": "s", "hook_event_name": event})).stdout
+
+        # updated while running: the hooks already run from the new folder
+        assert run("SessionStart", "0.11.54") == ""
+        assert "loaded 0.11.54" in run("UserPromptSubmit", "0.11.55"), "update missed"
+        assert run("SessionStart", "0.11.55") == "" and run("UserPromptSubmit", "0.11.55") == "", "restarted"
     print("version-sync selftest ok")
 
 
 if __name__ == "__main__":
+    if sys.argv[1:] == ["--selftest"]:
+        selftest()  # outside the try: a failing test must fail
+        sys.exit(0)
     try:
-        selftest() if sys.argv[1:] == ["--selftest"] else main()
+        main()
     except Exception:
         pass
     sys.exit(0)
