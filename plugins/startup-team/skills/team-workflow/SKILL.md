@@ -454,7 +454,7 @@ Engineer, DevOps and Security, from the briefs in `sessions/`) is never detached
 still missing later starts under it the first time a task needs it. Every session and sub session asks its
 own questions in its own session and never passes one to another session (owner). It writes `.handoff/team-sessions.json`, each role's
 session id and title, and every rule below that finds a session reads that registry first, so a
-renamed session is still found. When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options. The app refuses `start_session` on a turn another session's message started, so the AI Tech Lead is started by the session where the
+renamed session is still found. When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options. The app refuses a direct `start_session` on a turn another session's message started, so the AI Tech Lead is started by the session where the
 owner answered the setup offer, and the sub sessions by the AI Tech Lead on a turn the owner typed
 there, always with `use_worktree: false`, in the project's folder.
 **Advisor and Legal Team** (owner, 2026-11-30). Setup also starts "Advisor" (`advisor`,

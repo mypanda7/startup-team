@@ -167,7 +167,7 @@ work goes to the Tech Lead session, and opens a role session only when there is 
 session of its own, where you carry on. Click Finish setup there (or type a reply) and it finishes the setup. It then starts
 all six sub sessions under it in the Claude desktop app's sidebar (only the AI Tech Lead ever
 starts one; one missing later starts under it the first time a task needs it), each from its brief in `sessions/`, in the project's own folder (never a worktree). The
-app nests a session under the one that started it, and only lets a turn the owner typed call `start_session`, so a sub session first needed on a turn another session started runs in a role
+app nests a session under the one that started it, and only lets a turn the owner typed start one directly, so a sub session first needed on a turn another session started runs in a role
 session or as a sub-agent until your next typed turn. Pass any of `business-analyst`, `designer`,
 `developer`, `qa`, `devops` or `security` to start those now, or `all` for all six.
 

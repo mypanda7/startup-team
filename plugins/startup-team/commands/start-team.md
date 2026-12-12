@@ -21,8 +21,7 @@ allowed`, `Setup repair: allowed` ("Setup repair"), `Sub sessions: bypass` (step
 `Developer platforms: <names>` (which developers the Lead Developer starts, P154) and the
 optional `Pushes: only on the owner's command` (DevOps holds every push for the owner's own word).
 
-The desktop app nests a session under the session that started it, and allows `start_session`
-only on a turn the owner typed. Setup takes two runs of this command: run in any other
+The desktop app nests a session under the session that started it, and allows a direct `start_session` only on a turn the owner typed. Setup takes two runs of this command: run in any other
 session, it starts the AI Tech Lead and the Advisor (case A); run in the AI Tech Lead on a turn the owner
 typed there, it finishes the setup and starts the named sub sessions under it (case B). Follow these steps in order. In a session started from another session (the AI Tech Lead is one),
 every "question dialog" below means the `wrap_up` question instead (owner: the app shows a nested
