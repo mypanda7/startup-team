@@ -409,7 +409,7 @@ line, and switching off a plugin with hooks or MCP servers without the owner's y
 on by default (owner): it never switches one off. It only
 switches and names sessions: it never starts, clears or messages one, never uninstalls or deletes,
 and never edits hooks, settings files or CLAUDE.md. A switch takes effect in a new or cleared
-session; starting a session needs a turn the owner typed. The token counts are rough (characters
+session; starting a session is left to the sessions, as "Sessions" says (P155). The token counts are rough (characters
 / 4).
 
 ## Operations skills
@@ -454,7 +454,7 @@ Engineer, DevOps and Security, from the briefs in `sessions/`) is never detached
 still missing later starts under it the first time a task needs it. Every session and sub session asks its
 own questions in its own session and never passes one to another session (owner). It writes `.handoff/team-sessions.json`, each role's
 session id and title, and every rule below that finds a session reads that registry first, so a
-renamed session is still found. When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options. Only a turn the owner started, or a started session's first turn, may call `start_session` (the app refuses it on
+renamed session is still found. When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options. Only a turn the owner started, or a started session's first turn (P155), may call `start_session` (the app refuses it on
 a later turn another session's message started), so the AI Tech Lead is started by the session where the
 owner answered the setup offer, and the sub sessions by the AI Tech Lead on a turn the owner typed
 there, always with `use_worktree: false`, in the project's folder.
@@ -1100,8 +1100,8 @@ or team lines in the project's CLAUDE.md, the early-compress environment line an
 install) recreates it from its last owner-approved version (git history, the `start-team` steps,
 the records) and tells the owner in one line what it recreated. Never product code, copy or data;
 never a key or secret, and never the contents of `.handoff/private-words.txt` (ask the owner); no
-software or plugin the owner has not approved before. A session is still started only on a turn the
-owner typed (see Sessions). Without the line: tell the owner what is missing and ask.
+software or plugin the owner has not approved before. A session is still started only as
+"Sessions" says (P155). Without the line: tell the owner what is missing and ask.
 
 ## What stays in the project
 Brand and design rules, the stack, hosting and deploy steps, standing owner decisions and the

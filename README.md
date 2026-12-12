@@ -63,7 +63,7 @@ the session that installed the plugin, with no restart:
    read its `commands/start-team.md` and follow it step by step (the `/startup-team:start-team`
    command itself is not loaded until a new session). It creates the AI Tech Lead session; the
    owner opens it and replies there once, and the AI Tech Lead then finishes the setup and
-   installs the companion plugins (turned on) and starts all six sub sessions under itself (the Lead Developer starts its own developers by itself; where the project's `Developer platforms:` line is missing, open it and it first asks which platforms you'll build for); only
+   installs the companion plugins (turned on) and starts all six sub sessions under itself (the Lead Developer starts its own developers by itself (where the app refuses a direct start, as cards you click); where the project's `Developer platforms:` line is missing, open it and it first asks which platforms you'll build for); only
    the AI Tech Lead ever starts one of those six. The same run also starts the "Advisor", a top-level
    session whose sub sessions, Legal Team and GTM, it starts under itself. If `start_session` is not loaded, first run ToolSearch query
    `select:mcp__ccd_session__start_session`, alone in its message. Only if that finds no match, say
@@ -167,8 +167,8 @@ work goes to the Tech Lead session, and opens a role session only when there is 
 session of its own, where you carry on. Click Finish setup there (or type a reply) and it finishes the setup. It then starts
 all six sub sessions under it in the Claude desktop app's sidebar (only the AI Tech Lead ever
 starts one; one missing later starts under it the first time a task needs it), each from its brief in `sessions/`, in the project's own folder (never a worktree). The
-app nests a session under the one that started it, and only lets a turn the owner typed call
-`start_session`, so a sub session first needed on a turn another session started runs in a role
+app nests a session under the one that started it, and only lets a turn the owner typed, or a
+started session's first turn, call `start_session`, so a sub session first needed on a turn another session started runs in a role
 session or as a sub-agent until your next typed turn. Pass any of `business-analyst`, `designer`,
 `developer`, `qa`, `devops` or `security` to start those now, or `all` for all six.
 

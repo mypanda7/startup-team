@@ -22,7 +22,7 @@ allowed`, `Setup repair: allowed` ("Setup repair"), `Sub sessions: bypass` (step
 optional `Pushes: only on the owner's command` (DevOps holds every push for the owner's own word).
 
 The desktop app nests a session under the session that started it, and allows `start_session`
-only on a turn the owner typed. So setup takes two runs of this command: run in any other
+only on a turn the owner typed or a started session's first turn (P155). Setup takes two runs of this command: run in any other
 session, it starts the AI Tech Lead and the Advisor (case A); run in the AI Tech Lead on a turn the owner
 typed there, it finishes the setup and starts the named sub sessions under it (case B). Follow these steps in order. In a session started from another session (the AI Tech Lead is one),
 every "question dialog" below means the `wrap_up` question instead (owner: the app shows a nested
@@ -271,7 +271,7 @@ dismissed state, so the step waits for the click (or a typed reply).
     all six), and name any role
     still missing because its start failed or was refused, with the app's reason: running this
     command again here starts just that one. Add in one line that the Lead Developer starts its
-    developers by itself (P155); with no `Developer platforms:` line, open it and it first asks which
+    developers by itself, or as cards you click where the app refuses a direct start (P155); with no `Developer platforms:` line, open it and it first asks which
     platforms you'll build for (web and server, Android, Apple or any other) (P154). Then any worktree or duplicate sessions from step 3;
     then which companions were installed (enabled) and which kept (with their state), and that they
     are on by default, and which merged plugins were removed; I turn one off with `claude plugin disable <name>@<marketplace> --scope local`.

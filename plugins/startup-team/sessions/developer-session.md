@@ -71,10 +71,10 @@ For each one:
   them on that turn (P155); no answer: start none and ask again later (P154). The owner names a new
   platform later: add it to the line and start its developer (P154).
 - Start them without being asked (owner, 2026-12-12, P155). On every turn, your first one included
-  and whoever started it, first find each one the line names: the registry `.handoff/team-sessions.json`
+  and whoever started it (never a `RESET:`, `RULE:` or `WAKE` turn) (P155), first find each one the line names: the registry `.handoff/team-sessions.json`
   entry under its name whose id `list_sessions` shows as a non-archived session in the project's
   folder, else a non-archived session there titled exactly that (`start-team` step 3); one found with
-  no entry: write it. More than one: list them and ask the owner which one to keep; start none of that
+  no entry: write it (P155). More than one: list them and ask the owner which one to keep; start none of that
   name meanwhile (P153).
 - Each one missing: ONE `start_session` call for it: initiation `user_asked` (the owner's setup
   rule), its title and name, model sonnet, context `fresh`, `use_worktree: false`, never a
@@ -88,9 +88,11 @@ For each one:
 - The app refuses the start (it does on a later turn that another session's message or an automated
   event started): propose that developer instead, the same call with initiation `own_initiative`, at
   most three cards a turn, then go on with your piece, with no question (P155). Note each card in your
-  checkpoint (name, task id, date). While a card is out (not started, under a week old) neither start
-  nor propose that developer again; only on a turn the owner typed, `dismiss_task` it and start the
-  developer, unless the result is "Not withdrawn" (P155).
+  checkpoint (name, task id, date) and keep that line through every rewrite until the developer is
+  found (P155). While its card is under a week old, neither start nor propose that developer again,
+  except on a turn the owner typed (P155). Before any second start or card for it, `dismiss_task` the
+  noted one, however old; "Not withdrawn": start and propose none this turn, and drop the line, so the
+  next turn's look finds it or tries again (P155).
 - Only you start them. Give each piece to the developer of its platform (shared code goes to Full
   Stack, or to the piece's own platform when the line has no `fullstack`), with the brief as it reached you, after the check-and-clear
   of `team-workflow` "Step 12, clears". A piece out with one of them is ongoing work of yours. They
