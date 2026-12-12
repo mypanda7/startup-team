@@ -454,8 +454,7 @@ Engineer, DevOps and Security, from the briefs in `sessions/`) is never detached
 still missing later starts under it the first time a task needs it. Every session and sub session asks its
 own questions in its own session and never passes one to another session (owner). It writes `.handoff/team-sessions.json`, each role's
 session id and title, and every rule below that finds a session reads that registry first, so a
-renamed session is still found. When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options. Only a turn the owner started, or a started session's first turn (P155), may call `start_session` (the app refuses it on
-a later turn another session's message started), so the AI Tech Lead is started by the session where the
+renamed session is still found. When another session has an open question for the owner, only say "<that session> has an open question", in one line; never repeat the question or its options. The app refuses `start_session` on a turn another session's message started, so the AI Tech Lead is started by the session where the
 owner answered the setup offer, and the sub sessions by the AI Tech Lead on a turn the owner typed
 there, always with `use_worktree: false`, in the project's folder.
 **Advisor and Legal Team** (owner, 2026-11-30). Setup also starts "Advisor" (`advisor`,
@@ -555,8 +554,7 @@ each one yourself. Find a sub session by the same rule as the Tech Lead session,
   (`sessions/developer-session.md`, "Your sub sessions", P154). The Lead Developer
   can create sub sessions focused on different platforms (owner, 2026-12-12, P154): any beyond those
   three is `dev-<platform>`, by `sessions/platform-session.md` (P154). It starts them without being
-  asked (owner, 2026-12-12, P155): directly on its first turn and on a turn the owner typed, and by a
-  proposal card where the app refuses a direct start (P155).
+  asked (owner, 2026-12-12, P155); where the app refuses a direct start, it proposes each as a card (P155).
 - **QA Engineer** (`qa`): step 8, only once the pieces are committed and no `executor` (or
   developer session) is building. The QA record lands in the turn folder.
 - **DevOps** (`devops`): ANALYSE and PROPOSE requests. When the owner approves a proposal, send

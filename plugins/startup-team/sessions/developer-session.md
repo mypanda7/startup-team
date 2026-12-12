@@ -85,9 +85,8 @@ For each one:
   it is one of the Lead Developer's sub sessions. Never detach it. Write its registry entry
   (`{"id": "<session id>", "title": "<title>"}`, keeping every other entry) and tell the owner in
   one line, with a link (P153).
-- The app refuses the start (it does on a later turn that another session's message or an automated
-  event started): propose that developer instead, the same call with initiation `own_initiative`, at
-  most three cards a turn, then go on with your piece, with no question (P155). Note each card in your
+- The app refuses the start (it does on a turn another session's message started): propose that developer instead, the same call with initiation
+  `own_initiative`, at most three cards a turn, then go on with your piece, with no question (P155). Note each card in your
   checkpoint (name, task id, date) and keep that line through every rewrite until the developer is
   found (P155). While its card is under a week old, neither start nor propose that developer again,
   except on a turn the owner typed (P155). Before any second start or card for it, `dismiss_task` the
